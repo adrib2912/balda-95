@@ -121,10 +121,12 @@ async function sacar(i) {
   if (C.cintas[i].youtube) caja.classList.add("abierta");
   cuerpo.add("leyendo");
   $("guardar").focus({ preventScroll: true });
+  if (C.cintas[i].vale) caerPapelito(C.cintas[i].vale);
 }
 
 async function guardar(quedaBajada) {
   const lomo = $("lomos").children[abierta];
+  $("papelito").hidden = true;
   if (cuerpo.contains("volteada")) await voltear();
   if (metida) await sacarDelRadio();
   cuerpo.remove("leyendo");
@@ -311,6 +313,50 @@ function pintarRadio() {
   $("expulsar").disabled = !metida;
 }
 
+/* ---------- Vale por unas flores ---------- */
+
+// Sale de la caja y cae planeando, de lado a lado.
+function caerPapelito(vale) {
+  const nota = $("papelito");
+  nota.textContent = vale.nota;
+  nota.hidden = false;
+  const desde = centroDe(caja);
+  const hasta = centroDe(nota);
+  const x = desde.x - hasta.x;
+  const y = desde.y - hasta.y;
+  const paso = (px, py, giro, escala = 1) => ({ transform: `translate(${px}px, ${py}px) rotate(${giro}deg) scale(${escala})`, easing: "ease-in-out" });
+  nota.animate([
+    { ...paso(x, y, 0, 0.5), opacity: 0 },
+    { ...paso(x + 50, y * 0.8, 16), opacity: 1, offset: 0.15 },
+    paso(-70, y * 0.52, -22),
+    paso(55, y * 0.26, 15),
+    paso(0, 0, -7),
+  ], { duration: sinMovimiento.matches ? 1 : 2200 });
+}
+
+let ramo = null;
+
+async function abrirRamo() {
+  const { vale } = C.cintas[abierta];
+  $("ramo-titulo").textContent = vale.titulo;
+  $("ramo").showModal();
+  try {
+    ramo ||= (await import("./ramo3d.js")).crearRamo($("ramo-lienzo"));
+    if ($("ramo").open) ramo.activar(true);
+  } catch {
+    terminarRamo(); // sin 3D, el vale se lee igual
+  }
+}
+
+function terminarRamo() {
+  $("ramo").classList.add("completo");
+  $("ramo-vale").textContent = C.cintas[abierta].vale.texto;
+}
+
+function ponerFlores() {
+  if (ramo?.poner()) terminarRamo();
+}
+
 /* ---------- Música (YouTube) ---------- */
 
 const codigoYoutube = (enlace) =>
@@ -406,8 +452,13 @@ $("voltear").onclick = $("frente").onclick = $("dorso").onclick = () => {
   if (!$("voltear").hidden) enTurno(voltear);
 };
 $("hueco").onclick = meterSola;
+$("papelito").onclick = abrirRamo;
+$("ramo-poner").onclick = ponerFlores;
+$("ramo-lienzo").addEventListener("toque", ponerFlores);
+$("ramo-cerrar").onclick = () => $("ramo").close();
+$("ramo").addEventListener("close", () => ramo?.activar(false));
 $("expulsar").onclick = () => enTurno(() => metida && sacarDelRadio());
-addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta !== null) elegir(null); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta !== null && !$("ramo").open) elegir(null); });
 $("play").onclick = () => {
   if (!metida) meterSola();
   else if (!listo) return;

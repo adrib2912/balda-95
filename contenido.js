@@ -43,6 +43,11 @@ window.CONTENIDO = {
     {
       titulo: "Uptown Funk",
       detalle: "Mark Ronson y Bruno Mars",
+      vale: {
+        nota: "Vale por unas flores",
+        titulo: "Hazte un ramo",
+        texto: "Vale por un ramo de margaritas amarillas. De las de verdad.",
+      },
       album: "Uptown Special",
       anio: 2015,
       colores: ["#0b6b45", "#b9f25a"],

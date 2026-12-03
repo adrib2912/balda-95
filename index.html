@@ -69,12 +69,25 @@
       <div class="fotos" id="fotos"></div>
     </div>
     <div class="suelta" id="suelta" hidden></div>
+    <button class="papelito" id="papelito" type="button" hidden></button>
   </main>
 
   <nav class="estanteria" id="estanteria" aria-label="Estantería de cintas">
     <div class="lomos" id="lomos"></div>
     <div class="balda"></div>
   </nav>
+
+  <dialog class="ramo" id="ramo" aria-labelledby="ramo-titulo">
+    <div class="cabecera">
+      <h2 id="ramo-titulo"></h2>
+      <button class="pildora" id="ramo-cerrar" type="button">Cerrar</button>
+    </div>
+    <canvas id="ramo-lienzo" aria-hidden="true"></canvas>
+    <div class="ramo-pie">
+      <button class="poner" id="ramo-poner" type="button">Poner flores</button>
+      <p class="vale" id="ramo-vale" role="status"></p>
+    </div>
+  </dialog>
 
   <script src="contenido.js"></script>
   <script src="js/dibujos.js"></script>
