@@ -8,9 +8,10 @@
   <meta name="theme-color" content="#eceef3">
   <title>Para ti</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📼</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&display=swap">
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap">
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
@@ -20,30 +21,53 @@
   </header>
 
   <main class="ficha" id="ficha" inert>
-    <button class="guardar" id="guardar" type="button">Guardar cinta</button>
-    <div class="escenario">
+    <div class="cabecera">
+      <div>
+        <h2 id="nombre"></h2>
+        <p class="detalle" id="detalle"></p>
+      </div>
+      <div class="acciones">
+        <button class="pildora" id="guardar" type="button">Guardar cinta</button>
+        <button class="pildora" id="voltear" type="button">Ver por detrás</button>
+      </div>
+    </div>
+
+    <div class="escenario" id="escenario">
       <div class="caja" id="caja">
+        <div class="dorso" id="dorso"></div>
         <div class="fondo"></div>
         <div class="cinta" id="cinta"></div>
         <div class="canto" id="canto"></div>
         <div class="frente" id="frente"></div>
       </div>
     </div>
-    <div class="texto" id="texto">
-      <div class="cabecera">
-        <div>
-          <h2 id="nombre"></h2>
-          <p class="detalle" id="detalle"></p>
+
+    <section class="radio" id="radio" aria-label="Radiocasete">
+      <div class="asa"></div>
+      <div class="aparato">
+        <div class="altavoz"></div>
+        <div class="centro">
+          <p class="pantalla" id="pantalla" role="status"></p>
+          <div class="hueco" id="hueco">
+            <div class="dentro" id="dentro"></div>
+            <div class="tapa"></div>
+          </div>
+          <div class="teclas">
+            <button class="tecla tecla-play" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icono" d="M7 4v16l13-8z"/></svg></button>
+            <button class="tecla" id="expulsar" type="button" aria-label="Sacar la cinta del radiocasete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 10H4zM4 17h16v3H4z"/></svg></button>
+          </div>
         </div>
-        <button class="play" id="play" type="button" aria-label="Reproducir">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icono" d="M7 4v16l13-8z"/></svg>
-        </button>
+        <div class="altavoz"></div>
       </div>
-      <div class="nota" id="nota"></div>
+    </section>
+
+    <div class="texto" id="texto">
       <p class="aviso" id="aviso" role="status" hidden></p>
       <div class="video" id="marco"><div id="video"></div></div>
+      <div class="nota" id="nota"></div>
       <div class="fotos" id="fotos"></div>
     </div>
+    <div class="suelta" id="suelta" hidden></div>
   </main>
 
   <nav class="estanteria" id="estanteria" aria-label="Estantería de cintas">

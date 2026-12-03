@@ -24,8 +24,9 @@ const dibujarPortada = (nombre) =>
     <rect width="100" height="156" fill="var(--c1)"/><g fill="var(--c2)">${(PORTADAS[nombre] || PORTADAS.liso)()}</g>
   </svg>`;
 
-// Casete transparente en vertical: se dibuja tumbado (400 x 252) y se gira.
-function dibujarCasete() {
+// Casete transparente. Se dibuja tumbado (400 x 252), como entra en el radiocasete;
+// en vertical, como va en la caja, es el mismo dibujo girado.
+function dibujarCasete(vertical) {
   const bobina = (x) => `
     <g transform="translate(${x} 130)">
       <circle r="27" fill="#fff"/>
@@ -35,7 +36,7 @@ function dibujarCasete() {
       </g>
     </g>`;
   const tornillo = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#9aa1b1"/>`;
-  return `<svg viewBox="0 0 252 400" aria-hidden="true"><g transform="translate(252 0) rotate(90)">
+  return `<svg viewBox="0 0 ${vertical ? "252 400" : "400 252"}" aria-hidden="true"><g${vertical ? ' transform="translate(252 0) rotate(90)"' : ""}>
     <rect x="1" y="1" width="398" height="250" rx="14" fill="#f8faff" fill-opacity=".8" stroke="#aeb5c4" stroke-width="2"/>
     <g fill="#33231f"><circle class="rollo-a" cx="122" cy="130" r="70"/><circle class="rollo-b" cx="278" cy="130" r="36"/></g>
     <path d="M60 168L34 232H366L340 168" fill="none" stroke="#33231f" stroke-width="2"/>

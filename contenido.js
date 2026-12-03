@@ -6,6 +6,8 @@ window.CONTENIDO = {
     {
       titulo: "Bohemian Rhapsody",
       detalle: "Queen",
+      album: "A Night at the Opera",
+      anio: 1975,
       colores: ["#1f3dff", "#ff9fcf"],
       dibujo: "sol",
       youtube: "https://www.youtube.com/watch?v=fJ9rUzIMcZQ",
@@ -14,6 +16,8 @@ window.CONTENIDO = {
     {
       titulo: "Gangnam Style",
       detalle: "PSY",
+      album: "Psy 6 (Six Rules), Part 1",
+      anio: 2012,
       colores: ["#ff5a1f", "#ffd9e8"],
       dibujo: "ondas",
       youtube: "https://www.youtube.com/watch?v=9bZkp7q19f0",
@@ -29,6 +33,8 @@ window.CONTENIDO = {
     {
       titulo: "Never Gonna Give You Up",
       detalle: "Rick Astley",
+      album: "Whenever You Need Somebody",
+      anio: 1987,
       colores: ["#ffd21f", "#e3182d"],
       dibujo: "arcos",
       youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -37,6 +43,8 @@ window.CONTENIDO = {
     {
       titulo: "Uptown Funk",
       detalle: "Mark Ronson y Bruno Mars",
+      album: "Uptown Special",
+      anio: 2015,
       colores: ["#0b6b45", "#b9f25a"],
       dibujo: "damero",
       youtube: "https://www.youtube.com/watch?v=OPf0YbXqDm0",
@@ -56,6 +64,8 @@ window.CONTENIDO = {
     {
       titulo: "Despacito",
       detalle: "Luis Fonsi y Daddy Yankee",
+      album: "Vida",
+      anio: 2019,
       colores: ["#ff9fcf", "#c4122f"],
       dibujo: "puntos",
       youtube: "https://www.youtube.com/watch?v=kJQP7kiw5Fk",
@@ -71,6 +81,8 @@ window.CONTENIDO = {
     {
       titulo: "Smells Like Teen Spirit",
       detalle: "Nirvana",
+      album: "Nevermind",
+      anio: 1991,
       colores: ["#b9a5ff", "#1f3dff"],
       dibujo: "franjas",
       youtube: "https://www.youtube.com/watch?v=hTWKbfoikeg",
@@ -79,6 +91,8 @@ window.CONTENIDO = {
     {
       titulo: "Shape of You",
       detalle: "Ed Sheeran",
+      album: "÷ (Divide)",
+      anio: 2017,
       colores: ["#e3182d", "#8fd3ff"],
       dibujo: "arcos",
       youtube: "https://www.youtube.com/watch?v=JGwWNGJdvx8",
