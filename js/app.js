@@ -305,7 +305,7 @@ $("cinta").addEventListener("pointerdown", (e) => {
 function pintarRadio() {
   const suena = cuerpo.contains("sonando");
   const cinta = C.cintas[abierta];
-  $("pantalla").textContent = !metida ? "Mete la cinta" : suena ? cinta.titulo : "Dale al play";
+  $("pantalla").textContent = !metida ? "Mete la cinta" : suena ? cinta.titulo : empezada ? "Dale al play" : "Mira el vídeo ↓";
   $("play").setAttribute("aria-label", !metida ? "Meter la cinta y reproducir" : suena ? "Pausar" : "Reproducir");
   $("icono").setAttribute("d", suena ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z");
   $("expulsar").disabled = !metida;
@@ -319,10 +319,12 @@ const codigoYoutube = (enlace) =>
 let player = null;
 let listo = false;
 let cancion = null; // código de la que debe sonar
+let empezada = false; // false mientras hay anuncio o el móvil ha bloqueado el inicio
 
 function sonar(enlace) {
   cancion = enlace ? codigoYoutube(enlace) : null;
   $("aviso").hidden = true;
+  empezada = false;
   marcarSonando(false);
   if (!listo) return;
   if (cancion) player.loadVideoById(cancion);
@@ -330,6 +332,7 @@ function sonar(enlace) {
 }
 
 function marcarSonando(si) {
+  if (si) empezada = true;
   cuerpo.toggle("sonando", si);
   pintarRadio();
 }
