@@ -325,6 +325,7 @@ function sonar(enlace) {
   cancion = enlace ? codigoYoutube(enlace) : null;
   $("aviso").hidden = true;
   empezada = false;
+  avance = 0;
   marcarSonando(false);
   if (!listo) return;
   if (cancion) player.loadVideoById(cancion);
@@ -375,10 +376,11 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
+let avance = 0; // de 0 a 1, lo que va de canción
 // La cinta pasa de una bobina a la otra según avanza la canción.
 setInterval(() => {
   if (!listo || !cuerpo.contains("sonando")) return;
-  const avance = player.getCurrentTime() / (player.getDuration() || 1);
+  avance = player.getCurrentTime() / (player.getDuration() || 1);
   $("dentro").querySelector(".rollo-a")?.setAttribute("r", 70 - 34 * avance);
   $("dentro").querySelector(".rollo-b")?.setAttribute("r", 36 + 34 * avance);
 }, 1000);
