@@ -76,10 +76,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .lomos::-webkit-scrollbar { display: none; }
 .lomo { position: relative; flex: none; height: var(--alto-lomo); width: var(--ancho-lomo); padding: 0; border: 0; background: none; transition: transform .25s; }
+.entrando .lomos { overflow: visible; }
 .lomo:first-child { margin-left: auto; }
 .lomo:last-child { margin-right: auto; }
 .lomo:focus-visible { outline-offset: -4px; }
 @media (hover: hover) { .lomo:hover { transform: translateY(-10px); } }
+/* La última se queda apoyada en la de al lado */
+.lomo:last-child { margin-left: calc(var(--alto-lomo) * .087); transform: rotate(-5deg); transform-origin: 0 100%; }
 .lomo.fuera { visibility: hidden; }
 .balda {
   height: 16px;
@@ -300,7 +303,7 @@ h2 {
 .fotos img { display: block; width: 100%; border-radius: 4px; }
 .fotos figcaption { margin-top: 6px; color: var(--suave); }
 
-/* Papelito que se cae de una caja y ramo */
+/* Papelito que se cae de una caja y sorpresa en 3D */
 .papelito, .vale {
   --muesca: radial-gradient(circle at 0 50%, #0000 8px, #000 8.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 8px, #000 8.5px) 100% 0 / 51% 100% no-repeat;
   -webkit-mask: var(--muesca);
@@ -325,13 +328,18 @@ h2 {
   font-size: 1.2rem;
   transform: rotate(-7deg);
 }
-.ramo { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--pared); color: inherit; }
-.ramo[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-.ramo::backdrop { background: var(--pared); }
-.ramo .cabecera { min-height: 0; padding: max(14px, env(safe-area-inset-top)) 18px 0; }
-.ramo h2 { padding-top: 6px; }
-.ramo canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-.ramo-pie { display: grid; align-items: center; justify-items: center; min-height: 128px; padding: 0 18px max(22px, env(safe-area-inset-bottom)); }
+.ficha:not(.con-musica) .papelito { bottom: calc(var(--asoma) + 70px); }
+.sorpresa { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--pared); color: inherit; }
+.sorpresa[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.sorpresa::backdrop { background: var(--pared); }
+.sorpresa .cabecera { min-height: 0; padding: max(14px, env(safe-area-inset-top)) 18px 0; }
+.sorpresa h2 { padding-top: 6px; }
+/* El lienzo sube por detrás del título, para que el confeti no se corte */
+.sorpresa-escena { min-height: 0; margin-top: -72px; }
+.sorpresa .cabecera { position: relative; z-index: 1; pointer-events: none; }
+.sorpresa .cabecera button { pointer-events: auto; }
+.sorpresa canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.sorpresa-pie { display: grid; align-items: center; justify-items: center; min-height: 128px; padding: 0 18px max(22px, env(safe-area-inset-bottom)); }
 .poner { width: 100%; max-width: 380px; min-height: 56px; border: 0; border-radius: 28px; background: var(--tinta); color: #fff; font-size: 1.1rem; font-weight: 700; }
 .vale { display: none; max-width: 400px; padding: 20px 34px; font-size: 1.4rem; }
 .completo .poner { display: none; }

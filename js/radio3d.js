@@ -327,7 +327,8 @@ function montar() {
 
   /* ---------- Cada fotograma ---------- */
 
-  const estado = { giro: REPOSO_GIRO, tapa: 0.6, dentro: 0, play: 0, expulsar: 0, nivel: 0, cerca: 0 };
+  const estado = { giro: REPOSO_GIRO, tapa: 0.6, dentro: 0, play: 0, expulsar: 0, nivel: 0, cerca: 0, inclina: 0, bote: 0, velBote: 0 };
+  let estabaCargada = false;
   let colores = "";
   let antes = 0;
 
@@ -363,6 +364,14 @@ function montar() {
     radio.rotation.y = hacia("giro", cintaEnMano ? 0 : REPOSO_GIRO + dedo.giro, dedo.id === null ? 6 : 16);
     tapa.rotation.x = hacia("tapa", cargada ? 0 : 0.6, cargada ? 9 : 7);
     M.marco.emissiveIntensity = hacia("cerca", $("hueco").classList.contains("cerca") ? 1.2 : 0, 14);
+
+    // Se asoma a por la cinta y da un botecito al tragársela.
+    radio.rotation.x = hacia("inclina", $("hueco").classList.contains("cerca") ? 0.09 : 0, 9);
+    if (cargada !== estabaCargada) estado.velBote = quieto ? 0 : -0.9;
+    estabaCargada = cargada;
+    estado.velBote += (-420 * estado.bote - 16 * estado.velBote) * Math.min(dt, 0.02);
+    estado.bote += estado.velBote * Math.min(dt, 0.02);
+    radio.position.y = estado.bote;
 
     casete.visible = cargada;
     if (!cargada) estado.dentro = 0;

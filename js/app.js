@@ -1,4 +1,4 @@
-const C = window.CONTENIDO;
+let C; // el contenido: llega al final, en empezar()
 const $ = (id) => document.getElementById(id);
 const crear = (etiqueta, texto, clase) => {
   const el = document.createElement(etiqueta);
@@ -32,7 +32,7 @@ function caraLomo(cinta) {
 
 function foto(archivo, alt) {
   const img = crear("img");
-  img.src = archivo;
+  abrirArchivo(archivo, archivo.endsWith(".svg") ? "image/svg+xml" : "").then((src) => { img.src = src; });
   img.alt = alt || "";
   return img;
 }
@@ -102,6 +102,7 @@ function volar(pasos, duracion) {
 async function sacar(i) {
   const lomo = $("lomos").children[i];
   scrollTo(0, 0);
+  ruido.sacar();
   rellenarFicha(C.cintas[i]);
   const bajada = cuerpo.contains("con-cinta");
   const vuelo = volar([
@@ -141,6 +142,7 @@ async function guardar(quedaBajada) {
   ], 620);
   if (!quedaBajada) cuerpo.remove("con-cinta");
   await vuelo.finished;
+  ruido.guardar();
   lomo.classList.remove("fuera");
   caja.classList.remove("visible");
   vuelo.cancel();
@@ -186,6 +188,7 @@ async function voltear() {
     caja.style.setProperty("--baja", `${centro - sitio.top - sitio.height / 2}px`);
   }
   cuerpo.add("volteando");
+  ruido.girar();
   if (C.cintas[abierta].youtube) caja.classList.toggle("abierta", !girar);
   cuerpo.toggle("volteada", girar);
   $("voltear").textContent = girar ? "Ver portada" : "Ver por detrás";
@@ -229,6 +232,7 @@ async function meter() {
   // La música se pide ya, dentro del gesto: si no, el móvil puede bloquearla.
   sonar(C.cintas[abierta].youtube);
   await deslizar([{ transform: suelta.style.transform }, { transform: enHueco(34), offset: 0.65 }, { transform: enHueco() }], 520);
+  ruido.meter();
   metida = true;
   suelta.hidden = true;
   $("radio").classList.add("cargada");
@@ -243,6 +247,7 @@ async function volverACaja() {
 }
 
 async function sacarDelRadio() {
+  ruido.expulsar();
   sonar(null);
   scrollTo(0, 0);
   metida = false;
@@ -273,23 +278,51 @@ $("cinta").addEventListener("pointerdown", (e) => {
     const total = Math.hypot(meta.x - origen.x, meta.y - origen.y);
     let cerca = false;
     let movida = false;
+    // La cinta va detrás del dedo, se balancea y, cerca del hueco, el radiocasete tira de ella.
+    const IMAN = 105;
+    const final = $("dentro").offsetWidth / $("cinta").offsetHeight;
+    let dedo = origen;
+    let sitio = { ...origen };
+    let balanceo = 0;
+    let velBalanceo = 0;
+    let antes = performance.now();
+    let cuadro = 0;
+    let atrapada = false;
+    const seguir = (ms) => {
+      const dt = Math.min(Math.max(ms - antes, 0) / 1000, 0.032);
+      antes = ms;
+      const lejos = Math.hypot(meta.x - dedo.x, meta.y - dedo.y);
+      const tiron = lejos < IMAN ? 0.8 * Math.sqrt(1 - lejos / IMAN) : 0;
+      if (tiron > 0.35 && !atrapada) ruido.iman();
+      atrapada = tiron > 0.35;
+      const sigue = sinMovimiento.matches ? 1 : 1 - Math.exp(-20 * dt);
+      const dx = (dedo.x + (meta.x - dedo.x) * tiron - sitio.x) * sigue;
+      sitio = { x: sitio.x + dx, y: sitio.y + (dedo.y + (meta.y - dedo.y) * tiron - sitio.y) * sigue };
+      if (dt && !sinMovimiento.matches) {
+        velBalanceo += (-190 * balanceo - 11 * velBalanceo + (dx / dt) * 3.2 * (1 - tiron)) * dt;
+        balanceo = Math.max(-28, Math.min(28, balanceo + velBalanceo * dt));
+      }
+      // Se va tumbando y encogiendo según se acerca.
+      const falta = Math.min(1, Math.hypot(meta.x - sitio.x, meta.y - sitio.y) / total);
+      suelta.style.transform = posturaSuelta(sitio, -90 * (1 - falta) + balanceo, final + (1 - final) * falta);
+      cuadro = requestAnimationFrame(seguir);
+    };
     soltar();
     suelta.style.transform = posturaSuelta(origen);
+    cuadro = requestAnimationFrame(seguir);
 
     const mover = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
       const p = { x: origen.x + ev.clientX - inicio.x, y: origen.y + ev.clientY - inicio.y };
       movida ||= Math.hypot(ev.clientX - inicio.x, ev.clientY - inicio.y) > 8;
-      // Se va tumbando y encogiendo según se acerca al hueco.
-      const falta = Math.min(1, Math.hypot(meta.x - p.x, meta.y - p.y) / total);
-      const final = $("dentro").offsetWidth / suelta.offsetHeight;
-      suelta.style.transform = posturaSuelta(p, -90 * (1 - falta), final + (1 - final) * falta);
+      dedo = p;
       const r = $("radio").getBoundingClientRect();
       cerca = [p, { x: ev.clientX, y: ev.clientY }].some((q) => q.x > r.left && q.x < r.right && q.y > r.top && q.y < r.bottom);
       $("hueco").classList.toggle("cerca", cerca);
     };
     const soltarDedo = async (ev) => {
       if (ev.pointerId !== e.pointerId) return;
+      cancelAnimationFrame(cuadro);
       removeEventListener("pointermove", mover);
       removeEventListener("pointerup", soltarDedo);
       removeEventListener("pointercancel", soltarDedo);
@@ -311,15 +344,17 @@ function pintarRadio() {
   $("play").setAttribute("aria-label", !metida ? "Meter la cinta y reproducir" : suena ? "Pausar" : "Reproducir");
   $("icono").setAttribute("d", suena ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z");
   $("expulsar").disabled = !metida;
+  ruido.soplo(metida && (suena || !empezada));
 }
 
-/* ---------- Vale por unas flores ---------- */
+/* ---------- Vales que se caen de una caja ---------- */
 
 // Sale de la caja y cae planeando, de lado a lado.
 function caerPapelito(vale) {
   const nota = $("papelito");
   nota.textContent = vale.nota;
   nota.hidden = false;
+  ruido.papel();
   const desde = centroDe(caja);
   const hasta = centroDe(nota);
   const x = desde.x - hasta.x;
@@ -334,27 +369,52 @@ function caerPapelito(vale) {
   ], { duration: sinMovimiento.matches ? 1 : 2200 });
 }
 
-let ramo = null;
+// Cada tipo de vale es un módulo de js/ con crear(lienzo), que devuelve { tocar(), activar(si) }.
+const SORPRESAS = { ramo: "./ramo3d.js", granada: "./granada3d.js" };
+const creadas = {};
+let sorpresa = null; // la que está a la vista: { vale, completa, modelo }
 
-async function abrirRamo() {
+async function abrirSorpresa() {
   const { vale } = C.cintas[abierta];
-  $("ramo-titulo").textContent = vale.titulo;
-  $("ramo").showModal();
+  sorpresa = creadas[vale.tipo] ||= { vale, paso: 0, completa: false, modelo: null, lienzo: crear("canvas") };
+  const esta = sorpresa;
+  pintarPaso();
+  $("sorpresa-vale").textContent = esta.completa ? vale.texto : "";
+  $("sorpresa").classList.toggle("completo", esta.completa);
+  $("sorpresa-escena").replaceChildren(esta.lienzo);
+  $("sorpresa").showModal();
   try {
-    ramo ||= (await import("./ramo3d.js")).crearRamo($("ramo-lienzo"));
-    if ($("ramo").open) ramo.activar(true);
+    if (!esta.modelo) {
+      const { crear: crearModelo } = await import(SORPRESAS[vale.tipo]);
+      esta.modelo ||= crearModelo(esta.lienzo);
+      esta.lienzo.addEventListener("toque", tocarSorpresa);
+      esta.lienzo.addEventListener("paso", (e) => {
+        esta.paso = e.detail;
+        if (sorpresa === esta) pintarPaso();
+      });
+    }
+    if ($("sorpresa").open && sorpresa === esta) esta.modelo.activar(true);
   } catch {
-    terminarRamo(); // sin 3D, el vale se lee igual
+    if (sorpresa === esta) terminarSorpresa(); // sin 3D, el vale se lee igual
   }
 }
 
-function terminarRamo() {
-  $("ramo").classList.add("completo");
-  $("ramo-vale").textContent = C.cintas[abierta].vale.texto;
+function pintarPaso() {
+  const { titulo, boton } = sorpresa.vale.pasos[sorpresa.paso];
+  $("sorpresa-titulo").textContent = titulo;
+  $("sorpresa-tocar").textContent = boton;
+  $("sorpresa-tocar").style.visibility = boton ? "" : "hidden";
 }
 
-function ponerFlores() {
-  if (ramo?.poner()) terminarRamo();
+function terminarSorpresa() {
+  if (sorpresa.completa) return;
+  sorpresa.completa = true;
+  $("sorpresa").classList.add("completo");
+  $("sorpresa-vale").textContent = sorpresa.vale.texto;
+}
+
+function tocarSorpresa() {
+  if (sorpresa.modelo?.tocar()) terminarSorpresa();
 }
 
 /* ---------- Música (YouTube) ---------- */
@@ -433,41 +493,81 @@ setInterval(() => {
 
 /* ---------- Montaje ---------- */
 
-document.title = C.titulo.replace(/\s+/g, " ");
-$("titulo").textContent = C.titulo;
-$("pista").textContent = C.pista;
+// Al entrar, las cintas caen en la balda una a una.
+async function caerCintas() {
+  if (sinMovimiento.matches) return;
+  moviendo = true; // lo que se toque mientras caen se atiende al final
+  $("estanteria").classList.add("entrando");
+  const caidas = [...$("lomos").children].map((lomo, i) => {
+    const fin = getComputedStyle(lomo).transform === "none" ? 0 : -5;
+    const torcida = i === 2 ? 7 : 0; // esta cae mal y se endereza sola
+    const giro = (i % 2 ? 1 : -1) * (5 + ((i * 7) % 9));
+    const paso = (y, g, offset, easing = "ease-in") => ({ transform: `translateY(${y}px) rotate(${g}deg)`, offset, easing });
+    return lomo.animate([
+      paso(-innerHeight, giro, 0, "cubic-bezier(.5,0,.9,.6)"),
+      paso(0, torcida || fin, 0.48, "ease-out"),
+      paso(-20, torcida + fin - giro * 0.2, 0.6),
+      paso(0, torcida || fin, 0.72, "ease-out"),
+      paso(-5, torcida || fin, 0.79),
+      paso(0, torcida || fin, 0.86, "ease-in-out"),
+      paso(0, fin, 1),
+    ], { duration: 950, delay: 150 + Math.min(i, 10) * 95, fill: "backwards" }).finished;
+  });
+  await Promise.all(caidas);
+  $("estanteria").classList.remove("entrando");
+  moviendo = false;
+  enTurno();
+}
 
-C.cintas.forEach((cinta, i) => {
-  const lomo = crear("button", "", "lomo");
-  lomo.type = "button";
-  lomo.setAttribute("aria-label", cinta.lomoVacio ? "Cinta sin título" : [cinta.titulo, cinta.detalle].filter(Boolean).join(", "));
-  colorear(lomo, cinta);
-  lomo.append(caraLomo(cinta));
-  lomo.onclick = () => elegir(i);
-  $("lomos").append(lomo);
-});
+async function empezar() {
+  try {
+    C = await cargarContenido();
+  } catch {
+    $("titulo").textContent = "Falta\nla clave";
+    $("pista").textContent = "Abre el enlace completo o vuelve a acercar el móvil a la tarjeta.";
+    return;
+  }
 
-$("guardar").onclick = () => elegir(null);
-$("voltear").onclick = $("frente").onclick = $("dorso").onclick = () => {
-  if (!$("voltear").hidden) enTurno(voltear);
-};
-$("hueco").onclick = meterSola;
-$("papelito").onclick = abrirRamo;
-$("ramo-poner").onclick = ponerFlores;
-$("ramo-lienzo").addEventListener("toque", ponerFlores);
-$("ramo-cerrar").onclick = () => $("ramo").close();
-$("ramo").addEventListener("close", () => ramo?.activar(false));
-$("expulsar").onclick = () => enTurno(() => metida && sacarDelRadio());
-addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta !== null && !$("ramo").open) elegir(null); });
-$("play").onclick = () => {
-  if (!metida) meterSola();
-  else if (!listo) return;
-  else if (cuerpo.contains("sonando")) player.pauseVideo();
-  else player.playVideo();
-};
+  document.title = C.titulo.replace(/\s+/g, " ");
+  $("titulo").textContent = C.titulo;
+  $("pista").textContent = C.pista;
 
-// Se carga al entrar para que la primera cinta suene nada más meterla.
-const api = crear("script");
-api.src = "https://www.youtube.com/iframe_api";
-api.onerror = () => { $("marco").remove(); };
-document.head.append(api);
+  C.cintas.forEach((cinta, i) => {
+    const lomo = crear("button", "", "lomo");
+    lomo.type = "button";
+    lomo.setAttribute("aria-label", cinta.lomoVacio ? "Cinta sin título" : [cinta.titulo, cinta.detalle].filter(Boolean).join(", "));
+    colorear(lomo, cinta);
+    lomo.append(caraLomo(cinta));
+    lomo.onclick = () => elegir(i);
+    $("lomos").append(lomo);
+  });
+
+  $("guardar").onclick = () => elegir(null);
+  $("voltear").onclick = $("frente").onclick = $("dorso").onclick = () => {
+    if (!$("voltear").hidden) enTurno(voltear);
+  };
+  $("hueco").onclick = meterSola;
+  $("papelito").onclick = abrirSorpresa;
+  $("sorpresa-tocar").onclick = tocarSorpresa;
+  $("sorpresa-cerrar").onclick = () => $("sorpresa").close();
+  $("sorpresa").addEventListener("close", () => sorpresa?.modelo?.activar(false));
+  $("expulsar").onclick = () => enTurno(() => metida && sacarDelRadio());
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta !== null && !$("sorpresa").open) elegir(null); });
+  $("play").onclick = () => {
+    if (!metida) meterSola();
+    else if (!listo) return;
+    else if (cuerpo.contains("sonando")) player.pauseVideo();
+    else player.playVideo();
+  };
+
+  for (const tecla of [$("play"), $("expulsar")]) tecla.addEventListener("pointerdown", ruido.tecla);
+  caerCintas();
+
+  // Se carga al entrar para que la primera cinta suene nada más meterla.
+  const api = crear("script");
+  api.src = "https://www.youtube.com/iframe_api";
+  api.onerror = () => { $("marco").remove(); };
+  document.head.append(api);
+}
+
+empezar();
