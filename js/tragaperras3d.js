@@ -12,7 +12,7 @@ const TIRADAS = [
 /* ---------- Dibujos de las frutas, en casillas de 200 x 200 ---------- */
 
 const TINTA = "#1b1d22";
-function pintarFruta(c, fruta) {
+export function pintarFruta(c, fruta) {
   const forma = (color, trazo) => {
     c.beginPath();
     trazo();
@@ -96,7 +96,7 @@ function pintarFruta(c, fruta) {
   dibujos[fruta]();
 }
 
-function textura(ancho, alto, pintar) {
+export function textura(ancho, alto, pintar) {
   const lienzo = document.createElement("canvas");
   lienzo.width = ancho;
   lienzo.height = alto;

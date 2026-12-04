@@ -344,6 +344,54 @@ h2 {
 .vale { display: none; max-width: 400px; padding: 20px 34px; font-size: 1.4rem; }
 .completo .poner { display: none; }
 .completo .vale { display: block; animation: salir .6s .9s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+/* Cuadro de diálogo de videojuego, con cielo de fondo */
+.sorpresa { isolation: isolate; }
+.sorpresa::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#93b9ff, #ffc9dc 52%, #ffe9b5); opacity: 0; transition: opacity .9s; }
+.con-cielo::before { opacity: 1; }
+.con-cielo .poner { display: none; }
+.dialogo {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  min-height: 150px;
+  padding: 24px 20px 18px;
+  border: 3px solid var(--tinta);
+  border-radius: 22px;
+  background: #fff;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Pico que señala a quien habla */
+.dialogo::before { content: ""; position: absolute; top: -13px; left: 24%; width: 20px; height: 20px; border: solid var(--tinta); border-width: 3px 0 0 3px; border-radius: 4px 0 0; background: linear-gradient(135deg, #fff 50%, #0000 50%); transform: rotate(45deg); }
+.dialogo[data-gato="negro"]::before { left: 72%; }
+.con-cielo h2 { visibility: hidden; }
+.dialogo-nombre { position: absolute; top: -17px; left: 18px; padding: 3px 14px; border: 3px solid var(--tinta); border-radius: 99px; background: #ff9a3c; font: 800 1rem/1.3 var(--titulos); }
+.dialogo[data-gato="negro"] .dialogo-nombre { background: var(--tinta); color: #fff; }
+.dialogo-nombre:empty { display: none; }
+.dialogo-texto { font: 700 1.35rem/1.3 var(--titulos); }
+.dialogo-texto span + span { visibility: hidden; }
+.dialogo-seguir { position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; padding: 13px; border: 0; background: none; opacity: 0; }
+.dialogo-seguir svg { display: block; width: 100%; fill: currentColor; }
+.esperando .dialogo-seguir { opacity: 1; animation: botar .7s infinite alternate ease-in-out; }
+.dialogo-opciones { display: flex; gap: 10px; margin-top: 12px; }
+.dialogo-opciones:empty { display: none; }
+.dialogo-opciones button { flex: 1; min-height: 48px; border: 0; border-radius: 24px; background: var(--tinta); color: #fff; font-weight: 700; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Maqueta de papel: ocupa toda la pantalla, desenfocada arriba y abajo como una miniatura */
+.telon { position: fixed; inset: 0; z-index: 3; background: #ecd9b4; opacity: 0; pointer-events: none; transition: opacity .5s; }
+[data-ambiente~="telon"] .telon { opacity: 1; }
+[data-ambiente~="maqueta"] .sorpresa-escena { position: fixed; inset: 0; margin: 0; }
+[data-ambiente~="maqueta"] .sorpresa-pie { position: relative; z-index: 1; grid-row: 3; align-items: end; pointer-events: none; }
+[data-ambiente~="maqueta"] .sorpresa-pie button { pointer-events: auto; }
+[data-ambiente~="maqueta"] .dialogo { display: none; }
+[data-ambiente~="maqueta"] .sorpresa-escena::before,
+[data-ambiente~="maqueta"] .sorpresa-escena::after { content: ""; position: absolute; inset: 0 0 auto; height: 24%; pointer-events: none; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); -webkit-mask: linear-gradient(#000 35%, #0000); mask: linear-gradient(#000 35%, #0000); }
+[data-ambiente~="maqueta"] .sorpresa-escena::after { inset: auto 0 0; height: 20%; -webkit-mask: linear-gradient(#0000, #000 70%); mask: linear-gradient(#0000, #000 70%); }
+[data-ambiente~="maqueta"] .vale { padding: 14px 24px; font-size: 1.15rem; }
+[data-ambiente~="maqueta"] h2 { transition: color 2s; }
+[data-ambiente~="noche"] h2 { color: #fff3d6; }
+@keyframes botar { to { transform: translateY(5px); } }
 @keyframes salir { from { opacity: 0; transform: translateY(30px) rotate(-4deg); } }
 
 @media (min-width: 700px) {
@@ -352,7 +400,7 @@ h2 {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { transition-duration: .01ms !important; transition-delay: 0s !important; }
-  .bobina, .sonando .altavoz, .completo .vale { animation: none; }
+  .bobina, .sonando .altavoz, .completo .vale, .esperando .dialogo-seguir { animation: none; }
 }
 /* Móviles bajitos: que quepan la caja y las teclas del radiocasete */
 @media (max-height: 620px) {

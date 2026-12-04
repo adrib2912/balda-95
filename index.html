@@ -83,9 +83,17 @@
       <button class="pildora" id="sorpresa-cerrar" type="button">Cerrar</button>
     </div>
     <div class="sorpresa-escena" id="sorpresa-escena" aria-hidden="true"></div>
+    <div class="telon"></div>
     <div class="sorpresa-pie">
       <button class="poner" id="sorpresa-tocar" type="button"></button>
       <p class="vale" id="sorpresa-vale" role="status"></p>
+      <div class="dialogo" id="dialogo" hidden>
+        <p class="dialogo-nombre" id="dialogo-nombre"></p>
+        <p class="oculto" id="dialogo-leer" role="status"></p>
+        <p class="dialogo-texto" id="dialogo-texto" aria-hidden="true"><span></span><span></span></p>
+        <button class="dialogo-seguir" id="dialogo-seguir" type="button" aria-label="Seguir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-8 11z"/></svg></button>
+        <div class="dialogo-opciones" id="dialogo-opciones"></div>
+      </div>
     </div>
   </dialog>
   <script src="js/cifrado.js"></script>

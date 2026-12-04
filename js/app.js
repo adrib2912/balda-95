@@ -369,7 +369,7 @@ function caerPapelito(vale) {
   ], { duration: sinMovimiento.matches ? 1 : 2200 });
 }
 
-// Cada tipo de vale es un módulo de js/ con crear(lienzo), que devuelve { tocar(), activar(si) }.
+// Cada tipo de vale es un módulo de js/ con crear(lienzo, { vale, decir }), que devuelve { tocar(), activar(si) }.
 const SORPRESAS = { ramo: "./ramo3d.js", granada: "./granada3d.js" };
 const creadas = {};
 let sorpresa = null; // la que está a la vista: { vale, completa, modelo }
@@ -379,6 +379,8 @@ async function abrirSorpresa() {
   sorpresa = creadas[vale.tipo] ||= { vale, paso: 0, completa: false, modelo: null, lienzo: crear("canvas") };
   const esta = sorpresa;
   pintarPaso();
+  pintarFrase();
+  $("sorpresa").dataset.ambiente = esta.ambiente || "";
   $("sorpresa-vale").textContent = esta.completa ? vale.texto : "";
   $("sorpresa").classList.toggle("completo", esta.completa);
   $("sorpresa-escena").replaceChildren(esta.lienzo);
@@ -386,14 +388,24 @@ async function abrirSorpresa() {
   try {
     if (!esta.modelo) {
       const { crear: crearModelo } = await import(SORPRESAS[vale.tipo]);
-      esta.modelo ||= crearModelo(esta.lienzo);
+      esta.modelo ||= crearModelo(esta.lienzo, { vale, decir: (linea) => decir(esta, linea) });
       esta.lienzo.addEventListener("toque", tocarSorpresa);
       esta.lienzo.addEventListener("paso", (e) => {
         esta.paso = e.detail;
-        if (sorpresa === esta) pintarPaso();
+        esta.cielo = false;
+        if (sorpresa !== esta) return;
+        pintarPaso();
+        pintarFrase();
       });
+      // Palabras que cambian el aspecto de la pantalla: telon, maqueta, noche.
+      esta.lienzo.addEventListener("ambiente", (e) => {
+        esta.ambiente = e.detail;
+        if (sorpresa === esta) $("sorpresa").dataset.ambiente = esta.ambiente;
+      });
+      esta.lienzo.addEventListener("fin", () => { if (sorpresa === esta) terminarSorpresa(); });
     }
     if ($("sorpresa").open && sorpresa === esta) esta.modelo.activar(true);
+
   } catch {
     if (sorpresa === esta) terminarSorpresa(); // sin 3D, el vale se lee igual
   }
@@ -404,6 +416,66 @@ function pintarPaso() {
   $("sorpresa-titulo").textContent = titulo;
   $("sorpresa-tocar").textContent = boton;
   $("sorpresa-tocar").style.visibility = boton ? "" : "hidden";
+}
+
+// Frase de un personaje, letra a letra como en un videojuego. Con null se quita el cuadro.
+function decir(esta, linea) {
+  const dicho = linea && {
+    linea,
+    letras: 0,
+    escribiendo: true,
+    completar() {
+      dicho.letras = linea.texto.length;
+      dicho.escribiendo = false;
+      if (sorpresa === esta) pintarFrase();
+    },
+  };
+  esta.dicho = dicho;
+  esta.cielo = true; // sigue hasta el paso siguiente, mientras los personajes se despiden
+  if (sorpresa === esta) pintarFrase();
+  if (!dicho) return null;
+  const escribir = () => {
+    if (!dicho.escribiendo) return;
+    if (!$("sorpresa").open || sorpresa !== esta) return setTimeout(escribir, 300); // cerrada a medias: espera a que vuelva
+    const letra = linea.texto[dicho.letras++];
+    if (dicho.letras % 2 && /\p{L}/u.test(letra)) ruido.voz(linea.gato);
+    if (dicho.letras >= linea.texto.length) return dicho.completar();
+    pintarFrase();
+    setTimeout(escribir, letra === "…" ? 420 : /[,.?!]/.test(letra) ? 190 : 42);
+  };
+  if (sinMovimiento.matches) dicho.completar();
+  else setTimeout(escribir, linea.pausa || 250);
+  return dicho;
+}
+
+function pintarFrase() {
+  const { dicho, modelo, cielo } = sorpresa;
+  $("sorpresa").classList.toggle("con-cielo", Boolean(cielo));
+  $("dialogo").hidden = !cielo;
+  $("dialogo").style.visibility = dicho ? "" : "hidden"; // guarda el sitio
+  if (!dicho) return;
+  const { gato, nombre, texto, opciones = [] } = dicho.linea;
+  $("dialogo").dataset.gato = gato;
+  $("dialogo-nombre").textContent = nombre || "";
+  if ($("dialogo-leer").textContent !== texto) $("dialogo-leer").textContent = texto;
+  // Lo que falta por escribir ya ocupa su sitio, para que las palabras no salten de línea.
+  const [visto, falta] = $("dialogo-texto").children;
+  visto.textContent = texto.slice(0, dicho.letras);
+  falta.textContent = texto.slice(dicho.letras);
+  const elegir = !dicho.escribiendo && opciones.length > 0;
+  $("dialogo-seguir").hidden = elegir;
+  $("dialogo").classList.toggle("esperando", !dicho.escribiendo);
+  $("dialogo-opciones").replaceChildren(...(elegir ? opciones : []).map((o) => {
+    const b = crear("button");
+    b.type = "button";
+    b.textContent = o;
+    b.onclick = (e) => {
+      e.stopPropagation();
+      ruido.tecla();
+      modelo.responder();
+    };
+    return b;
+  }));
 }
 
 function terminarSorpresa() {
@@ -549,6 +621,7 @@ async function empezar() {
   $("hueco").onclick = meterSola;
   $("papelito").onclick = abrirSorpresa;
   $("sorpresa-tocar").onclick = tocarSorpresa;
+  $("dialogo").onclick = tocarSorpresa;
   $("sorpresa-cerrar").onclick = () => $("sorpresa").close();
   $("sorpresa").addEventListener("close", () => sorpresa?.modelo?.activar(false));
   $("expulsar").onclick = () => enTurno(() => metida && sacarDelRadio());

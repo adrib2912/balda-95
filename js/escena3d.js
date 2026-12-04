@@ -13,8 +13,10 @@ export function crearAzar(semilla) {
 // Crece, se pasa un poco y vuelve.
 export const muelle = (t) => (t <= 0 ? 0.001 : t >= 1.4 ? 1 : 1 - Math.exp(-5.5 * t) * Math.cos(8.5 * t));
 
-// encuadre: { ancho, alto, centro } en unidades del modelo (medio ancho y medio alto). Se puede cambiar en marcha.
+// encuadre: { ancho, alto, centro } en unidades del modelo (medio ancho y medio alto),
+// e inclinacion de la cámara en radianes. Se puede cambiar en marcha.
 export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
+  encuadre = { inclinacion: 0.42, ...encuadre };
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -79,7 +81,7 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
   function encuadrar() {
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
     const d = Math.max(vista.alto / tan, vista.ancho / (tan * camara.aspect)) + 0.9;
-    camara.position.set(0, vista.centro + Math.sin(0.42) * d, Math.cos(0.42) * d);
+    camara.position.set(0, vista.centro + Math.sin(vista.inclinacion) * d, Math.cos(vista.inclinacion) * d);
     camara.lookAt(0, vista.centro, 0);
   }
   new ResizeObserver(medir).observe(lienzo);
@@ -114,7 +116,9 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
   lienzo.addEventListener("pointercancel", soltar);
 
   const api = {
-    grupo, malla, copias, encuadre,
+    grupo, malla, copias, encuadre, camara, escena, sol, renderer,
+    filmar: null, // (camara, giro): lleva la cámara en vez del encuadre de siempre
+    ponerGiro(a) { giro = a; inercia = 0; },
     agarrar: null, // (rayo) => { mover(dy), soltar() } si el dedo cae en algo que se puede coger
     ritmo: 0.22, // giro solo, en radianes por segundo
     activar(si) {
@@ -135,12 +139,13 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
     // Con "reducir movimiento" todo llega a su sitio de golpe.
     alPintar(quieto.matches ? 9 : dt);
     for (const k in vista) vista[k] = quieto.matches ? encuadre[k] : THREE.MathUtils.damp(vista[k], encuadre[k], 3, dt);
-    encuadrar();
+    if (!api.filmar) encuadrar();
     if (dedo.id === null) {
       inercia = THREE.MathUtils.damp(inercia, quieto.matches ? 0 : api.ritmo, 2.5, dt);
       giro += inercia * dt;
     }
-    grupo.rotation.y = giro;
+    if (api.filmar) api.filmar(camara, giro);
+    else grupo.rotation.y = giro;
     renderer.render(escena, camara);
   }
   return api;

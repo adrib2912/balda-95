@@ -91,9 +91,27 @@ const ruido = (() => {
       [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => campana(0.1 + i * 0.11, f));
       for (let i = 0; i < 26; i++) campana(0.9 + i * 0.05 + azar(0, 0.03), azar(1900, 3400), 0.035);
     },
-    caer: () => { nota({ f: 130, hasta: 48, dura: 0.22, vol: 0.6 }); roce({ f: 500, q: 0.7, dura: 0.07, vol: 0.25, tipo: "lowpass" }); },
-    crujir: () => { for (let i = 0; i < 9; i++) roce({ en: azar(0, 0.16), f: azar(900, 3200), q: 2, dura: azar(0.01, 0.03), vol: azar(0.15, 0.4) }); nota({ f: 170, hasta: 80, dura: 0.08, vol: 0.25, tipo: "triangle" }); },
-    abrir: () => { ruido.crujir(); for (let i = 0; i < 16; i++) nota({ en: 0.35 + azar(0, 0.7), f: azar(700, 1300), hasta: 400, dura: 0.03, vol: 0.07 }); [392, 523, 659, 784, 1047].forEach((f, i) => campana(0.45 + i * 0.12, f, 0.12)); },
+    // Los gatitos: vocecita con cada letra, maullido y gestos.
+    voz: (gato) => { const f = (gato === "negro" ? 400 : 590) * azar(0.88, 1.16); nota({ f, hasta: f * 1.12, dura: 0.045, ataque: 0.006, vol: 0.11, tipo: "triangle" }); },
+    maullar(gato, en = 0) {
+      const f = gato === "negro" ? 520 : 690;
+      nota({ en, f: f * 0.8, hasta: f * 1.25, ataque: 0.04, dura: 0.12, vol: 0.12, tipo: "triangle" });
+      nota({ en: en + 0.12, f: f * 1.25, hasta: f * 0.72, ataque: 0.03, dura: 0.26, vol: 0.14, tipo: "triangle" });
+      nota({ en: en + 0.12, f: f * 2.5, hasta: f * 1.44, ataque: 0.03, dura: 0.16, vol: 0.04 });
+    },
+    patitas: () => { nota({ f: 210, hasta: 90, dura: 0.09, vol: 0.3 }); roce({ f: 700, q: 0.7, dura: 0.06, vol: 0.12, tipo: "lowpass" }); },
+    idea: () => { campana(0, 1047, 0.08); campana(0.08, 1568, 0.08); },
+    brotar: () => { nota({ f: 180, hasta: 620, dura: 0.16, vol: 0.2, tipo: "triangle" }); clac(0.16, 0.7, 0.3); },
+    pillada: () => { nota({ f: 988, dura: 0.07, vol: 0.1, tipo: "square" }); nota({ en: 0.09, f: 1319, dura: 0.28, vol: 0.1, tipo: "square" }); },
+    // La maqueta de papel: láminas que se levantan, unas notas de guitarra y las luces de la noche.
+    desplegar: (n) => { for (let i = 0; i < 7; i++) roce({ en: azar(0, 0.6), f: azar(2200, 3600) + n * 180, hasta: azar(3800, 5600), q: 1.1, dura: azar(0.05, 0.13), ataque: 0.02, vol: azar(0.05, 0.11) }); },
+    guitarra: () => [[220, 330, 440, 523], [196, 294, 392, 494], [175, 262, 349, 440], [165, 247, 330, 415, 494, 659]].forEach((acorde, a) => acorde.forEach((f, i) => {
+      const en = a * 0.78 + i * 0.1;
+      nota({ en, f, dura: a === 3 ? 2 : 0.9, vol: 0.13, tipo: "triangle" });
+      nota({ en, f: f * 2, dura: 0.35, vol: 0.04 });
+      roce({ en, f: 2800, q: 1, dura: 0.012, vol: 0.05 });
+    })),
+    anochecer: () => [1319, 988, 831, 659, 831, 988, 1319, 1661].forEach((f, i) => campana(0.9 + i * 0.36, f, 0.06)),
     // Zumbido de la cinta corriendo, muy bajito.
     soplo(si) {
       if (si === Boolean(soplido) || (si && !hay())) return;
