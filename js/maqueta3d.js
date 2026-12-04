@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { crearAzar } from "./escena3d.js";
 import { crearGato } from "./gatos3d.js";
+import { relleno } from "./peluche.js";
 import { casilla, dibujarLamina, Recortable } from "./papel.js";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
@@ -507,6 +508,7 @@ export function crearMaqueta({ escena, sol, renderer }) {
       halos.visible = charcos.visible = matHalo.opacity > 0;
       sol.color.lerpColors(luzDia, luzNoche, n);
       sol.intensity = lerp(3, 0.75, n);
+      relleno.value = lerp(0.3, 0.04, n);
       escena.environmentIntensity = lerp(0.5, 0.2, n);
 
       for (const c of colgantes) {

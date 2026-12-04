@@ -92,22 +92,25 @@ export function moldear(distancia, min, max, paso, pintar) {
 /* ---------- Pelo: la misma piel repetida en capas cada vez más altas, recortadas en mechones ---------- */
 
 const materiales = {};
+export const relleno = { value: 0.3 }; // luz que rebota en lo que queda en sombra, como la barbilla
 function materialPelo(densidad, raiz) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   m.onBeforeCompile = (s) => {
+    s.uniforms.relleno = relleno;
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float capa; attribute float largo; attribute vec3 pelo; varying float vCapa; varying vec3 vPelo;")
       .replace("#include <begin_vertex>", "vec3 transformed = position + largo * (capa * normal + capa * capa * vec3(0.0, -0.45, 0.0)); vCapa = capa; vPelo = pelo;");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", `#include <common>
-        varying float vCapa; varying vec3 vPelo;
+        uniform float relleno; varying float vCapa; varying vec3 vPelo;
         vec3 azar3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
         vec3 sitio = vPelo * ${densidad.toFixed(1)} + 200.0 + 0.45 * sin(vPelo.zxy * ${(densidad * 0.83).toFixed(1)});
         vec3 suerte = azar3(floor(sitio));
         float alto = 0.45 + 0.55 * suerte.x;
         if (vCapa > 0.0 && length(fract(sitio) - 0.5 - 0.3 * (suerte - 0.5)) > 0.72 * (1.0 - vCapa / alto)) discard;
-        diffuseColor.rgb *= mix(${raiz.toFixed(2)}, 1.08, vCapa) * (0.93 + 0.14 * suerte.y);`);
+        diffuseColor.rgb *= mix(${raiz.toFixed(2)}, 1.08, vCapa) * (0.93 + 0.14 * suerte.y);`)
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * relleno * (0.4 + 0.6 * smoothstep(0.3, -0.7, normalize(vNormal).y));");
   };
   m.customProgramCacheKey = () => `pelo${densidad}/${raiz}`;
   return m;

@@ -1,4 +1,4 @@
-// Dos gatitos de peluche, uno naranja y otro negro, que charlan en una isla flotante y acaban mirando a cámara.
+// Dos gatitos de peluche, uno naranja y blanco y otro blanco y negro (copiados de los de verdad), que charlan en una isla flotante y acaban mirando a cámara.
 import * as THREE from "three";
 import { crearAzar, muelle } from "./escena3d.js";
 import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
@@ -6,8 +6,23 @@ import { pintarFruta, textura } from "./tragaperras3d.js";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PELAJES = {
-  naranja: { base: "#f08a2c", raya: "#c65a14", claro: "#fff0da", oreja: "#f6a6a0", nariz: "#ef7f86", iris: ["#d8f06a", "#4f9a35"], linea: "#6b3320", contento: "#3a1d10", raiz: 0.66, bigote: "#ffffff" },
-  negro: { base: "#35323e", raya: "#35323e", claro: "#35323e", oreja: "#7a5560", nariz: "#57434d", iris: ["#ffe45c", "#e09a12"], linea: "#8d7b86", contento: "#f3c63a", raiz: 0.5, bigote: "#d9d9e2" },
+  naranja: {
+    base: "#eba660", raya: "#cd7c38", claro: "#fffaf3", oreja: "#f3b3ad", nariz: "#dd8088", iris: ["#b9c6a6", "#5f7a6a"], linea: "#8a5648", contento: "#4a2a1a", raiz: 0.7, bigote: "#ffffff",
+    // Hocico blanco y una lista blanca que sube entre los ojos.
+    blanco(x, y, z) {
+      const lista = 1 - smoothstep(Math.abs(x) - lerp(0.05, 0.008, smoothstep(y, -0.05, 0.17)), -0.006, 0.014);
+      const hocico = 1 - smoothstep(Math.hypot(x / 0.165, (y + 0.125) / 0.1), 0.85, 1.12);
+      return Math.max(lista * (1 - smoothstep(y, 0.12, 0.18)), hocico) * smoothstep(z, 0.06, 0.14);
+    },
+  },
+  negro: {
+    base: "#2d2a34", raya: "#2d2a34", claro: "#fffdfa", oreja: "#75606a", nariz: "#2a2329", iris: ["#e6edc6", "#9aad7c"], linea: "#a8767a", contento: "#e6edc6", raiz: 0.66, bigote: "#ffffff",
+    // Antifaz negro hasta la nariz; el blanco sube más por un lado que por el otro.
+    blanco(x, y, z) {
+      const borde = -0.072 - 3.2 * x * x + 0.05 * Math.exp(-(((x + 0.058) / 0.032) ** 2)) - 0.022 * Math.exp(-(((x - 0.03) / 0.025) ** 2));
+      return smoothstep(borde - y, -0.006, 0.012) * smoothstep(z, 0.04, 0.12);
+    },
+  },
 };
 
 /* ---------- Formas ---------- */
@@ -29,8 +44,8 @@ const CUELLO = 0.36;
 const cabezaSDF = (p) => {
   const q = { x: Math.abs(p.x), y: p.y - CARA, z: p.z };
   const oreja = Math.max(
-    palo(q, [0.17, 0.14, 0.03], [0.255, 0.34, 0.02], 0.105, 0.018, 1.8),
-    -palo(q, [0.18, 0.15, 0.1], [0.252, 0.31, 0.065], 0.07, 0.008, 1.5));
+    palo(q, [0.175, 0.14, 0.03], [0.272, 0.37, 0.02], 0.116, 0.02, 1.8),
+    -palo(q, [0.185, 0.15, 0.1], [0.267, 0.335, 0.065], 0.08, 0.01, 1.5));
   const craneo = fundir(0.08,
     elipsoide(q, 0, 0.01, 0.02, 0.31, 0.25, 0.25),
     elipsoide(q, 0.15, -0.07, 0.08, 0.15, 0.13, 0.15),
@@ -52,18 +67,18 @@ function moldes(P) {
   const cuerpo = moldear(cuerpoSDF, [-0.34, -0.06, -0.34], [0.34, 0.6, 0.34], 0.02, (p, n) => {
     const x = Math.abs(p.x);
     color.copy(c.base).lerp(c.raya, franja(p.y * 42 + x * 9 + 1) * smoothstep(x * 1.2 - p.z, 0.08, 0.16));
-    const pecho = smoothstep(n.z, 0.35, 0.7) * smoothstep(p.y, 0.16, 0.24) * (1 - smoothstep(x, 0.07, 0.12));
-    color.lerp(c.claro, Math.max(pecho, (1 - smoothstep(p.y, 0.07, 0.1)) * smoothstep(p.z, 0.05, 0.1)));
+    const pecho = smoothstep(p.z - Math.max(0, x - 0.09) * 1.5, 0.015, 0.05); // y las patas de delante
+    const calcetin = (1 - smoothstep(p.y, 0.06, 0.09)) * smoothstep(p.z, 0.02, 0.06);
+    color.lerp(c.claro, Math.max(pecho, calcetin));
     return { color, largo: lerp(0.018, 0.05, smoothstep(p.y, 0.05, 0.2)) };
   });
-  const cabeza = moldear(cabezaSDF, [-0.42, -0.14, -0.32], [0.42, 0.64, 0.4], 0.02, (p, n) => {
+  const cabeza = moldear(cabezaSDF, [-0.42, -0.14, -0.32], [0.42, 0.66, 0.4], 0.016, (p, n) => {
     const x = Math.abs(p.x);
     const y = p.y - CARA;
     color.copy(c.base);
     color.lerp(c.raya, franja(x * 62 + 1.6) * smoothstep(y, 0.1, 0.15) * (1 - smoothstep(x, 0.12, 0.15))); // frente
     color.lerp(c.raya, franja(y * 55 + 0.8) * smoothstep(x, 0.23, 0.26) * (1 - smoothstep(y, 0.06, 0.1))); // mofletes
-    const hocico = Math.hypot(x / 0.125, (y + 0.1) / 0.085);
-    color.lerp(c.claro, (1 - smoothstep(hocico, 0.85, 1.15)) * smoothstep(p.z, 0.1, 0.2));
+    color.lerp(c.claro, P.blanco(p.x, y, p.z));
     const enOreja = smoothstep(y, 0.2, 0.24);
     const dentro = enOreja * smoothstep(n.z, 0.2, 0.5) * (1 - smoothstep(Math.abs(x - 0.13 - y * 0.35), 0.045, 0.07));
     color.lerp(c.oreja, dentro);
@@ -171,7 +186,6 @@ export function crearGato(nombre, lado) {
       const a = (j / RONDA) * Math.PI * 2;
       pelos.push(Math.cos(a) * 0.05, (i / LARGO) * 0.62, Math.sin(a) * 0.05);
       c.set(P.base).lerp(raya, smoothstep(Math.sin(i * 1.9), 0.2, 0.7));
-      if (i > LARGO - 4) c.set(P.claro);
       colores.push(c.r, c.g, c.b);
       if (i < LARGO && j < RONDA) {
         const k = i * (RONDA + 1) + j;
