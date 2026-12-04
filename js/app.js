@@ -349,24 +349,18 @@ function pintarRadio() {
 
 /* ---------- Vales que se caen de una caja ---------- */
 
-// Sale de la caja y cae planeando, de lado a lado.
-function caerPapelito(vale) {
+// Sale de la caja y cae planeando, con el papel ondeando (js/vales.js).
+async function caerPapelito(vale) {
   const nota = $("papelito");
-  nota.textContent = vale.nota;
+  const i = abierta;
+  const { montarVale } = await import("./vales.js");
+  await Promise.race([document.fonts.ready, esperar(800)]); // el texto va dibujado: hacen falta las letras
+  if (abierta !== i || !cuerpo.contains("leyendo")) return; // la han guardado entre medias
+  const caer = montarVale(nota, vale);
   nota.hidden = false;
   ruido.papel();
-  const desde = centroDe(caja);
-  const hasta = centroDe(nota);
-  const x = desde.x - hasta.x;
-  const y = desde.y - hasta.y;
-  const paso = (px, py, giro, escala = 1) => ({ transform: `translate(${px}px, ${py}px) rotate(${giro}deg) scale(${escala})`, easing: "ease-in-out" });
-  nota.animate([
-    { ...paso(x, y, 0, 0.5), opacity: 0 },
-    { ...paso(x + 50, y * 0.8, 16), opacity: 1, offset: 0.15 },
-    paso(-70, y * 0.52, -22),
-    paso(55, y * 0.26, 15),
-    paso(0, 0, -7),
-  ], { duration: sinMovimiento.matches ? 1 : 2200 });
+  const [desde, hasta] = [centroDe(caja), centroDe(nota)];
+  caer({ x: desde.x - hasta.x, y: desde.y - hasta.y }, sinMovimiento.matches);
 }
 
 // Cada tipo de vale es un módulo de js/ con crear(lienzo, { vale, decir }), que devuelve { tocar(), activar(si) }.
@@ -381,8 +375,7 @@ async function abrirSorpresa() {
   pintarPaso();
   pintarFrase();
   $("sorpresa").dataset.ambiente = esta.ambiente || "";
-  $("sorpresa-vale").textContent = esta.completa ? vale.texto : "";
-  $("sorpresa").classList.toggle("completo", esta.completa);
+  pintarFinal();
   $("sorpresa-escena").replaceChildren(esta.lienzo);
   $("sorpresa").showModal();
   try {
@@ -402,6 +395,11 @@ async function abrirSorpresa() {
         esta.ambiente = e.detail;
         if (sorpresa === esta) $("sorpresa").dataset.ambiente = esta.ambiente;
       });
+      // Mientras espera un gesto (tirar de la palanca), el botón enseña la pista.
+      esta.lienzo.addEventListener("pista", (e) => {
+        esta.pista = e.detail;
+        if (sorpresa === esta) pintarPaso();
+      });
       esta.lienzo.addEventListener("fin", () => { if (sorpresa === esta) terminarSorpresa(); });
     }
     if ($("sorpresa").open && sorpresa === esta) esta.modelo.activar(true);
@@ -412,9 +410,9 @@ async function abrirSorpresa() {
 }
 
 function pintarPaso() {
-  const { titulo, boton } = sorpresa.vale.pasos[sorpresa.paso];
+  const { titulo, boton, pista } = sorpresa.vale.pasos[sorpresa.paso];
   $("sorpresa-titulo").textContent = titulo;
-  $("sorpresa-tocar").textContent = boton;
+  $("sorpresa-tocar").textContent = sorpresa.pista && boton ? pista || boton : boton;
   $("sorpresa-tocar").style.visibility = boton ? "" : "hidden";
 }
 
@@ -438,13 +436,13 @@ function decir(esta, linea) {
     if (!dicho.escribiendo) return;
     if (!$("sorpresa").open || sorpresa !== esta) return setTimeout(escribir, 300); // cerrada a medias: espera a que vuelva
     const letra = linea.texto[dicho.letras++];
-    if (dicho.letras % 2 && /\p{L}/u.test(letra)) ruido.voz(linea.gato);
+    if (dicho.letras % 3 === 1 && /\p{L}/u.test(letra)) ruido.voz(linea.gato);
     if (dicho.letras >= linea.texto.length) return dicho.completar();
     pintarFrase();
-    setTimeout(escribir, letra === "…" ? 420 : /[,.?!]/.test(letra) ? 190 : 42);
+    setTimeout(escribir, letra === "…" ? 200 : /[,.?!]/.test(letra) ? 100 : 25);
   };
   if (sinMovimiento.matches) dicho.completar();
-  else setTimeout(escribir, linea.pausa || 250);
+  else setTimeout(escribir, linea.pausa || 120);
   return dicho;
 }
 
@@ -478,15 +476,32 @@ function pintarFrase() {
   }));
 }
 
+// Lo que se lee al terminar: el vale o, si hay "carta", una nota de papel escrita a mano.
+function pintarFinal() {
+  const { completa, vale } = sorpresa;
+  $("sorpresa").classList.toggle("completo", completa);
+  $("sorpresa-vale").textContent = completa && !vale.carta ? vale.texto : "";
+  $("sorpresa-vale").hidden = Boolean(vale.carta);
+  $("misiva").hidden = !completa || !vale.carta;
+  if ($("misiva").hidden) return;
+  $("misiva").classList.remove("doblada");
+  $("misiva").setAttribute("aria-expanded", "true");
+  $("misiva-texto").replaceChildren(...vale.carta.parrafos.map((p) => crear("span", p)), crear("span", vale.carta.firma, "misiva-firma"));
+  import("./vales.js").then(({ texturaPapel }) => {
+    if (!$("misiva").style.backgroundImage) $("misiva").style.backgroundImage = `url(${texturaPapel()})`;
+  });
+}
+
 function terminarSorpresa() {
   if (sorpresa.completa) return;
   sorpresa.completa = true;
-  $("sorpresa").classList.add("completo");
-  $("sorpresa-vale").textContent = sorpresa.vale.texto;
+  sorpresa.cielo = false;
+  pintarFrase();
+  pintarFinal();
 }
 
-function tocarSorpresa() {
-  if (sorpresa.modelo?.tocar()) terminarSorpresa();
+function tocarSorpresa(e) {
+  if (sorpresa.modelo?.tocar(e.currentTarget === $("sorpresa-tocar"))) terminarSorpresa();
 }
 
 /* ---------- Música (YouTube) ---------- */
@@ -622,6 +637,11 @@ async function empezar() {
   $("papelito").onclick = abrirSorpresa;
   $("sorpresa-tocar").onclick = tocarSorpresa;
   $("dialogo").onclick = tocarSorpresa;
+  // La nota se baja para ver la ciudad y se vuelve a subir.
+  $("misiva").onclick = () => {
+    ruido.papel();
+    $("misiva").setAttribute("aria-expanded", String(!$("misiva").classList.toggle("doblada")));
+  };
   $("sorpresa-cerrar").onclick = () => $("sorpresa").close();
   $("sorpresa").addEventListener("close", () => sorpresa?.modelo?.activar(false));
   $("expulsar").onclick = () => enTurno(() => metida && sacarDelRadio());

@@ -334,7 +334,7 @@ function montar() {
 
   function pintar(ms) {
     requestAnimationFrame(pintar);
-    if (!cuerpo.contains("con-cinta") || seccion.hidden) return;
+    if (!cuerpo.contains("con-cinta") || seccion.hidden || $("sorpresa").open) return;
     if (ancho !== seccion.clientWidth) medir();
     if (!ancho) return;
     const t = ms / 1000;

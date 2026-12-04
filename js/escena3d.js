@@ -13,13 +13,39 @@ export function crearAzar(semilla) {
 // Crece, se pasa un poco y vuelve.
 export const muelle = (t) => (t <= 0 ? 0.001 : t >= 1.4 ? 1 : 1 - Math.exp(-5.5 * t) * Math.cos(8.5 * t));
 
+// Calidad: 0 la mejor. Baja sola si los fotogramas llegan tarde, y vale para todas las escenas.
+const NIVELES = [{ puntos: 2, pelo: 1 }, { puntos: 1.5, pelo: 0.8 }, { puntos: 1.2, pelo: 0.65 }, { puntos: 1, pelo: 0.5 }];
+let nivel = matchMedia("(pointer: coarse)").matches ? 1 : 0;
+const alCambiar = new Set();
+export function seguirCalidad(f) { alCambiar.add(f); f(NIVELES[nivel]); }
+const ritmo = { suma: 0, n: 0, previa: 0, fijo: false, descanso: 20 };
+function vigilar(ms) {
+  if (ritmo.fijo || ms > 250 || ritmo.descanso-- > 0) return;
+  ritmo.suma += ms;
+  if (++ritmo.n < 40) return;
+  const media = ritmo.suma / ritmo.n;
+  Object.assign(ritmo, { suma: 0, n: 0, descanso: 8 });
+  if (ritmo.previa && media > ritmo.previa * 0.92) { // bajar no ha servido (p. ej. ahorro de batería): se deshace
+    ritmo.fijo = true;
+    nivel--;
+  } else if (media > 21 && nivel < NIVELES.length - 1) {
+    ritmo.previa = media;
+    nivel++;
+  } else {
+    ritmo.previa = 0;
+    return;
+  }
+  for (const f of alCambiar) f(NIVELES[nivel]);
+}
+
 // encuadre: { ancho, alto, centro } en unidades del modelo (medio ancho y medio alto),
-// e inclinacion de la cámara en radianes. Se puede cambiar en marcha.
+// inclinacion de la cámara en radianes y lado (cuánto mira hacia la derecha). Se puede cambiar en marcha.
 export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
-  encuadre = { inclinacion: 0.42, ...encuadre };
+  encuadre = { inclinacion: 0.42, lado: 0, ...encuadre };
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const escena = new THREE.Scene();
@@ -29,7 +55,8 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
   const sol = new THREE.DirectionalLight("#fff3dd", 2.4);
   sol.position.set(-2, 5, 4);
   sol.castShadow = true;
-  sol.shadow.mapSize.set(2048, 2048);
+  const sombra = nivel ? 1024 : 2048;
+  sol.shadow.mapSize.set(sombra, sombra);
   Object.assign(sol.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 1, far: 12 });
   sol.shadow.radius = 4;
   sol.shadow.normalBias = 0.02;
@@ -67,24 +94,31 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
   let activo = false;
   let antes = 0;
   let inercia = 0;
+  let cuadro = 0;
   const dedo = { id: null, x: 0, y: 0, recorrido: 0, mango: null };
   const rayo = new THREE.Raycaster();
 
   function medir() {
     const { clientWidth: w, clientHeight: h } = lienzo;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, NIVELES[nivel].puntos));
     renderer.setSize(w, h, false);
-    camara.aspect = w / h;
-    camara.updateProjectionMatrix();
+    // El lienzo puede asomar por debajo de su sitio: ahí se ve más escena, sin que cambie el encuadre.
+    const sitio = Math.min(h, lienzo.parentElement.clientHeight || h);
+    camara.aspect = w / sitio;
+    camara.userData.deMas = h / sitio;
+    camara.setViewOffset(w, sitio, 0, 0, w, h);
+    if (activo) renderer.render(escena, camara); // cambiar de tamaño lo borra
   }
   function encuadrar() {
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
     const d = Math.max(vista.alto / tan, vista.ancho / (tan * camara.aspect)) + 0.9;
-    camara.position.set(0, vista.centro + Math.sin(vista.inclinacion) * d, Math.cos(vista.inclinacion) * d);
-    camara.lookAt(0, vista.centro, 0);
+    camara.userData.centro = vista.centro;
+    camara.position.set(vista.lado, vista.centro + Math.sin(vista.inclinacion) * d, Math.cos(vista.inclinacion) * d);
+    camara.lookAt(vista.lado, vista.centro, 0);
   }
   new ResizeObserver(medir).observe(lienzo);
+  seguirCalidad(medir);
 
   lienzo.addEventListener("pointerdown", (e) => {
     if (!e.isPrimary) return;
@@ -99,7 +133,7 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
     dedo.x = e.clientX;
     if (dedo.mango) {
       dedo.recorrido = Math.max(dedo.recorrido, Math.abs(e.clientY - dedo.y));
-      dedo.mango.mover((e.clientY - dedo.y) / lienzo.clientHeight);
+      dedo.mango.mover((e.clientY - dedo.y) / (lienzo.clientHeight / (camara.userData.deMas || 1)));
       return;
     }
     dedo.recorrido += Math.abs(dx);
@@ -119,6 +153,8 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
     grupo, malla, copias, encuadre, camara, escena, sol, renderer,
     filmar: null, // (camara, giro): lleva la cámara en vez del encuadre de siempre
     ponerGiro(a) { giro = a; inercia = 0; },
+    giroMeta: null, // si es un número, gira hasta ahí y no hace caso al dedo
+    sombras: 2, // cada cuántos fotogramas se rehacen las sombras; 0 para dejarlas quietas
     agarrar: null, // (rayo) => { mover(dy), soltar() } si el dedo cae en algo que se puede coger
     ritmo: 0.22, // giro solo, en radianes por segundo
     activar(si) {
@@ -134,18 +170,23 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
   function pintar(ms) {
     if (!activo) return;
     requestAnimationFrame(pintar);
+    vigilar(ms - antes * 1000);
     const dt = Math.min(Math.max(ms / 1000 - antes, 0), 0.05);
     antes = ms / 1000;
     // Con "reducir movimiento" todo llega a su sitio de golpe.
     alPintar(quieto.matches ? 9 : dt);
     for (const k in vista) vista[k] = quieto.matches ? encuadre[k] : THREE.MathUtils.damp(vista[k], encuadre[k], 3, dt);
     if (!api.filmar) encuadrar();
-    if (dedo.id === null) {
+    if (api.giroMeta !== null) {
+      giro = quieto.matches ? api.giroMeta : THREE.MathUtils.damp(giro, api.giroMeta, 4, dt);
+      inercia = 0;
+    } else if (dedo.id === null) {
       inercia = THREE.MathUtils.damp(inercia, quieto.matches ? 0 : api.ritmo, 2.5, dt);
       giro += inercia * dt;
     }
     if (api.filmar) api.filmar(camara, giro);
     else grupo.rotation.y = giro;
+    if (api.sombras && cuadro++ % api.sombras === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(escena, camara);
   }
   return api;

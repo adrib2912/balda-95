@@ -2,12 +2,13 @@
 import * as THREE from "three";
 import { crearAzar, muelle } from "./escena3d.js";
 import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
-import { pintarFruta, textura } from "./tragaperras3d.js";
+import { crearGranada } from "./fruta3d.js";
+import { textura } from "./tragaperras3d.js";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PELAJES = {
   naranja: {
-    base: "#eba660", raya: "#cd7c38", claro: "#fffaf3", oreja: "#f3b3ad", nariz: "#dd8088", iris: ["#b9c6a6", "#5f7a6a"], linea: "#8a5648", contento: "#4a2a1a", raiz: 0.7, bigote: "#ffffff",
+    base: "#eba660", raya: "#cd7c38", claro: "#fffaf3", oreja: "#f3b3ad", nariz: "#dd8088", iris: ["#b9c6a6", "#5f7a6a"], linea: "#8a5648", contento: "#4a2a1a", pestaña: "#6b3f26", raiz: 0.7, bigote: "#ffffff",
     // Hocico blanco y una lista blanca que sube entre los ojos.
     blanco(x, y, z) {
       const lista = 1 - smoothstep(Math.abs(x) - lerp(0.05, 0.008, smoothstep(y, -0.05, 0.17)), -0.006, 0.014);
@@ -16,7 +17,7 @@ const PELAJES = {
     },
   },
   negro: {
-    base: "#2d2a34", raya: "#2d2a34", claro: "#fffdfa", oreja: "#75606a", nariz: "#2a2329", iris: ["#e6edc6", "#9aad7c"], linea: "#a8767a", contento: "#e6edc6", raiz: 0.66, bigote: "#ffffff",
+    base: "#2d2a34", raya: "#2d2a34", claro: "#fffdfa", oreja: "#75606a", nariz: "#2a2329", iris: ["#e6edc6", "#9aad7c"], linea: "#a8767a", contento: "#e6edc6", pestaña: "#5d5866", raiz: 0.66, bigote: "#ffffff",
     // Antifaz negro hasta la nariz; el blanco sube más por un lado que por el otro.
     blanco(x, y, z) {
       const borde = -0.072 - 3.2 * x * x + 0.05 * Math.exp(-(((x + 0.058) / 0.032) ** 2)) - 0.022 * Math.exp(-(((x - 0.03) / 0.025) ** 2));
@@ -24,6 +25,27 @@ const PELAJES = {
     },
   },
 };
+
+// Párpado de arriba (uno, o izquierdo y derecho) y de abajo, de 0 a 1; ceño: enfadado si es positivo, triste si es negativo.
+const CARAS = {
+  normal: { arriba: 0.06, abajo: 0, ceño: 0, pupila: 1 },
+  ilusion: { arriba: 0, abajo: 0, ceño: -0.05, pupila: 1.2 },
+  sorpresa: { arriba: 0, abajo: 0, ceño: 0, pupila: 0.6 },
+  duda: { arriba: [0.1, 0.36], abajo: 0.06, ceño: 0.08, pupila: 0.85 },
+  sospecha: { arriba: 0.38, abajo: 0.2, ceño: 0.2, pupila: 0.72 },
+  pillo: { arriba: 0.26, abajo: 0.26, ceño: 0.08, pupila: 1.05 },
+  pena: { arriba: 0.22, abajo: 0, ceño: -0.36, pupila: 1.2 },
+};
+
+// Cuánto abre la boca según la letra que se está escribiendo.
+export function apertura(dicho) {
+  if (!dicho?.escribiendo) return 0;
+  const de = (i) => {
+    const l = (dicho.linea.texto[i] || " ").toLowerCase().normalize("NFD")[0];
+    return { a: 1, o: 0.85, e: 0.75, i: 0.5, u: 0.45, m: 0, b: 0, p: 0 }[l] ?? (/[a-z]/.test(l) ? 0.28 : 0.04);
+  };
+  return Math.max(de(dicho.letras - 1), de(dicho.letras - 2) * 0.7);
+}
 
 /* ---------- Formas ---------- */
 
@@ -60,11 +82,12 @@ function frente(x, y) {
 }
 const OJO = { x: 0.138, y: -0.012, r: 0.09 };
 
-function moldes(P) {
+function moldes(P, lejos) {
+  const paso = lejos ? 0.034 : 0.019;
   const c = Object.fromEntries(["base", "raya", "claro", "oreja"].map((k) => [k, new THREE.Color(P[k])]));
   const color = new THREE.Color();
   const franja = (v) => smoothstep(Math.sin(v), 0.35, 0.75);
-  const cuerpo = moldear(cuerpoSDF, [-0.34, -0.06, -0.34], [0.34, 0.6, 0.34], 0.02, (p, n) => {
+  const cuerpo = moldear(cuerpoSDF, [-0.34, -0.06, -0.34], [0.34, 0.6, 0.34], paso, (p, n) => {
     const x = Math.abs(p.x);
     color.copy(c.base).lerp(c.raya, franja(p.y * 42 + x * 9 + 1) * smoothstep(x * 1.2 - p.z, 0.08, 0.16));
     const pecho = smoothstep(p.z - Math.max(0, x - 0.09) * 1.5, 0.015, 0.05); // y las patas de delante
@@ -72,7 +95,7 @@ function moldes(P) {
     color.lerp(c.claro, Math.max(pecho, calcetin));
     return { color, largo: lerp(0.018, 0.05, smoothstep(p.y, 0.05, 0.2)) };
   });
-  const cabeza = moldear(cabezaSDF, [-0.42, -0.14, -0.32], [0.42, 0.66, 0.4], 0.016, (p, n) => {
+  const cabeza = moldear(cabezaSDF, [-0.42, -0.14, -0.32], [0.42, 0.66, 0.4], paso, (p, n) => {
     const x = Math.abs(p.x);
     const y = p.y - CARA;
     color.copy(c.base);
@@ -92,11 +115,11 @@ function moldes(P) {
 }
 
 // lado: -1 si se sienta a la izquierda, 1 a la derecha (la cola cae hacia fuera).
-const hechos = {}; // los moldes se comparten entre escenas
-export function crearGato(nombre, lado) {
+// lejos: con menos detalle, para cuando se ve pequeño.
+export function crearGato(nombre, lado, lejos = false) {
   const P = PELAJES[nombre];
-  const { cuerpo, cabeza } = (hechos[nombre] ||= moldes(P));
-  const pelo = { raiz: P.raiz };
+  const { cuerpo, cabeza } = moldes(P, lejos);
+  const pelo = { raiz: P.raiz, capas: lejos ? 7 : 11 };
   const raiz = new THREE.Group();
   const tronco = ponerPelo(cuerpo, pelo);
   tronco.position.y = -0.005;
@@ -116,7 +139,11 @@ export function crearGato(nombre, lado) {
   };
 
   /* Ojos */
-  const iris = textura(256, 256, (c) => {
+  // La pupila se dilata y se encoge: se repinta solo cuando cambia.
+  let cIris;
+  const pintarIris = (pupila) => {
+    const c = cIris;
+    c.setTransform(0.75, 0, 0, 0.75, 0, 0);
     c.fillStyle = "#141013";
     c.fillRect(0, 0, 256, 256);
     const d = c.createRadialGradient(128, 150, 20, 128, 128, 108);
@@ -128,18 +155,25 @@ export function crearGato(nombre, lado) {
     c.fill();
     c.fillStyle = "#0b090c";
     c.beginPath();
-    c.ellipse(128, 128, 80, 90, 0, 0, 7);
+    c.ellipse(128, 128, Math.min(102, 80 * pupila), Math.min(103, 90 * pupila ** 0.6), 0, 0, 7);
     c.fill();
-  });
+  };
+  const iris = textura(192, 192, (c) => { cIris = c; pintarIris(1); });
   const bolaOjo = new THREE.SphereGeometry(OJO.r, 32, 24);
   {
     const { position: q, uv } = bolaOjo.attributes;
     for (let i = 0; i < q.count; i++) uv.setXY(i, 0.5 + (q.getX(i) / OJO.r) * 0.48, 0.5 + (q.getY(i) / OJO.r) * 0.48);
   }
-  const matOjo = new THREE.MeshPhysicalMaterial({ map: iris, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.35, emissive: "#ffffff", emissiveMap: iris, emissiveIntensity: 0.25 });
+  const matOjo = new THREE.MeshStandardMaterial({ map: iris, roughness: 0.12, envMapIntensity: 0.5, emissive: "#ffffff", emissiveMap: iris, emissiveIntensity: 0.25 });
   const brillo = new THREE.MeshBasicMaterial({ color: "#ffffff" });
   const contento = mat(P.contento, { roughness: 0.6 });
   const zOjo = frente(OJO.x, OJO.y);
+  // Párpados: media cáscara por arriba y otra por abajo, que giran sobre el ojo
+  const matParpado = new THREE.MeshLambertMaterial({ color: P.base, side: THREE.DoubleSide });
+  const matPestaña = mat(P.pestaña, { roughness: 0.8 });
+  const R = OJO.r * 1.09;
+  const cascaras = [new THREE.SphereGeometry(R, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.SphereGeometry(R, 24, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)];
+  const ribete = new THREE.TorusGeometry(R, 0.0042, 6, 36).rotateX(Math.PI / 2);
   const ojos = [-1, 1].map((l) => {
     const cuenca = new THREE.Group();
     cuenca.position.set(l * OJO.x, CARA + OJO.y, zOjo - 0.012);
@@ -148,12 +182,23 @@ export function crearGato(nombre, lado) {
     const abierto = new THREE.Group();
     cuenca.add(abierto);
     poner(bolaOjo, matOjo, 0, 0, 0, abierto).scale.set(0.95, 1.06, 0.5);
-    poner(new THREE.SphereGeometry(0.024, 16, 12), brillo, -0.026 - l * 0.004, 0.034, 0.036, abierto).scale.z = 0.4;
-    poner(new THREE.SphereGeometry(0.011, 12, 8), brillo, 0.028, -0.03, 0.038, abierto).scale.z = 0.4;
+    const forma = new THREE.Group();
+    forma.scale.set(0.95, 1.06, 0.5);
+    abierto.add(forma);
+    const parpados = cascaras.map((g) => {
+      const p = poner(g, matParpado, 0, 0, 0, forma);
+      p.rotation.order = "ZXY";
+      poner(ribete, matPestaña, 0, 0, 0, p);
+      return p;
+    });
+    const brillos = [];
+    brillos[0] = poner(new THREE.SphereGeometry(0.024, 16, 12), brillo, -0.026 - l * 0.004, 0.034, 0.036, abierto);
+    brillos[1] = poner(new THREE.SphereGeometry(0.011, 12, 8), brillo, 0.028, -0.03, 0.038, abierto);
+    for (const b of brillos) b.scale.z = 0.4;
     // Ojos cerrados de contento: ^ ^
     const cerrado = poner(new THREE.TorusGeometry(0.06, 0.0115, 10, 24, Math.PI), contento, 0, -0.02, 0.032, cuenca);
     cerrado.visible = false;
-    return { abierto, cerrado };
+    return { abierto, cerrado, parpados, brillos, l };
   });
 
   /* Nariz, boca y bigotes */
@@ -161,13 +206,18 @@ export function crearGato(nombre, lado) {
   const nariz = poner(new THREE.SphereGeometry(0.026, 20, 14), mat(P.nariz, { roughness: 0.3 }), 0, CARA - 0.058, frente(0, -0.058) + 0.012);
   nariz.scale.set(1.15, 0.78, 0.7);
   const linea = mat(P.linea, { roughness: 0.7 });
-  for (const l of [-1, 1]) {
-    const o = poner(new THREE.TorusGeometry(0.023, 0.0055, 8, 18, Math.PI), linea, l * 0.023, CARA - 0.094, zHocico + 0.016);
-    o.rotation.set(0, l * 0.2, Math.PI);
-  }
-  const boca = poner(new THREE.SphereGeometry(0.034, 20, 14), mat("#7c1f2c", { roughness: 0.6 }), 0, CARA - 0.122, zHocico - 0.004);
-  const lengua = poner(new THREE.SphereGeometry(0.022, 16, 10), mat("#ff8f9c"), 0, -0.014, 0.015, boca);
-  lengua.scale.set(1, 0.6, 0.9);
+  // Los morritos y la boca se mueven juntos: la boca cuelga de la línea de los morritos y se abre hacia abajo.
+  const morro = new THREE.Group();
+  morro.position.set(0, CARA - 0.094, zHocico + 0.016);
+  cuello.add(morro);
+  for (const l of [-1, 1]) poner(new THREE.TorusGeometry(0.023, 0.0055, 8, 18, Math.PI), linea, l * 0.023, 0, 0, morro).rotation.set(0, l * 0.2, Math.PI);
+  const boca = new THREE.Group();
+  boca.position.set(0, -0.013, -0.017);
+  boca.rotation.x = 0.32;
+  morro.add(boca);
+  const hondo = poner(new THREE.SphereGeometry(0.031, 20, 14).scale(1, 1, 0.62).translate(0, -0.026, 0), mat("#7c1f2c", { roughness: 0.6 }), 0, 0, 0, boca);
+  const lengua = poner(new THREE.SphereGeometry(0.02, 16, 10).scale(1, 0.62, 0.5), mat("#ff8f9c"), 0, -0.04, 0.012, hondo);
+  const labio = poner(new THREE.TorusGeometry(0.029, 0.0045, 8, 18, Math.PI).rotateZ(Math.PI), linea, 0, 0, 0.004, boca);
   const matBigote = mat(P.bigote, { transparent: true, opacity: 0.85 });
   for (const l of [-1, 1]) for (let i = 0; i < 3; i++) {
     const b = poner(new THREE.CylinderGeometry(0.0012, 0.0032, 0.2, 5).translate(0, 0.1, 0), matBigote, l * 0.085, CARA - 0.085 - i * 0.016, zHocico - 0.035);
@@ -234,12 +284,15 @@ export function crearGato(nombre, lado) {
   const meta = new THREE.Vector3();
   const mira = { x: 0, y: 0 };
   let parpadeo = 1 + lado * 0.6;
+  let pupilaPintada = 1;
+  const gesto = { ...CARAS.normal, izq: 0.06, der: 0.06 };
   let bocaAbierta = 0;
   let ladeo = 0;
   return {
     raiz,
-    // objetivo: punto del mundo al que mira. habla, feliz: sí o no. inclina: ladea la cabeza.
-    pintar(dt, t, { objetivo, habla, feliz, inclina, rapidez, quieto }) {
+    // objetivo: punto del mundo al que mira. habla: cuánto abre la boca, de 0 a 1. cara: una de CARAS.
+    // feliz: ojos cerrados de contento. inclina: ladea la cabeza.
+    pintar(dt, t, { objetivo, habla, cara = "normal", feliz, inclina, rapidez, quieto }) {
       const reloj = quieto ? 0 : t;
       const aire = Math.sin(reloj * 2.3 + lado);
       tronco.scale.set(0.96 + aire * 0.008, 0.88 + aire * 0.014, 0.96 + aire * 0.012);
@@ -250,27 +303,46 @@ export function crearGato(nombre, lado) {
       meta.y -= CARA;
       const giroY = Math.atan2(meta.x, meta.z);
       const giroX = -Math.atan2(meta.y, Math.hypot(meta.x, meta.z));
-      mira.y = damp(mira.y, clamp(giroY, -1.1, 1.1), rapidez, dt);
+      mira.y = damp(mira.y, clamp(giroY, -1.2, 1.2), rapidez, dt);
       mira.x = damp(mira.x, clamp(giroX, -0.5, 0.5), rapidez, dt);
       ladeo = damp(ladeo, inclina, 5, dt);
-      const cabeceo = habla && !quieto ? Math.sin(t * 13) * 0.035 : 0;
+      bocaAbierta = damp(bocaAbierta, feliz ? Math.max(0.6, habla) : habla, 26, dt);
+      const cabeceo = quieto ? 0 : -bocaAbierta * 0.05;
       cuello.rotation.set(mira.x + cabeceo, mira.y, ladeo + Math.sin(reloj * 1.1 + lado) * 0.025, "YXZ");
       cuello.position.y = CUELLO + aire * 0.006;
       // Las pupilas llegan antes que la cabeza.
       iris.offset.set(-clamp((giroY - mira.y) * 0.16, -0.14, 0.14), clamp((giroX - mira.x) * 0.16, -0.1, 0.1));
 
       parpadeo -= dt;
-      if (parpadeo < -0.16) parpadeo = 1.6 + Math.random() * 2.6;
-      const cierre = parpadeo < 0 && !quieto ? Math.abs(1 + parpadeo / 0.08) : 1;
-      for (const o of ojos) {
-        o.abierto.visible = !feliz;
-        o.cerrado.visible = feliz;
-        o.abierto.scale.y = Math.max(0.07, cierre);
+      if (parpadeo < -0.2) parpadeo = Math.random() < 0.22 ? 0.06 : 1.3 + Math.random() * 2.6; // a veces, doble
+      const cierre = parpadeo < 0 && !quieto ? Math.sin((-parpadeo / 0.2) * Math.PI) : 0;
+      const C = CARAS[cara] || CARAS.normal;
+      const [izq, der] = [].concat(C.arriba, C.arriba);
+      for (const [k, v] of [["izq", izq], ["der", der], ["abajo", C.abajo], ["ceño", C.ceño], ["pupila", C.pupila]]) gesto[k] = damp(gesto[k], v, 9, dt);
+      if (Math.abs(gesto.pupila - pupilaPintada) > 0.025) {
+        pupilaPintada = gesto.pupila;
+        pintarIris(pupilaPintada);
+        iris.needsUpdate = true;
       }
-      const abre = habla ? (quieto ? 0.6 : 0.35 + 0.65 * Math.abs(Math.sin(t * 15))) : feliz ? 0.7 : 0;
-      bocaAbierta = damp(bocaAbierta, abre, 24, dt);
-      boca.visible = bocaAbierta > 0.06;
-      boca.scale.set(0.75 + bocaAbierta * 0.15, Math.max(0.05, bocaAbierta * 0.95), 0.7);
+      for (const { abierto, cerrado, parpados: [arriba, abajo], brillos, l } of ojos) {
+        abierto.visible = !feliz;
+        cerrado.visible = feliz;
+        // 0: el borde del párpado queda arriba del todo; 1: abajo del todo.
+        const tapa = lerp(l < 0 ? gesto.izq : gesto.der, 0.84, cierre);
+        arriba.rotation.x = (tapa - 0.5) * 2.9;
+        brillos[0].visible = tapa < 0.46; // con el párpado encima no brilla
+        brillos[1].visible = tapa < 0.66;
+        abajo.rotation.x = -(lerp(gesto.abajo, 0.2, cierre) - 0.5) * 2.9;
+        arriba.rotation.z = l * gesto.ceño * (1 - cierre);
+        abajo.rotation.z = -l * gesto.ceño * 0.4 * (1 - cierre);
+      }
+      boca.visible = bocaAbierta > 0.04;
+      hondo.scale.set(0.8 + bocaAbierta * 0.2, Math.max(0.02, bocaAbierta), 1);
+      labio.position.y = -0.026 * bocaAbierta * 1.1;
+      labio.scale.set(0.82 + bocaAbierta * 0.2, Math.max(0.1, bocaAbierta), 1);
+      morro.position.y = CARA - 0.094 + bocaAbierta * 0.005;
+      morro.scale.x = 1 + bocaAbierta * 0.08;
+      nariz.position.y = CARA - 0.058 + bocaAbierta * 0.004;
     },
   };
 }
@@ -352,9 +424,14 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
   isla.add(idea);
   const blanco = mate("#ffffff", { emissive: "#ffffff", emissiveIntensity: 0.25 });
   for (const [x, y, r] of [[0, 0.12, 0.185], [0.1, -0.1, 0.04], [0.14, -0.18, 0.024]]) malla(new THREE.SphereGeometry(r, 32, 20).scale(1, 1, 0.4), blanco, idea, x, y, 0).castShadow = false;
-  const dibujo = textura(256, 256, (c) => { c.scale(1.28, 1.28); pintarFruta(c, "granada"); });
-  const fruta = malla(new THREE.PlaneGeometry(0.27, 0.27), new THREE.MeshBasicMaterial({ transparent: true, map: dibujo }), idea, 0, 0.12, 0.08);
-  fruta.castShadow = fruta.receiveShadow = false;
+  const frutas = [[false, -0.045, 0.13, 0.09, 0.078], [true, 0.06, 0.085, 0.13, 0.066]].map(([abierta, x, y, z, r]) => {
+    const f = crearGranada(abierta);
+    f.position.set(x, y, z);
+    f.scale.setScalar(r);
+    f.rotation.set(0.25, 0, abierta ? -0.25 : 0.15);
+    idea.add(f);
+    return f;
+  });
 
   // Corazones del final
   const corazon = new THREE.Shape();
@@ -453,13 +530,15 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
         g.raiz.rotation.y = damp(g.raiz.rotation.y, -lado * (aCamara ? 0.16 : 0.62), 5, dt);
 
         // Se miran entre ellos un poco hacia fuera, para que se les vea la cara.
-        const habla = Boolean(dicho?.escribiendo && frase.gato === nombre);
+        const suya = frase?.gato === nombre;
+        const habla = suya ? apertura(dicho) : 0;
         if (aCamara) objetivo.copy(camara.position);
         else isla.localToWorld(objetivo.set(otro.raiz.position.x, 0.6, 0.95));
         const feliz = frase?.gesto === "feliz";
         g.pintar(dt, t, {
           objetivo, habla, quieto,
-          feliz: tFin >= 0 || (feliz && frase.gato === nombre && !habla),
+          cara: suya ? frase.cara : frase?.caraOtro,
+          feliz: tFin >= 0 || (feliz && suya && !dicho?.escribiendo),
           inclina: feliz ? lado * 0.17 : aCamara ? -lado * 0.09 : !habla && frase ? lado * 0.1 : 0,
           rapidez: aCamara ? (frase.gato === nombre ? 11 : 7) : 5, // el que lo ve primero se gira antes
         });
@@ -471,7 +550,8 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
       cartel.rotation.z = quieto ? 0 : Math.exp(-2.5 * tCartel) * Math.sin(tCartel * 14) * 0.16;
       if (tIdea >= 0) tIdea += dt;
       idea.visible = tIdea > 0;
-      idea.scale.setScalar(muelle(tIdea));
+      idea.scale.setScalar(muelle(tIdea) * 1.2);
+      if (!quieto) frutas.forEach((f, i) => { f.rotation.y = i ? Math.sin(t * 1.6) * 0.4 : t * 0.8; });
       if (!quieto) idea.position.y = 1.24 + Math.sin(t * 2) * 0.015;
       for (const c of corazones) {
         const v = tFin - c.espera;

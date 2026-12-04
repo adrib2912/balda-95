@@ -1,7 +1,7 @@
 // Granada en papel recortado, vista desde el Mirador de San Nicolás. Se levanta como un libro desplegable y anochece.
 import * as THREE from "three";
 import { crearAzar } from "./escena3d.js";
-import { crearGato } from "./gatos3d.js";
+import { apertura, crearGato } from "./gatos3d.js";
 import { relleno } from "./peluche.js";
 import { casilla, dibujarLamina, Recortable } from "./papel.js";
 
@@ -9,7 +9,8 @@ const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PISO = 0.135; // grosor de cada lámina del terreno
 const FIN_VUELO = 11;
 
-export function crearMaqueta({ escena, sol, renderer }) {
+export function crearMaqueta(s) {
+  const { escena, sol } = s;
   const azar = crearAzar(41);
   const raiz = new THREE.Group();
   escena.add(raiz);
@@ -20,7 +21,7 @@ export function crearMaqueta({ escena, sol, renderer }) {
   const uLuz = { value: 0 }; // ventanas encendidas, de 0 a 1
   const uFoco = { value: 0 }; // focos a los pies de la Alhambra
   const papel = (foco, extra = {}) => {
-    const m = new THREE.MeshStandardMaterial({ map: mapa, emissiveMap: luces, emissive: "#ffffff", roughness: 1, side: THREE.DoubleSide, alphaTest: 0.5, ...extra });
+    const m = new THREE.MeshLambertMaterial({ map: mapa, emissiveMap: luces, emissive: "#ffffff", side: THREE.DoubleSide, alphaTest: 0.5, ...extra });
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uLuz, uFoco });
       s.vertexShader = s.vertexShader
@@ -90,8 +91,8 @@ export function crearMaqueta({ escena, sol, renderer }) {
   function lamina(puntos, y, color, canto) {
     // ExtrudeGeometry dibuja en XY: se tumba para que quede en XZ.
     const g = new THREE.ExtrudeGeometry(new THREE.Shape(puntos.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: PISO - 0.02, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 1 });
-    const claro = new THREE.MeshStandardMaterial({ color: canto, roughness: 1 });
-    const m = new THREE.Mesh(g, [new THREE.MeshStandardMaterial({ color, map: grano, roughness: 1 }), claro]);
+    const claro = new THREE.MeshLambertMaterial({ color: canto });
+    const m = new THREE.Mesh(g, [new THREE.MeshLambertMaterial({ color, map: grano }), claro]);
     m.rotation.x = -Math.PI / 2;
     m.castShadow = m.receiveShadow = true;
     raiz.add(m);
@@ -115,7 +116,7 @@ export function crearMaqueta({ escena, sol, renderer }) {
   }
   const CIMA = 8 * PISO;
 
-  const mesaMat = new THREE.MeshStandardMaterial({ color: "#d3b98c", map: grano, roughness: 1 });
+  const mesaMat = new THREE.MeshLambertMaterial({ color: "#d3b98c", map: grano });
   const mesa = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), mesaMat);
   mesa.receiveShadow = true;
   raiz.add(mesa);
@@ -358,7 +359,7 @@ export function crearMaqueta({ escena, sol, renderer }) {
     t.anisotropy = 4;
     const bisagra = new THREE.Group();
     bisagra.position.set(0, 0.02, z);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(ancho, alto).translate(0, alto / 2, 0), new THREE.MeshStandardMaterial({ map: t, roughness: 1, alphaTest: 0.5, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(ancho, alto).translate(0, alto / 2, 0), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }));
     m.castShadow = m.receiveShadow = true;
     bisagra.add(m);
     raiz.add(bisagra);
@@ -405,7 +406,7 @@ export function crearMaqueta({ escena, sol, renderer }) {
   const gAla = new THREE.BufferGeometry();
   gAla.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.05, 0, 0, 0.05, 0.16, 0, 0.035], 3));
   gAla.computeVertexNormals();
-  const matAla = new THREE.MeshStandardMaterial({ color: "#3b3240", side: THREE.DoubleSide, roughness: 1 });
+  const matAla = new THREE.MeshLambertMaterial({ color: "#3b3240", side: THREE.DoubleSide });
   const aves = Array.from({ length: 8 }, (_, i) => {
     const g = new THREE.Group();
     const alas = [1, -1].map((l) => {
@@ -422,7 +423,7 @@ export function crearMaqueta({ escena, sol, renderer }) {
   /* ---------- Los gatitos, sentados en el muro y de espaldas ---------- */
 
   const gatos = [["naranja", -1], ["negro", 1]].map(([nombre, lado]) => {
-    const gato = crearGato(nombre, -lado); // de espaldas, izquierda y derecha se cambian
+    const gato = crearGato(nombre, -lado, true); // de espaldas, izquierda y derecha se cambian
     gato.raiz.position.set(lado * 0.165, SUELO + MURO.alto, MURO.z);
     gato.raiz.rotation.y = Math.PI;
     raiz.add(gato.raiz);
@@ -460,9 +461,17 @@ export function crearMaqueta({ escena, sol, renderer }) {
   Object.assign(sol.shadow.camera, { left: -4.6, right: 4.6, top: 4.2, bottom: -4.2, near: 0.5, far: 16 });
   sol.shadow.camera.updateProjectionMatrix();
   sol.shadow.normalBias = 0.015;
+  const cielo2 = new THREE.HemisphereLight("#e9ecff", "#f0cfa4", 1.5);
+  escena.add(cielo2);
   const [luzDia, luzNoche] = [new THREE.Color("#ffd3a0"), new THREE.Color("#8fa4ff")];
 
+  const [techoDia, techoNoche, sueloDia, sueloNoche] = ["#e9ecff", "#8b95ff", "#f0cfa4", "#6b5470"].map((c) => new THREE.Color(c));
+  relleno.value = 0.08;
+
   let t = 0;
+  let charla = null; // { linea, dicho } mientras hablan los gatitos
+  let baja = 0; // cuánto baja la mirada, para dejar sitio a lo que sale por abajo
+  let bajaMeta = 0;
   let noche = false;
   let tNoche = 0;
   let sonado = 0;
@@ -472,12 +481,16 @@ export function crearMaqueta({ escena, sol, renderer }) {
       noche = true;
       ruido.anochecer();
     },
+    hablar(linea, dicho) { charla = { linea, dicho }; },
+    callar() { charla = null; },
+    dejarSitio(cuanto) { bajaMeta = cuanto; },
     // Segundos desde que empezó a anochecer.
     horaNocturna: () => tNoche,
     pintar(dt) {
       const quieto = dt > 1; // "reducir movimiento"
       t += dt;
       if (noche) tNoche += dt;
+      baja = damp(baja, bajaMeta, 2.2, dt);
       const reloj = quieto ? 0 : t;
       if (sonado < 5 && t > 1 + sonado * 0.75) ruido.desplegar(sonado++);
       if (sonado === 5 && t > 7.2) { sonado++; ruido.guitarra(); }
@@ -508,8 +521,12 @@ export function crearMaqueta({ escena, sol, renderer }) {
       halos.visible = charcos.visible = matHalo.opacity > 0;
       sol.color.lerpColors(luzDia, luzNoche, n);
       sol.intensity = lerp(3, 0.75, n);
-      relleno.value = lerp(0.3, 0.04, n);
-      escena.environmentIntensity = lerp(0.5, 0.2, n);
+      relleno.value = lerp(0.08, 0.4, n); // que el gatito negro no se pierda de noche
+      cielo2.intensity = lerp(1.5, 0.75, n);
+      cielo2.color.lerpColors(techoDia, techoNoche, n);
+      cielo2.groundColor.lerpColors(sueloDia, sueloNoche, n);
+      // Con todo quieto, las sombras no se rehacen.
+      s.sombras = t < 9.5 ? 2 : 0;
 
       for (const c of colgantes) {
         // Lo del día sube por el hilo y lo de la noche baja.
@@ -535,11 +552,15 @@ export function crearMaqueta({ escena, sol, renderer }) {
         g.scale.set(0.34, 0.34 * p, 0.34);
         g.position.x = lado * lerp(0.165, 0.138, juntos);
         const seMiran = !quieto && t > FIN_VUELO && (t * 0.16 + (lado > 0 ? 0.05 : 0)) % 1 < 0.3;
-        if (seMiran) objetivo.set(-lado * 0.5, SUELO + 0.55, MURO.z - 0.1);
+        const suya = charla && (charla.linea.gato === "naranja") === (lado < 0);
+        const cara = suya ? charla.linea.cara : charla?.linea.caraOtro;
+        // Para hablar se giran el uno hacia el otro, y se les ve de perfil.
+        g.rotation.y = damp(g.rotation.y, Math.PI + (charla ? lado * 0.6 : 0), 4, dt);
+        if (charla) objetivo.set(-lado * 0.3, SUELO + (cara === "pena" ? 0.2 : 0.46), MURO.z + 0.16);
+        else if (seMiran) objetivo.set(-lado * 0.5, SUELO + 0.55, MURO.z - 0.1);
         else objetivo.set(-0.35, 1.75, -3);
-        gato.pintar(dt, t, { objetivo, habla: false, feliz: false, quieto, inclina: lado * 0.2 * juntos, rapidez: 4 });
+        gato.pintar(dt, t, { objetivo, habla: suya ? apertura(charla.dicho) : 0, cara, feliz: false, quieto, inclina: lado * (charla ? 0.05 : 0.2 * juntos), rapidez: 4 });
       }
-      renderer.shadowMap.needsUpdate = true;
     },
     // giro: lo que ha arrastrado el dedo. Se mira alrededor sin salirse del mirador.
     filmar(camara, giro) {
@@ -556,7 +577,7 @@ export function crearMaqueta({ escena, sol, renderer }) {
       de.x = centro.x + dx * Math.cos(ang) + dz * Math.sin(ang);
       de.z = centro.z - dx * Math.sin(ang) + dz * Math.cos(ang);
       camara.position.copy(de);
-      a.y -= 0.5 * smoothstep(tNoche, 4.2, 7); // deja sitio al vale sin tapar a los gatitos
+      a.y -= baja;
       camara.lookAt(a);
     },
   };

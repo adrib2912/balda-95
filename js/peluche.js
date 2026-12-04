@@ -1,5 +1,6 @@
 // Formas suaves de una pieza (se describen con distancias y se funden entre sí) y pelo de peluche por capas.
 import * as THREE from "three";
+import { seguirCalidad } from "./escena3d.js";
 
 /* ---------- Formas: cada una devuelve la distancia a su superficie (negativa por dentro) ---------- */
 
@@ -91,15 +92,14 @@ export function moldear(distancia, min, max, paso, pintar) {
 
 /* ---------- Pelo: la misma piel repetida en capas cada vez más altas, recortadas en mechones ---------- */
 
-const materiales = {};
-export const relleno = { value: 0.3 }; // luz que rebota en lo que queda en sombra, como la barbilla
-function materialPelo(densidad, raiz) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+export const relleno = { value: 0.52 }; // luz que llega de todas partes
+function materialPelo(densidad, raiz, cuantas) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    s.uniforms.relleno = relleno;
+    Object.assign(s.uniforms, { relleno, cuantas });
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float capa; attribute float largo; attribute vec3 pelo; varying float vCapa; varying vec3 vPelo;")
-      .replace("#include <begin_vertex>", "vec3 transformed = position + largo * (capa * normal + capa * capa * vec3(0.0, -0.45, 0.0)); vCapa = capa; vPelo = pelo;");
+      .replace("#include <common>", "#include <common>\nattribute float orden; uniform float cuantas; attribute float largo; attribute vec3 pelo; varying float vCapa; varying vec3 vPelo;")
+      .replace("#include <begin_vertex>", "float capa = orden / cuantas; vec3 transformed = position + largo * (capa * normal + capa * capa * vec3(0.0, -0.45, 0.0)); vCapa = capa; vPelo = pelo;");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", `#include <common>
         uniform float relleno; varying float vCapa; varying vec3 vPelo;
@@ -110,19 +110,20 @@ function materialPelo(densidad, raiz) {
         float alto = 0.45 + 0.55 * suerte.x;
         if (vCapa > 0.0 && length(fract(sitio) - 0.5 - 0.3 * (suerte - 0.5)) > 0.72 * (1.0 - vCapa / alto)) discard;
         diffuseColor.rgb *= mix(${raiz.toFixed(2)}, 1.08, vCapa) * (0.93 + 0.14 * suerte.y);`)
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * relleno * (0.4 + 0.6 * smoothstep(0.3, -0.7, normalize(vNormal).y));");
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * relleno * mix(vec3(0.94, 0.86, 0.88), vec3(0.96, 1.0, 1.06), normalize(vNormal).y * 0.5 + 0.5);");
   };
   m.customProgramCacheKey = () => `pelo${densidad}/${raiz}`;
   return m;
 }
-export function ponerPelo(g, { capas = 13, densidad = 80, raiz = 0.62 } = {}) {
+export function ponerPelo(g, { capas = 11, densidad = 80, raiz = 0.62 } = {}) {
   if (!g.attributes.pelo) g.setAttribute("pelo", g.attributes.position.clone());
   const capasG = new THREE.InstancedBufferGeometry();
   for (const a in g.attributes) capasG.setAttribute(a, g.attributes[a]);
   capasG.setIndex(g.index);
-  capasG.instanceCount = capas;
-  capasG.setAttribute("capa", new THREE.InstancedBufferAttribute(Float32Array.from({ length: capas }, (_, i) => i / capas), 1));
-  const pelo = new THREE.Mesh(capasG, (materiales[`${densidad}/${raiz}`] ||= materialPelo(densidad, raiz)));
+  capasG.setAttribute("orden", new THREE.InstancedBufferAttribute(Float32Array.from({ length: capas }, (_, i) => i), 1));
+  const cuantas = { value: capas };
+  seguirCalidad(({ pelo: k }) => { capasG.instanceCount = cuantas.value = Math.max(5, Math.round(capas * k)); });
+  const pelo = new THREE.Mesh(capasG, materialPelo(densidad, raiz, cuantas));
   pelo.frustumCulled = false;
   pelo.receiveShadow = true;
   // La sombra la hace solo la piel: pintar todas las capas otra vez sería caro.

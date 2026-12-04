@@ -1,5 +1,6 @@
 // Tragaperras en 3D con los resultados ya decididos: a la tercera salen tres granadas.
 import * as THREE from "three";
+import { pintarFruta } from "./frutas.js";
 import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
 
 const FRUTAS = ["manzana", "platano", "granada", "uvas", "limon", "cereza"];
@@ -9,93 +10,7 @@ const TIRADAS = [
   ["granada", "granada", "granada"],
 ];
 
-/* ---------- Dibujos de las frutas, en casillas de 200 x 200 ---------- */
-
 const TINTA = "#1b1d22";
-export function pintarFruta(c, fruta) {
-  const forma = (color, trazo) => {
-    c.beginPath();
-    trazo();
-    c.fillStyle = color;
-    c.fill();
-  };
-  const bola = (color, x, y, r) => forma(color, () => c.arc(x, y, r, 0, 7));
-  const raya = (color, ancho, trazo) => {
-    c.beginPath();
-    trazo();
-    Object.assign(c, { strokeStyle: color, lineWidth: ancho, lineCap: "round" });
-    c.stroke();
-  };
-  const hoja = (x, y, giro) => forma("#3f9b4f", () => c.ellipse(x, y, 24, 11, giro, 0, 7));
-  const brillo = (x, y, rx, ry, giro = 0.6) => forma("#ffffff8c", () => c.ellipse(x, y, rx, ry, giro, 0, 7));
-  const dibujos = {
-    manzana() {
-      raya("#6b4226", 9, () => { c.moveTo(100, 66); c.quadraticCurveTo(98, 44, 110, 30); });
-      hoja(132, 44, -0.5);
-      forma("#e3202f", () => {
-        c.moveTo(100, 66);
-        c.bezierCurveTo(130, 42, 172, 60, 166, 108);
-        c.bezierCurveTo(162, 150, 128, 182, 100, 168);
-        c.bezierCurveTo(72, 182, 38, 150, 34, 108);
-        c.bezierCurveTo(28, 60, 70, 42, 100, 66);
-      });
-      brillo(62, 92, 9, 20);
-    },
-    platano() {
-      forma("#ffd21f", () => {
-        c.moveTo(46, 40);
-        c.bezierCurveTo(52, 110, 100, 146, 168, 136);
-        c.bezierCurveTo(160, 176, 92, 184, 52, 142);
-        c.bezierCurveTo(26, 112, 24, 70, 32, 42);
-      });
-      raya("#e0a800", 6, () => { c.moveTo(42, 66); c.bezierCurveTo(52, 122, 98, 160, 152, 150); });
-      raya(TINTA, 14, () => { c.moveTo(38, 42); c.lineTo(38, 32); });
-      bola(TINTA, 166, 138, 7);
-    },
-    uvas() {
-      raya("#6b4226", 8, () => { c.moveTo(100, 60); c.lineTo(104, 26); });
-      hoja(130, 42, -0.3);
-      for (const [x, y] of [[58, 74], [100, 72], [142, 74], [78, 108], [122, 108], [100, 142], [60, 106], [140, 106], [82, 140], [118, 140], [100, 170]]) {
-        bola("#5b2a9c", x, y, 24);
-        bola("#8a4fd6", x - 1, y - 2, 20);
-        brillo(x - 7, y - 9, 4, 6);
-      }
-    },
-    limon() {
-      c.save();
-      c.translate(100, 106);
-      c.rotate(-0.5);
-      forma("#ffe03a", () => { c.ellipse(0, 0, 68, 50, 0, 0, 7); });
-      forma("#ffe03a", () => { c.ellipse(70, 0, 16, 13, 0, 0, 7); c.ellipse(-68, 0, 14, 12, 0, 0, 7); });
-      brillo(-22, -24, 24, 8, -0.2);
-      c.restore();
-      hoja(46, 152, 0.9);
-    },
-    cereza() {
-      raya("#3f9b4f", 8, () => { c.moveTo(66, 128); c.quadraticCurveTo(76, 70, 124, 34); c.quadraticCurveTo(132, 80, 138, 120); });
-      hoja(142, 40, 0.3);
-      bola("#c30f34", 64, 140, 33);
-      bola("#c30f34", 138, 134, 33);
-      brillo(52, 128, 7, 11);
-      brillo(126, 122, 7, 11);
-    },
-    granada() {
-      forma("#c2402f", () => {
-        c.moveTo(78, 62);
-        for (const [x, y] of [[70, 22], [90, 40], [100, 16], [110, 40], [130, 22], [122, 62]]) c.lineTo(x, y);
-      });
-      bola("#c4122f", 100, 116, 64);
-      forma("#ffedc4", () => c.ellipse(112, 120, 36, 44, 0.25, 0, 7));
-      for (const [x, y] of [[100, 92], [122, 92], [90, 112], [112, 112], [134, 114], [98, 134], [120, 134], [108, 152]]) {
-        bola("#d3062f", x, y, 10.5);
-        brillo(x - 3, y - 4, 2.5, 3.5);
-      }
-      brillo(58, 98, 7, 20, 0.3);
-    },
-  };
-  dibujos[fruta]();
-}
-
 export function textura(ancho, alto, pintar) {
   const lienzo = document.createElement("canvas");
   lienzo.width = ancho;
@@ -173,7 +88,8 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   // Rodillos
   const RADIO = 0.46;
   const N = FRUTAS.length;
-  const tira = textura(200, 200 * N, (c) => {
+  const tira = textura(300, 300 * N, (c) => {
+    c.scale(1.5, 1.5);
     c.fillStyle = "#fffdf7";
     c.fillRect(0, 0, 200, 200 * N);
     FRUTAS.forEach((f, i) => {
@@ -215,6 +131,20 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   malla(new THREE.SphereGeometry(0.08, 24, 16), M.metal, palanca);
   malla(new THREE.CylinderGeometry(0.03, 0.04, 0.72, 16), M.metal, palanca, 0, 0.36, 0);
   malla(new THREE.SphereGeometry(0.12, 32, 20), M.bola, palanca, 0, 0.78, 0);
+
+  // Flechas que enseñan hacia dónde se tira
+  const flechas = new THREE.Group();
+  flechas.position.set(1.46, 1.0, 0.1);
+  flechas.rotation.y = 0.62; // de frente a la cámara cuando se mira de cerca
+  flechas.scale.setScalar(1.25);
+  flechas.visible = false;
+  maquina.add(flechas);
+  const pico = new THREE.Shape([[-0.11, 0.05], [0, -0.04], [0.11, 0.05], [0.11, 0], [0, -0.09], [-0.11, 0]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const galones = [0, 1, 2].map((i) => {
+    const m = malla(new THREE.ShapeGeometry(pico), new THREE.MeshBasicMaterial({ color: "#1f3dff", transparent: true, side: THREE.DoubleSide }), flechas, 0, 0.42 - i * 0.15, 0);
+    m.castShadow = m.receiveShadow = false;
+    return m;
+  });
 
   /* ---------- Confeti de granos de granada ---------- */
 
@@ -262,23 +192,33 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   return {
     maquina,
     girando,
-    // Si el dedo cae cerca de la bola, se puede tirar de ella hacia abajo.
-    agarrar(rayo, alTirar) {
+    enseñar(si) { flechas.visible = si; },
+    // Si el dedo cae cerca de la bola, se tira de ella: sigue al dedo y al llegar abajo engancha.
+    // alto: lo que mide en el modelo todo lo que se ve de arriba abajo.
+    agarrar(rayo, alto, alTirar) {
       const bola = palanca.localToWorld(new THREE.Vector3(0, 0.7, 0));
-      if (girando() || rayo.distanceToPoint(bola) > 0.36) return null;
+      if (girando() || rayo.distanceToPoint(bola) > 0.45) return null;
       mano = 0;
       let muesca = 0;
+      let hecho = false;
       return {
         mover(dy) {
-          mano = THREE.MathUtils.clamp(dy * 6, 0, FONDO);
-          if (Math.floor(mano * 5) !== muesca) ruido.carraca();
-          muesca = Math.floor(mano * 5);
+          mano = Math.min(FONDO, Math.acos(THREE.MathUtils.clamp(1 - (dy * alto()) / 0.78, 0, 1)));
+          if (Math.floor(mano * 7) !== muesca) {
+            ruido.carraca();
+            navigator.vibrate?.(6);
+          }
+          muesca = Math.floor(mano * 7);
+          if (mano < 1.3 || hecho) return;
+          hecho = true;
+          ruido.enganche();
+          navigator.vibrate?.(45);
+          alTirar();
         },
         soltar() {
           desdePalanca = mano;
           tPalanca = 0.3;
           mano = null;
-          if (desdePalanca > 0.9) alTirar();
         },
       };
     },
@@ -315,6 +255,7 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
       if (mano !== null) palanca.rotation.x = mano;
       else if (tPalanca < 0.3) palanca.rotation.x = FONDO * Math.sin((tPalanca / 0.3) * (Math.PI / 2));
       else palanca.rotation.x = desdePalanca * Math.exp(-5 * (tPalanca - 0.3)) * Math.cos(9 * (tPalanca - 0.3));
+      galones.forEach((g, i) => { g.material.opacity = 0.25 + 0.75 * Math.max(0, Math.sin(reloj * 5 - i * 0.9)); });
       const gira = girando();
       const premio = !gira && tirada === TIRADAS.length - 1;
       bombillas.forEach((b, i) => {

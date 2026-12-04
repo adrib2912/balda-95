@@ -83,6 +83,8 @@ const ruido = (() => {
     papel: () => { for (let i = 0; i < 5; i++) roce({ en: i * 0.4 + azar(0, 0.08), f: 3600, hasta: 5200, q: 0.9, dura: 0.14, ataque: 0.05, vol: 0.08 }); },
     flores: (n) => [0, 0.09, 0.18].forEach((en, i) => nota({ en, f: 330 * 2 ** ((n * 2 + i * 4) / 12), hasta: 520 * 2 ** ((n * 2 + i * 4) / 12), dura: 0.09, vol: 0.14 })),
     palanca: () => { for (let i = 0; i < 6; i++) roce({ en: i * 0.04, f: 2100 + i * 160, q: 3, dura: 0.018, vol: 0.3 }); nota({ en: 0.28, f: 95, hasta: 60, dura: 0.16, vol: 0.4, tipo: "triangle" }); },
+    enganche: () => { clac(0, 0.5, 0.6); nota({ f: 95, hasta: 48, dura: 0.2, vol: 0.5, tipo: "triangle" }); },
+    granada: () => { nota({ f: azar(150, 240), hasta: 70, dura: 0.08, vol: azar(0.1, 0.22), tipo: "triangle" }); roce({ f: azar(400, 900), q: 0.8, dura: 0.04, vol: 0.1, tipo: "lowpass" }); },
     carraca: () => roce({ f: 2300, q: 3, dura: 0.016, vol: 0.22 }),
     rodillo: () => roce({ f: azar(1300, 1700), q: 4, dura: 0.014, vol: 0.12 }),
     parar: (i) => { nota({ f: 150 + i * 25, hasta: 70, dura: 0.12, vol: 0.45, tipo: "triangle" }); clac(0, 0.8 + i * 0.1, 0.3); },
