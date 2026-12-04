@@ -73,6 +73,7 @@ const ruido = (() => {
   };
 
   return {
+    preparar: despertar,
     sacar: () => roce({ f: 900, hasta: 3200, q: 0.8, dura: 0.22, ataque: 0.05, vol: 0.16 }),
     guardar: () => { roce({ f: 2600, hasta: 900, q: 0.8, dura: 0.12, ataque: 0.02, vol: 0.12 }); clac(0.1, 0.8, 0.3); },
     girar: () => roce({ f: 350, hasta: 1100, q: 0.7, dura: 0.35, ataque: 0.15, vol: 0.14 }),

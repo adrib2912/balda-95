@@ -10,6 +10,17 @@ const cuerpo = document.body.classList;
 const caja = $("caja");
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
+/* El progreso es de esta visita: el jarrón recordado no abre la última cinta. */
+const descubiertas = new Set();
+let ramoAbierto = false;
+let ultimaLibre = false;
+let guardian = null;
+const esUltima = (i) => i !== null && C.cintas[i]?.vale?.tipo === "granada";
+const cumpleGuardian = () => ramoAbierto && (!C.guardian?.exigirTodas || C.cintas.every((_, i) => esUltima(i) || descubiertas.has(i)));
+function actualizarGuardian() {
+  guardian?.actualizar(cumpleGuardian(), !cuerpo.contains("con-cinta"), !$("entrada").open && !$("sorpresa").open && !$("estanteria").classList.contains("entrando"));
+}
+
 /* ---------- Aspecto de cada cinta ---------- */
 
 // Letra negra o blanca según lo claro que sea el color (en formato #rrggbb).
@@ -43,8 +54,8 @@ function rellenarFicha(cinta) {
   $("canto").replaceChildren(caraLomo(cinta));
   if (cinta.foto) $("frente").replaceChildren(foto(cinta.foto));
   else $("frente").innerHTML = dibujarPortada(cinta.dibujo);
-  $("cinta").innerHTML = $("suelta").innerHTML = dibujarCasete(true);
-  $("dentro").innerHTML = dibujarCasete(false);
+  $("cinta").innerHTML = $("suelta").innerHTML = dibujarCasete(true, cinta.titulo);
+  $("dentro").innerHTML = dibujarCasete(false, cinta.titulo);
 
   const tapa = crear("header");
   tapa.append(crear("h3", cinta.album || cinta.titulo));
@@ -102,6 +113,8 @@ function volar(pasos, duracion) {
 }
 
 async function sacar(i) {
+  // Segunda comprobación, también al atender peticiones encoladas.
+  if (esUltima(i) && !ultimaLibre) { pedida = null; guardian?.reaccionar(); return; }
   const lomo = $("lomos").children[i];
   scrollTo(0, 0);
   ruido.sacar();
@@ -123,6 +136,8 @@ async function sacar(i) {
   cuerpo.remove("volando");
   if (tieneMusica(C.cintas[i])) caja.classList.add("abierta");
   cuerpo.add("leyendo");
+  descubiertas.add(i);
+  actualizarGuardian();
   $("guardar").focus({ preventScroll: true });
   const { vale } = C.cintas[i];
   if (vale && !creadas.has(vale)) caerPapelito(vale);
@@ -156,6 +171,7 @@ async function guardar(quedaBajada) {
     $("portada").inert = false;
     lomo.focus({ preventScroll: true });
   }
+  actualizarGuardian();
 }
 
 // Hace una cosa detrás de otra: mientras algo se mueve, no empieza nada más.
@@ -176,6 +192,7 @@ async function enTurno(accion) {
 
 // i = número de cinta, o null para dejar todo en la estantería.
 function elegir(i) {
+  if (esUltima(i) && !ultimaLibre) { guardian?.reaccionar(); return; }
   pedida = i;
   if (i !== abierta) sonar(null);
   enTurno();
@@ -373,9 +390,10 @@ let sorpresa = null; // la que está a la vista: { vale, completa, modelo }
 
 // Al cerrarla, el papelito ya no vuelve a salir: queda el botón "Ver el vale".
 async function abrirSorpresa(vale) {
+  if (vale.tipo === "granada" && !ultimaLibre) return;
   $("papelito").hidden = true;
   $("ver-vale").hidden = false;
-  if (vale.tipo === "ramo") ponerJarron(true);
+  if (vale.tipo === "ramo") { ramoAbierto = true; ponerJarron(true); }
   return abrirEscena(vale);
 }
 
@@ -391,6 +409,7 @@ async function abrirEscena(vale) {
   pintarFinal();
   $("sorpresa-escena").replaceChildren(esta.lienzo);
   if (!$("sorpresa").open) $("sorpresa").showModal();
+  actualizarGuardian();
   if (vale === C.intro) $("sorpresa").focus(); // sin cerco en "Saltar" nada más entrar
   try {
     if (!esta.modelo) {
@@ -423,7 +442,7 @@ async function abrirEscena(vale) {
         if (sorpresa !== esta) return;
         if (!C.final) return $("sorpresa").close();
         esta.modelo.activar(false);
-        abrirEscena(Object.assign(C.final, { final: true, colores: C.cintas.map((c) => c.colores), flores: !$("jarron").hidden }));
+        abrirEscena(Object.assign(C.final, { final: true, cintas: C.cintas, flores: !$("jarron").hidden }));
       });
       esta.lienzo.addEventListener("fin", () => { if (sorpresa === esta) terminarSorpresa(); });
     }
@@ -434,12 +453,11 @@ async function abrirEscena(vale) {
   }
 }
 
-// El ramo se queda en una repisa de la portada, también en las próximas visitas.
+// El ramo se queda en la repisa solo durante esta visita, después de abrirlo.
 function ponerJarron(nuevo) {
   if (!$("jarron").hidden) return;
   $("jarron").hidden = false;
   $("jarron").classList.toggle("nuevo", nuevo);
-  try { localStorage.setItem("jarron", "si"); } catch { /* navegación privada */ }
 }
 
 function pintarPaso() {
@@ -517,7 +535,7 @@ function pintarFinal() {
   const { completa, vale } = sorpresa;
   $("sorpresa").classList.toggle("completo", completa);
   $("sorpresa-vale").textContent = completa && !vale.carta ? vale.texto : "";
-  $("sorpresa-vale").hidden = Boolean(vale.carta);
+  $("sorpresa-vale").hidden = Boolean(vale.carta) || !vale.texto;
   $("misiva").hidden = !completa || !vale.carta;
   $("sorpresa").classList.remove("con-llave");
   $("sorpresa").classList.toggle("de-viaje", Boolean(sorpresa.viaje));
@@ -694,7 +712,7 @@ setInterval(() => {
 
 // Al entrar, las cintas caen en la balda una a una.
 async function caerCintas() {
-  if (sinMovimiento.matches) return;
+  if (sinMovimiento.matches) { actualizarGuardian(); return; }
   moviendo = true; // lo que se toque mientras caen se atiende al final
   $("estanteria").classList.add("entrando");
   const caidas = [...$("lomos").children].map((lomo, i) => {
@@ -714,6 +732,7 @@ async function caerCintas() {
   });
   await Promise.all(caidas);
   $("estanteria").classList.remove("entrando");
+  actualizarGuardian();
   moviendo = false;
   enTurno();
 }
@@ -760,6 +779,21 @@ async function empezar() {
     $("lomos").append(lomo);
   });
 
+  const ultima = C.cintas.findIndex((_, i) => esUltima(i));
+  if (ultima >= 0) {
+    const lomo = $("lomos").children[ultima];
+    lomo.setAttribute("aria-label", "Un gatito duerme sobre esta cinta");
+    lomo.setAttribute("aria-disabled", "true");
+    import("./guardian.js").then(({ crearGuardian }) => {
+      guardian = crearGuardian(lomo, C.guardian, () => {
+        ultimaLibre = true;
+        lomo.setAttribute("aria-label", C.cintas[ultima].titulo);
+        lomo.removeAttribute("aria-disabled");
+      });
+      actualizarGuardian();
+    });
+  }
+
   $("guardar").onclick = () => elegir(null);
   $("voltear").onclick = $("frente").onclick = $("dorso").onclick = () => {
     if (!$("voltear").hidden) enTurno(voltear);
@@ -768,7 +802,6 @@ async function empezar() {
   $("papelito").onclick = $("ver-vale").onclick = () => abrirSorpresa(C.cintas[abierta].vale);
   const ramo = C.cintas.find((c) => c.vale?.tipo === "ramo");
   $("jarron").onclick = () => abrirSorpresa(ramo.vale);
-  try { if (ramo && localStorage.getItem("jarron")) ponerJarron(false); } catch { /* sin memoria, el jarrón dura lo que la visita */ }
   $("sorpresa-tocar").onclick = tocarSorpresa;
   $("dialogo").onclick = tocarSorpresa;
   // La nota se baja para ver la ciudad y se vuelve a subir.
@@ -783,6 +816,7 @@ async function empezar() {
   $("sorpresa").addEventListener("close", () => {
     const { vale, modelo } = sorpresa;
     apagarTele();
+    actualizarGuardian();
     if (vale.tipo !== "salon") return modelo?.activar(false);
     modelo?.quitar();
     creadas.delete(vale);
@@ -801,8 +835,18 @@ async function empezar() {
   };
 
   for (const tecla of [$("play"), $("expulsar")]) tecla.addEventListener("pointerdown", ruido.tecla);
-  if (C.intro) abrirEscena(Object.assign(C.intro, { colores: C.cintas.map((c) => c.colores) }));
-  else caerCintas();
+  // La animación espera al primer play: también despierta el audio dentro del gesto.
+  $("entrada").addEventListener("cancel", (e) => e.preventDefault());
+  $("probar-sonido").onclick = () => { ruido.preparar(); ruido.idea(); };
+  $("empezar").onclick = () => {
+    if ($("empezar").disabled) return;
+    $("empezar").disabled = true;
+    ruido.preparar();
+    $("entrada").close();
+    if (C.intro) abrirEscena(Object.assign(C.intro, { cintas: C.cintas }));
+    else caerCintas();
+  };
+  $("entrada").showModal();
 
   // Las canciones se van bajando mientras tanto.
   for (const { audio } of [...C.cintas, C.final || {}]) if (audio) bajar(audio).catch(() => {});

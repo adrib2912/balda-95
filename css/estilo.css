@@ -113,6 +113,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* La última se queda apoyada en la de al lado */
 .lomo:last-child { margin-left: calc(var(--alto-lomo) * .087); transform: rotate(-5deg); transform-origin: 0 100%; }
 .lomo.fuera { visibility: hidden; }
+/* El gatito descansa delante de la última caja. No ocupa otro hueco en la balda. */
+.guardian {
+  position: absolute;
+  z-index: 1;
+  bottom: -6px;
+  left: 50%;
+  width: min(118px, 30vw);
+  height: min(118px, 30vw);
+  transform: translateX(-88%) rotate(5deg);
+  transform-origin: 50% 100%;
+  pointer-events: auto;
+  filter: drop-shadow(2px 4px 2px #3a302629);
+}
+.guardian canvas { display: block; width: 100%; height: 100%; transform-origin: 50% 85%; animation: respirar-gato 3.8s ease-in-out infinite; }
+.guardian.despierto canvas { animation: none; }
+.guardian.pausado canvas { animation-play-state: paused; }
+.guardian-plano { font-size: 64px; line-height: 1.6; }
+.guardian-plano.despierto { animation: remover-gato 1.8s ease-in-out; }
+@keyframes remover-gato { 40% { scale: 1.05 .94; } 65% { rotate: -4deg; } }
+@keyframes respirar-gato { 50% { transform: scale(1.012, 1.025); } }
+@media (prefers-reduced-motion: reduce) { .guardian canvas, .guardian-plano { animation: none; } }
 .balda {
   height: 16px;
   background: linear-gradient(#fff, #fafbfd 60%, #d5d9e2);
@@ -508,3 +529,34 @@ h2 {
   .aparato { grid-template-columns: 1fr 120px 1fr; }
   .hueco { height: 76px; }
 }
+
+/* Una entrada tranquila para preparar el sonido antes de que arranque el salón. */
+.entrada { width: 100%; max-width: none; height: 100%; max-height: none; inset: 0; margin: 0; padding: 28px; border: 0; color: var(--tinta); background: var(--pared); }
+.entrada[open] { display: grid; place-items: center; }
+.entrada::backdrop { background: var(--pared); }
+.entrada-tarjeta { display: grid; justify-items: center; gap: 24px; max-width: 350px; text-align: center; }
+.entrada-casete { font-size: 64px; line-height: 1; }
+.entrada h2 { font-size: clamp(2rem, 9vw, 2.9rem); }
+.entrada p { color: var(--suave); text-wrap: balance; }
+.entrada .poner { padding: 0 28px; }
+.entrada:focus { outline: none; }
+
+/* La habitación y las cintas ocupan una pantalla. Solo las notas largas se deslizan. */
+:root { --alto-caja: min(180px, 23svh); --asoma: min(76px, 11svh); }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.ficha, body:not(.con-cinta) .ficha {
+  height: 100svh;
+  display: grid;
+  grid-template-areas: "cabecera" "caja" "radio" "texto";
+  grid-template-rows: auto var(--alto-caja) auto minmax(0, 1fr);
+  gap: 10px;
+  overflow: visible;
+}
+.ficha > .cabecera { grid-area: cabecera; min-height: 88px; }
+.ficha > .escenario { grid-area: caja; margin: 0; }
+.ficha > .radio { grid-area: radio; width: min(100%, 41svh); margin: 0 auto; }
+.ficha > .texto { grid-area: texto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 0 12px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.texto .nota { margin-top: 6px; }
+.texto .fotos:empty, .texto .nota:empty { display: none; }
+.sorpresa { overflow: hidden; overscroll-behavior: contain; }
+#sorpresa-vale:empty { display: none; }

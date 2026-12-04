@@ -35,6 +35,7 @@ const CARAS = {
   sospecha: { arriba: 0.38, abajo: 0.2, ceño: 0.2, pupila: 0.72 },
   pillo: { arriba: 0.26, abajo: 0.26, ceño: 0.08, pupila: 1.05 },
   pena: { arriba: 0.22, abajo: 0, ceño: -0.36, pupila: 1.2 },
+  dormido: { arriba: 1, abajo: 0.12, ceño: 0, pupila: 1 },
 };
 
 // Cuánto abre la boca según la letra que se está escribiendo.
@@ -292,7 +293,7 @@ export function crearGato(nombre, lado, lejos = false) {
     raiz,
     // objetivo: punto del mundo al que mira. habla: cuánto abre la boca, de 0 a 1. cara: una de CARAS.
     // feliz: ojos cerrados de contento. inclina: ladea la cabeza.
-    pintar(dt, t, { objetivo, habla, cara = "normal", feliz, inclina, rapidez, quieto }) {
+    pintar(dt, t, { objetivo, habla, cara = "normal", feliz, inclina, rapidez, quieto, tumbado = 0, estira = 0 }) {
       const reloj = quieto ? 0 : t;
       const aire = Math.sin(reloj * 2.3 + lado);
       tronco.scale.set(0.96 + aire * 0.008, 0.88 + aire * 0.014, 0.96 + aire * 0.012);
@@ -310,6 +311,13 @@ export function crearGato(nombre, lado, lejos = false) {
       const cabeceo = quieto ? 0 : -bocaAbierta * 0.05;
       cuello.rotation.set(mira.x + cabeceo, mira.y, ladeo + Math.sin(reloj * 1.1 + lado) * 0.025, "YXZ");
       cuello.position.y = CUELLO + aire * 0.006;
+      // Solo el guardián de la balda usa estas posturas; las otras escenas conservan las suyas.
+      tronco.scale.y *= 1 - tumbado * 0.42 + estira * 0.12;
+      tronco.scale.z *= 1 + tumbado * 0.2 + estira * 0.16;
+      cuello.position.y -= tumbado * 0.22 + estira * 0.06;
+      cuello.position.z = 0.05 + tumbado * 0.1 + estira * 0.1;
+      cuello.rotation.z += tumbado * 0.22;
+      cuello.rotation.x += estira * 0.18;
       // Las pupilas llegan antes que la cabeza.
       iris.offset.set(-clamp((giroY - mira.y) * 0.16, -0.14, 0.14), clamp((giroX - mira.x) * 0.16, -0.1, 0.1));
 

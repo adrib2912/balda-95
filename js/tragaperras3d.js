@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
 const FRUTAS = ["manzana", "platano", "granada", "uvas", "limon", "cereza"];
 const TIRADAS = [
   ["manzana", "platano", "uvas"],
-  ["granada", "granada", "limon"], // casi
+  ["manzana", "manzana", "limon"], // casi, sin adelantar el premio
   ["granada", "granada", "granada"],
 ];
 

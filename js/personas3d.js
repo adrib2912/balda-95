@@ -4,7 +4,7 @@ import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const ASPECTO = {
-  morena: { piel: "#d9986c", rubor: "#d9694f", pelo: "#1d1210", reflejo: "#40291f", iris: ["#8a5a35", "#3b2115"], ceja: "#2a1a15", labio: "#b8564f", pijama: "#d42a3c", aro: true, raya: 0.03 },
+  morena: { piel: "#d9986c", rubor: "#d9694f", pelo: "#18161c", reflejo: "#4a4450", iris: ["#8a5a35", "#3b2115"], ceja: "#2a1a15", labio: "#b8564f", pijama: "#d42a3c", aro: true, raya: 0.03 },
   clara: { piel: "#f5c8ac", rubor: "#f08a80", pelo: "#18161c", reflejo: "#4a4450", iris: ["#a9b777", "#57683f"], ceja: "#241c1e", labio: "#cf6a6c", pijama: "#1f7a4d", aro: false, raya: -0.01 },
 };
 // arriba y abajo: párpados, de 0 a 1. ceja: cuánto sube, y pena: cuánto se inclina hacia fuera.

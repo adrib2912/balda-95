@@ -270,6 +270,49 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   // Radiocasete
   caja(0.62, 0.26, 0.15, 0.045, mate("#f3efe6", { roughness: 0.5 }), E.x - 0.2, 0.91, -0.7, fondo);
   caja(0.17, 0.09, 0.012, 0.005, oscuro, E.x - 0.2, 0.92, -0.622, fondo);
+  // El frontal comparte una sola textura: rejillas, sintonizador, cinta y teclas.
+  // Se dibuja una vez; el acercamiento no añade trabajo en cada fotograma.
+  const frontalRadio = lienzoDe(1024, 420, (c) => {
+    c.fillStyle = "#eeeae1";
+    c.fillRect(0, 0, 1024, 420);
+    for (const x of [190, 834]) {
+      c.fillStyle = "#bbbcb6";
+      c.beginPath(); c.arc(x, 220, 166, 0, 7); c.fill();
+      c.fillStyle = "#272a30";
+      c.beginPath(); c.arc(x, 220, 151, 0, 7); c.fill();
+      c.save();
+      c.beginPath(); c.arc(x, 220, 143, 0, 7); c.clip();
+      c.fillStyle = "#777b80";
+      for (let a = -140; a <= 140; a += 13) for (let b = -140; b <= 140; b += 13) {
+        c.beginPath(); c.arc(x + a, 220 + b, 2.7, 0, 7); c.fill();
+      }
+      c.restore();
+      c.fillStyle = "#191d23";
+      c.beginPath(); c.arc(x, 220, 44, 0, 7); c.fill();
+    }
+    c.fillStyle = "#1b2028";
+    c.fillRect(380, 40, 264, 52);
+    c.strokeStyle = "#d2d7c6";
+    c.lineWidth = 2;
+    for (let x = 390; x < 640; x += 13) { c.beginPath(); c.moveTo(x, 54); c.lineTo(x, x % 2 ? 68 : 79); c.stroke(); }
+    c.fillStyle = "#e94d42"; c.fillRect(526, 45, 4, 43);
+    c.strokeStyle = "#a5a9aa"; c.lineWidth = 9; c.strokeRect(382, 116, 260, 184);
+    c.fillStyle = "#252b33"; c.fillRect(387, 121, 250, 174);
+    c.fillStyle = "#c9c4b8"; c.fillRect(412, 150, 200, 104);
+    for (const x of [460, 564]) {
+      c.fillStyle = "#3b302b"; c.beginPath(); c.arc(x, 210, 31, 0, 7); c.fill();
+      c.fillStyle = "#eeeae1"; c.beginPath(); c.arc(x, 210, 14, 0, 7); c.fill();
+    }
+    c.fillStyle = "#327a59"; c.fillRect(412, 156, 200, 16);
+    for (let i = 0; i < 4; i++) {
+      c.fillStyle = i === 0 ? "#23794e" : "#d6d7d1";
+      c.fillRect(380 + i * 68, 332, 58, 45);
+    }
+    c.fillStyle = "#fff"; c.beginPath(); c.moveTo(400, 341); c.lineTo(400, 367); c.lineTo(420, 354); c.fill();
+    c.fillStyle = "#353a40"; c.fillRect(470, 343, 7, 23); c.fillRect(483, 343, 7, 23);
+  });
+  const frontal = lamina(0.57, 0.224, mate("#fff", { map: frontalRadio, roughness: 0.5 }), -0.607, fondo);
+  frontal.position.set(E.x - 0.2, 0.91, -0.607);
   malla(new THREE.TorusGeometry(0.2, 0.013, 8, 30, Math.PI).scale(1, 0.4, 1), oscuro, fondo, E.x - 0.2, 1.03, -0.7);
   if (flores) {
     const ramo = new THREE.TextureLoader().load("css/jarron.webp");
@@ -288,7 +331,26 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   }
   // La balda, con las mismas cintas que luego caen en la de verdad
   caja(1.4, 0.045, 0.26, 0.015, marco, E.x, 1.36, -0.81, fondo);
-  cintas.forEach(([a, b], i) => {
+  // Un atlas para todos los lomos, con los títulos reales del contenido cifrado.
+  const etiquetas = lienzoDe(Math.max(1, cintas.length) * 128, 768, (c) => {
+    cintas.forEach((cinta, i) => {
+      const [a, b] = cinta.colores;
+      const x = i * 128;
+      c.fillStyle = a; c.fillRect(x, 0, 128, 768);
+      c.fillStyle = b; c.fillRect(x, 652, 128, 116);
+      c.fillStyle = "#ffffff50"; c.fillRect(x + 2, 0, 5, 768);
+      c.save();
+      c.translate(x + 62, 28); c.rotate(Math.PI / 2);
+      const [r, g, az] = [1, 3, 5].map((k) => parseInt(a.slice(k, k + 2), 16));
+      c.fillStyle = r * 0.299 + g * 0.587 + az * 0.114 > 140 ? "#111216" : "#fff";
+      c.font = '800 48px "Cabinet Grotesk", system-ui, sans-serif';
+      c.textBaseline = "middle";
+      c.fillText(cinta.lomoVacio ? "" : cinta.titulo, 0, 0, 602);
+      c.restore();
+    });
+  });
+  const carasLomo = mate("#fff", { map: etiquetas, roughness: 0.45 });
+  cintas.forEach(({ colores: [a, b] }, i) => {
     const ultima = i === cintas.length - 1;
     const g = new THREE.Group();
     g.position.set(E.x + (i - (cintas.length - 1) / 2) * 0.069 + (ultima ? 0.03 : 0), 1.385, -0.76);
@@ -296,6 +358,10 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     fondo.add(g);
     caja(0.066, 0.33, 0.12, 0.004, mate(a, { roughness: 0.4 }), 0, 0.225, 0, g);
     caja(0.066, 0.06, 0.12, 0.004, mate(b, { roughness: 0.4 }), 0, 0.031, 0, g);
+    const frente = new THREE.PlaneGeometry(0.066, 0.39);
+    const uv = frente.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / cintas.length);
+    malla(frente, carasLomo, g, 0, 0.195, 0.063).castShadow = false;
   });
   guirnalda([[E.x - 0.72, 1.35, -0.67], [E.x - 0.36, 1.26, -0.66], [E.x, 1.34, -0.67], [E.x + 0.36, 1.26, -0.66], [E.x + 0.72, 1.35, -0.67]], 0.13, fondo);
   // Exclamación de "aquí hay algo", como en los videojuegos

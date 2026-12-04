@@ -26,7 +26,8 @@ const dibujarPortada = (nombre) =>
 
 // Casete transparente. Se dibuja tumbado (400 x 252), como entra en el radiocasete;
 // en vertical, como va en la caja, es el mismo dibujo girado.
-function dibujarCasete(vertical) {
+function dibujarCasete(vertical, titulo = "") {
+  const etiqueta = titulo.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const bobina = (x) => `
     <g transform="translate(${x} 130)">
       <circle r="27" fill="#fff"/>
@@ -43,6 +44,8 @@ function dibujarCasete(vertical) {
     ${bobina(122)}${bobina(278)}
     <rect x="26" y="16" width="348" height="36" rx="4" fill="var(--c1)"/>
     <rect x="310" y="16" width="64" height="36" rx="4" fill="var(--c2)"/>
+    <text x="38" y="42" fill="var(--sobre)" font-family="Satoshi, system-ui, sans-serif" font-size="${Math.min(23, 445 / Math.max(1, titulo.length))}" font-weight="700">${etiqueta}</text>
+    <text x="342" y="42" fill="#111216" font-family="system-ui, sans-serif" font-size="21" font-weight="700" text-anchor="middle">A</text>
     <path d="M86 251L98 212H302L314 251z" fill="#fff" fill-opacity=".75" stroke="#aeb5c4" stroke-width="2"/>
     ${tornillo(15, 15)}${tornillo(385, 15)}${tornillo(15, 237)}${tornillo(385, 237)}
   </g></svg>`;

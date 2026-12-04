@@ -17,6 +17,7 @@ const PLANOS = {
   salon: { a: [-0.55, 1.5, 0], desde: [0.1, 0.14, 1], ancho: 1.95, alto: 1.75 },
   sofa: { a: [0, 1.02, 0.1], desde: [0.04, 0.12, 1], ancho: 0.92, alto: 1.0 },
   estanteria: { a: [E.x, 1.2, -0.4], desde: [-0.3, 0.2, 1], ancho: 0.82, alto: 1.4 },
+  lomos: { a: [E.x, 1.48, E.z], desde: [-0.08, 0.08, 1], ancho: 0.5, alto: 0.65 },
   radio: { a: [E.x + 0.05, 1.02, E.z], desde: [-0.16, 0.12, 1], ancho: 0.62, alto: 0.62 },
   juntas: { a: [0, 1.03, 0.05], desde: [0.03, 0.1, 1], ancho: 0.82, alto: 1.12 },
   cintas: { a: [E.x, 1.53, E.z], desde: [0, 0.02, 1], ancho: 0.3, alto: 0.3 },
@@ -46,7 +47,7 @@ export function crear(lienzo, { vale, decir }) {
   luzTele.position.set(0, 1.2, 2.5);
   grupo.add(luzArbol, luzTele);
 
-  const salon = crearSalon(s, vale.colores || [], vale.flores);
+  const salon = crearSalon(s, vale.cintas || [], vale.flores);
 
   /* ---------- Ellas y los gatitos ---------- */
 
@@ -230,7 +231,7 @@ export function crear(lienzo, { vale, decir }) {
       }
       if (t > 3.5) {
         pasar("pregunta");
-        meta = plano("estanteria");
+        meta = plano("lomos");
         ritmo = 1.5;
         ruido.pillada();
         avisar("paso", 1);

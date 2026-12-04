@@ -17,6 +17,15 @@
   <script type="importmap">{ "imports": { "three": "./js/three/three.module.min.js" } }</script>
 </head>
 <body>
+  <dialog class="entrada" id="entrada" aria-labelledby="entrada-titulo" aria-describedby="entrada-nota">
+    <div class="entrada-tarjeta">
+      <span class="entrada-casete" aria-hidden="true">📼</span>
+      <h2 id="entrada-titulo">Antes de darle al play…</h2>
+      <p id="entrada-nota">Activa el sonido y sube un poquito el volumen. Si usas iPhone, quita el modo silencio.</p>
+      <button class="pildora" id="probar-sonido" type="button">Probar sonido</button>
+      <button class="poner" id="empezar" type="button">▶ Empezar</button>
+    </div>
+  </dialog>
   <header class="portada" id="portada">
     <svg class="luces" id="luces" viewBox="0 0 400 70" aria-hidden="true"></svg>
     <div class="ventana" aria-hidden="true"><i></i><i></i></div>

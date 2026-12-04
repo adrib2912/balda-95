@@ -3,7 +3,7 @@ import { pintarFruta } from "./frutas.js";
 
 const [ANCHO, ALTO] = [960, 480];
 const COLORES = {
-  ramo: { papel: "#fff3cf", tinta: "#2f6a48", banda: "#ffd21f", suave: "#f7dd8f" },
+  ramo: { papel: "#fffdf7", tinta: "#2f6a48", banda: "#dce8df", suave: "#edf1e9" },
   granada: { papel: "#fff6e0", tinta: "#1f3dff", banda: "#1f3dff", suave: "#cdd6ff" },
 };
 
@@ -195,7 +195,7 @@ export function dibujarVale({ tipo, nota, letra = "" }) {
   c.font = '800 34px "Cabinet Grotesk", system-ui, sans-serif';
   c.fillText("VALE POR", x, 112);
   c.fillRect(x + 172, 98, ancho - 172, 3);
-  const y = escribir(c, nota.replace(/^vale por /i, ""), x, 136, ancho, 176, '800 $px "Cabinet Grotesk", system-ui, sans-serif', 78, 1.0);
+  const y = escribir(c, nota.replace(/^vale por /i, ""), x, 136, ancho, letra ? 176 : 222, '800 $px "Cabinet Grotesk", system-ui, sans-serif', 78, 1.0);
   c.globalAlpha = 0.85;
   escribir(c, letra, x, Math.max(y + 18, 316), ancho - 40, 84, '500 $px "Satoshi", system-ui, sans-serif', 29, 1.25);
   c.globalAlpha = 1;

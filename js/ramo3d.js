@@ -1,12 +1,12 @@
-// Ramo de margaritas en 3D (Three.js): se monta solo y luego salen los gatitos a liarla. app.js lo carga cuando se abre el vale.
+// Ramo de margaritas ya preparado: entra suavemente y salen los gatitos a liarla.
 import * as THREE from "three";
-import { crearAzar, crearEscena, muelle } from "./escena3d.js";
+import { crearAzar, crearEscena } from "./escena3d.js";
 import { crearGato } from "./gatos3d.js";
 
 const { clamp, damp, lerp } = THREE.MathUtils;
 
 const FLORES = 38;
-const TANDAS = 6; // golpes en los que se montan las flores
+const TANDAS = 6; // grupos de hojas, repartidos alrededor del ramo
 const AUREO = Math.PI * (3 - Math.sqrt(5));
 const ATADO = new THREE.Vector3(0, -0.85, 0); // donde se juntan los tallos
 
@@ -69,20 +69,16 @@ export function crear(lienzo, { vale }) {
     return new THREE.Vector3(Math.sin(polar) * Math.cos(a), Math.cos(polar), Math.sin(polar) * Math.sin(a));
   };
 
-  // Cada pieza crece desde el atado cuando le toca.
-  const piezas = [];
-  const nuevaPieza = (tanda, retraso) => {
+  // Las flores se presentan juntas, sin crecer por tandas.
+  const nuevaPieza = () => {
     const g = new THREE.Group();
     g.position.copy(ATADO);
-    g.scale.setScalar(0.001);
-    g.visible = false;
     ramo.add(g);
-    piezas.push({ g, tanda, retraso, t: -1 });
     return g;
   };
 
   for (let i = 0; i < FLORES; i++) {
-    const g = nuevaPieza(i % TANDAS, Math.floor(i / TANDAS) * 0.09);
+    const g = nuevaPieza();
     const d = direccion(i, FLORES, 1.02);
     const cabeza = d.clone().multiplyScalar(azar(1.68, 1.95) - 0.1 * (1 - d.y));
     malla(tallo([new THREE.Vector3(-d.x * 0.22, -0.8, -d.z * 0.22), new THREE.Vector3(), d.clone().multiplyScalar(0.9).add(new THREE.Vector3(0, 0.06, 0)), cabeza], 0.02), M.tallo, g);
@@ -109,7 +105,7 @@ export function crear(lienzo, { vale }) {
 
   // Hojas: un colchón verde que rellena los huecos y asoma por el borde
   for (let i = 0; i < TANDAS; i++) {
-    const g = nuevaPieza(i, 0.05);
+    const g = nuevaPieza();
     copias(geoHoja, M.hoja, 26, g, (o, k) => {
       const n = k * TANDAS + i;
       const d = direccion(n, 26 * TANDAS, 1.22);
@@ -120,7 +116,7 @@ export function crear(lienzo, { vale }) {
     });
   }
   for (let i = 0; i < 24; i++) {
-    const g = nuevaPieza(i % TANDAS, 0.3);
+    const g = nuevaPieza();
     const d = direccion(i + 0.5, 24.5, 1.05);
     const fin = d.clone().multiplyScalar(1.96);
     malla(tallo([new THREE.Vector3(), d.clone().multiplyScalar(0.9), fin], 0.008), M.tallo, g);
@@ -147,10 +143,9 @@ export function crear(lienzo, { vale }) {
   malla(papel((a) => 0.84 - 0.2 * Math.cos(a) + 0.04 * Math.sin(a * 5), (t, h) => 0.15 + h * 1.12, 9, 0.045), M.papel, ramo);
   malla(papel(() => -0.72, (t) => 0.15 + 0.34 * Math.pow(t, 0.8), 8, 0.04), M.papel, ramo);
 
-  // Lazo: aparece al terminar
+  // Lazo del ramo ya preparado
   const lazo = new THREE.Group();
   lazo.position.copy(ATADO);
-  lazo.scale.setScalar(0.001);
   ramo.add(lazo);
   malla(new THREE.CylinderGeometry(0.185, 0.185, 0.11, 40, 1, true), M.lazo, lazo);
   const cintaLazo = (puntos) => {
@@ -297,33 +292,21 @@ export function crear(lienzo, { vale }) {
   /* ---------- Movimiento ---------- */
 
   let reloj = 0;
-  let puestas = 0;
-  let tLazo = -1;
 
   function alPintar(dt) {
     reloj += dt;
-    while (puestas < TANDAS && reloj > 0.7 + puestas * 0.55) {
-      ruido.flores(puestas);
-      for (const p of piezas) if (p.tanda === puestas) p.t = 0;
-      puestas++;
-      if (puestas === TANDAS) tLazo = 0;
-    }
-    if (tLazo > 1 || T >= 0) {
-      if (T < 0) {
+    const quieto = dt > 1;
+    if (T < 0) {
+      const u = quieto ? 1 : THREE.MathUtils.smoothstep(reloj, 0, 1.15);
+      ramo.position.y = -0.55 * (1 - u);
+      ramo.scale.setScalar(0.94 + u * 0.06);
+      if (u === 1) {
         T = 0;
         if (gatos.length) Object.assign(s.encuadre, { ancho: 1.95, alto: 2.0, centro: -0.2, inclinacion: 0.26 });
       }
+    }
+    if (T >= 0) {
       liarla(dt, dt > 1);
-    }
-    for (const p of piezas) {
-      if (p.t < 0 || p.t > 3) continue;
-      p.t += dt;
-      p.g.visible = p.t > p.retraso;
-      p.g.scale.setScalar(muelle(p.t - p.retraso));
-    }
-    if (tLazo >= 0 && tLazo < 3) {
-      tLazo += dt;
-      lazo.scale.setScalar(muelle(tLazo - 0.5));
     }
   }
 

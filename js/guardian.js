@@ -1,0 +1,126 @@
+// El guardián vive dentro del último lomo: acompaña su desplazamiento y el scroll.
+// Dormido es un solo dibujo con respiración CSS; no hay bucle 3D en reposo.
+import * as THREE from "three";
+import { crearGato } from "./gatos3d.js";
+
+export function crearGuardian(lomo, { gato = "naranja" } = {}, alSalir) {
+  const figura = document.createElement("span");
+  figura.className = "guardian";
+  figura.setAttribute("aria-hidden", "true");
+  const lienzo = document.createElement("canvas");
+  figura.append(lienzo);
+  lomo.append(figura);
+  const reducido = matchMedia("(prefers-reduced-motion: reduce)");
+  let renderer, modelo, escena, camara;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: lienzo, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+    renderer.setSize(144, 144, false);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    escena = new THREE.Scene();
+    camara = new THREE.OrthographicCamera(-0.65, 0.65, 0.97, -0.33, 0.1, 10);
+    camara.position.set(0, 0.7, 4);
+    camara.lookAt(0, 0.32, 0);
+    escena.add(new THREE.HemisphereLight("#fffaf3", "#b3a6a2", 2.5));
+    const luz = new THREE.DirectionalLight("#fff0dd", 2.6);
+    luz.position.set(-2, 4, 5);
+    escena.add(luz);
+    modelo = crearGato(gato === "negro" ? "negro" : "naranja", 1, true);
+    escena.add(modelo.raiz);
+  } catch {
+    renderer?.dispose();
+    renderer = null;
+    // Sin WebGL sigue habiendo gato y exactamente la misma protección.
+    lienzo.replaceWith(document.createTextNode("🐈"));
+    figura.classList.add("guardian-plano");
+  }
+
+  let condicion = false, visible = false, libre = false;
+  let accion = null, transcurrido = 0, antes = 0, cuadro = 0;
+  const objetivo = new THREE.Vector3(0, 0.4, 4);
+  function dibujar(despierto = 0, estira = 0, bostezo = 0, salida = 0) {
+    if (!renderer) { figura.style.translate = `${salida * 70}px 0`; return; }
+    modelo.raiz.position.set(salida * 1.5, Math.sin(salida * Math.PI) * 0.07, 0);
+    modelo.raiz.rotation.y = -0.15 + salida * 0.65;
+    modelo.raiz.scale.set(1.08, 1, 1);
+    modelo.pintar(1, transcurrido, {
+      objetivo, habla: bostezo, cara: despierto > 0.45 ? "sospecha" : "dormido",
+      inclina: -despierto * 0.15, rapidez: 8, quieto: true,
+      tumbado: 1 - despierto, estira,
+    });
+    renderer.render(escena, camara);
+  }
+  function terminar() {
+    libre = true;
+    accion = null;
+    figura.remove();
+    renderer?.dispose();
+    escena?.traverse((o) => {
+      o.geometry?.dispose();
+      if (o.material) {
+        o.material.map?.dispose();
+        o.material.dispose();
+      }
+    });
+    observador.disconnect();
+    document.removeEventListener("visibilitychange", despertar);
+    alSalir();
+  }
+  function pintar(ms) {
+    cuadro = 0;
+    if (!visible || document.hidden || !accion) return;
+    const dt = antes ? Math.min((ms - antes) / 1000, 0.08) : 0;
+    if (antes && dt < 1 / 24) { cuadro = requestAnimationFrame(pintar); return; }
+    antes = ms;
+    transcurrido += dt;
+    const t = transcurrido;
+    if (accion === "salir") {
+      if (t >= 2.8 || reducido.matches) return terminar();
+      const levantado = THREE.MathUtils.smoothstep(t, 0, 0.7);
+      const estira = Math.sin(THREE.MathUtils.clamp((t - 0.6) / 1.1, 0, 1) * Math.PI);
+      const sale = THREE.MathUtils.smoothstep(t, 1.8, 2.8);
+      dibujar(levantado, estira, estira * 0.8, sale);
+      figura.style.opacity = String(1 - sale);
+    } else {
+      if (t >= 1.8 || reducido.matches) {
+        accion = null;
+        figura.classList.remove("despierto");
+        dibujar();
+        comprobar();
+        return;
+      }
+      const gesto = Math.sin(Math.min(1, t / 1.8) * Math.PI);
+      dibujar(gesto * 0.55, gesto * 0.25, Math.sin(Math.min(1, t / 1.1) * Math.PI) * 0.65);
+    }
+    cuadro = requestAnimationFrame(pintar);
+  }
+  function arrancar(tipo) {
+    accion = tipo;
+    transcurrido = antes = 0;
+    figura.classList.add("despierto");
+    if (!cuadro) cuadro = requestAnimationFrame(pintar);
+  }
+  function comprobar() {
+    if (!libre && condicion && enEstanteria && visible && accion !== "salir") arrancar("salir");
+  }
+  function despertar() {
+    antes = 0;
+    if (visible && !document.hidden && accion && !cuadro) cuadro = requestAnimationFrame(pintar);
+  }
+  // No se dibuja fuera de pantalla, durante los vales o con la pestaña oculta.
+  let enPantalla = false, enEstanteria = false, escenaVisible = false;
+  function visibilidad() {
+    visible = enPantalla && escenaVisible;
+    figura.classList.toggle("pausado", !visible);
+    comprobar();
+    despertar();
+  }
+  const observador = new IntersectionObserver(([e]) => { enPantalla = e.isIntersecting; visibilidad(); });
+  observador.observe(lomo);
+  document.addEventListener("visibilitychange", despertar);
+  dibujar();
+  return {
+    actualizar(cumple, enBalda, seVe) { condicion = cumple; enEstanteria = enBalda; escenaVisible = seVe; visibilidad(); },
+    reaccionar() { if (!libre && !accion && visible) arrancar("reaccionar"); },
+  };
+}
