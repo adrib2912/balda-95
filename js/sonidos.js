@@ -96,7 +96,7 @@ const ruido = (() => {
       for (let i = 0; i < 26; i++) campana(0.9 + i * 0.05 + azar(0, 0.03), azar(1900, 3400), 0.035);
     },
     // Los gatitos: vocecita con cada letra, maullido y gestos.
-    voz: (gato) => { const f = (gato === "negro" ? 400 : 590) * azar(0.88, 1.16); nota({ f, hasta: f * 1.12, dura: 0.045, ataque: 0.006, vol: 0.11, tipo: "triangle" }); },
+    voz: (gato) => { const f = ({ negro: 400, morena: 335, clara: 372 }[gato] || 590) * azar(0.88, 1.16); nota({ f, hasta: f * 1.12, dura: 0.045, ataque: 0.006, vol: 0.11, tipo: "triangle" }); },
     maullar(gato, en = 0) {
       const f = gato === "negro" ? 520 : 690;
       nota({ en, f: f * 0.8, hasta: f * 1.25, ataque: 0.04, dura: 0.12, vol: 0.12, tipo: "triangle" });

@@ -1,0 +1,250 @@
+// La intro: un salón en Navidad. Ven la tele, una pide música, la otra se levanta y se investiga la estantería.
+import * as THREE from "three";
+import { crearEscena } from "./escena3d.js";
+import { apertura, crearGato } from "./gatos3d.js";
+import { relleno } from "./peluche.js";
+import { crearPersona } from "./personas3d.js";
+import { ESTANTERIA, crearSalon } from "./muebles3d.js";
+
+const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
+const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const E = ESTANTERIA;
+// Cada plano: a qué punto mira, desde qué dirección y cuánto tiene que caber (medio ancho y medio alto).
+const PLANOS = {
+  tele: { a: [0, 1.62, 1.6], desde: [0.12, 0.14, -1], ancho: 1.2, alto: 1.25 },
+  teleCerca: { a: [0, 1.66, 2], desde: [0, 0.12, -1], ancho: 1.06, alto: 1.1 },
+  salon: { a: [-0.55, 1.5, 0], desde: [0.1, 0.14, 1], ancho: 1.95, alto: 1.75 },
+  sofa: { a: [0, 1.02, 0.1], desde: [0.04, 0.12, 1], ancho: 0.92, alto: 1.0 },
+  estanteria: { a: [E.x, 1.2, -0.4], desde: [-0.3, 0.2, 1], ancho: 0.82, alto: 1.4 },
+  cintas: { a: [E.x, 1.53, E.z], desde: [0, 0.02, 1], ancho: 0.3, alto: 0.3 },
+};
+const SOFA = { asiento: 0.6, x: 0.52, z: 0.02 };
+const DE_PIE = 0.345; // altura de la cadera
+
+export function crear(lienzo, { vale, decir }) {
+  const s = crearEscena(lienzo, { encuadre: { ancho: 1, alto: 1, centro: 1 }, alPintar });
+  s.giroMeta = 0; // aquí el dedo no gira nada
+  const { escena, grupo, malla, sol } = s;
+
+  /* ---------- Luz de noche: lámpara, árbol y el reflejo de la tele ---------- */
+
+  relleno.value = 0.3;
+  escena.environmentIntensity = 0.32;
+  escena.background = new THREE.Color("#232a55");
+  sol.color.set("#ffe4c8");
+  sol.intensity = 1.5;
+  sol.position.set(-2.6, 5, 5);
+  Object.assign(sol.shadow.camera, { left: -3.4, right: 4.6, top: 3.4, bottom: -2.6 });
+  sol.shadow.camera.updateProjectionMatrix();
+  escena.add(new THREE.HemisphereLight("#ffe0c2", "#5a4a7a", 0.75));
+  const luzArbol = new THREE.PointLight("#ffb35c", 5, 5, 1.6);
+  luzArbol.position.set(-1.5, 1.7, 0.4);
+  const luzTele = new THREE.PointLight("#ffc090", 3.5, 7, 1.4);
+  luzTele.position.set(0, 1.2, 2.5);
+  grupo.add(luzArbol, luzTele);
+
+  const salon = crearSalon(s, vale.colores || []);
+
+  /* ---------- Ellas y los gatitos ---------- */
+
+  const morena = crearPersona("morena");
+  const clara = crearPersona("clara");
+  const naranja = crearGato("naranja", -1, true);
+  const negro = crearGato("negro", 1, true);
+  for (const g of [naranja, negro]) g.raiz.scale.setScalar(0.62);
+  grupo.add(morena.raiz, clara.raiz, naranja.raiz, negro.raiz);
+  morena.raiz.position.set(-SOFA.x, SOFA.asiento, SOFA.z);
+  clara.raiz.position.set(SOFA.x, SOFA.asiento, SOFA.z);
+  morena.raiz.rotation.y = 0.1;
+  clara.raiz.rotation.y = -0.1;
+  naranja.raiz.position.set(0, 1.2, -0.6); // en el respaldo
+  negro.raiz.position.set(0, SOFA.asiento, 0.08);
+
+  // Mantita sobre las piernas de la que se queda
+  {
+    const g = new THREE.PlaneGeometry(1, 1, 36, 36);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) * 2; // de lado a lado
+      const v = p.getY(i) + 0.5; // de la tripa a los pies
+      const sobre = Math.min(v / 0.55, 1); // encima de las piernas
+      const cuelga = Math.max(0, v - 0.55) / 0.45; // por delante del cojín
+      const alto = (0.15 + 0.05 * sobre + 0.025 * Math.cos(u * 9.5 - Math.PI)) * (1 - smoothstep(Math.abs(u), 0.55, 1));
+      p.setXYZ(i, u * (0.33 + 0.02 * v), lerp(0.025 + alto, 0.01, smoothstep(cuelga, 0, 0.25)) - cuelga * 0.26, 0.13 + sobre * 0.31 + Math.sin(Math.min(1, cuelga * 3) * 1.57) * 0.06 + cuelga * 0.012 * Math.sin(u * 14));
+    }
+    g.computeVertexNormals();
+    const manta = malla(g, salon.cuadros);
+    manta.position.copy(morena.raiz.position);
+    manta.rotation.y = 0.05;
+  }
+
+  /* ---------- Cámara ---------- */
+
+  const plano = (nombre) => { const { a, desde, ancho, alto } = PLANOS[nombre]; return [...a, ...desde, ancho, alto]; };
+  let ahora = plano("tele");
+  let meta = plano("teleCerca");
+  let ritmo = 0.35;
+  let baja = 0;
+  const mirar = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  s.filmar = (camara) => {
+    const [x, y, z, dx, dy, dz, ancho, alto] = ahora;
+    const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
+    const d = Math.max(alto / tan, ancho / (tan * camara.aspect));
+    // El cuadro de diálogo y el botón tapan lo de abajo: se mira un poco más bajo para que ellas queden arriba.
+    baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : 0, 2, 0.016);
+    mirar.set(x, y - baja * d * tan, z);
+    dir.set(dx, dy, dz).normalize();
+    camara.position.copy(mirar).addScaledVector(dir, d);
+    camara.lookAt(mirar);
+  };
+
+  /* ---------- Guion ---------- */
+
+  const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
+  const lineas = vale.dialogo;
+  let fase = "tele"; // tele, sofa, charla, camina, pregunta, entra, fin
+  let t = 0;
+  let reloj = 0;
+  let tCamina = -1;
+  let telon = false;
+  let i = -1;
+  let dicho = null;
+  const pasar = (f) => { fase = f; t = 0; };
+  const seguir = () => { dicho = decir(lineas[++i]); };
+
+  // Salta del sofá, anda hasta la estantería y se queda mirando. u: segundos desde que se levanta.
+  const anda = { depie: 0, paso: null };
+  function caminar(u, dt) {
+    const r = clara.raiz;
+    const salto = suaviza(u / 0.65);
+    const va = suaviza((u - 0.75) / 2.3);
+    anda.depie = smoothstep(u, 0.08, 0.4);
+    anda.paso = va > 0 && va < 1 ? (u - 0.75) * 13 : null;
+    const bote = anda.paso === null ? 0 : Math.abs(Math.sin(anda.paso)) * 0.035;
+    r.position.set(
+      lerp(lerp(SOFA.x, SOFA.x + 0.1, salto), E.x + 0.17, va),
+      lerp(SOFA.asiento, DE_PIE, salto) + Math.sin(clamp(u / 0.65, 0, 1) * Math.PI) * 0.3 + bote,
+      lerp(lerp(SOFA.z, 0.95, salto), 0.12, smoothstep(va, 0.45, 1)));
+    const rumbo = va <= 0 ? 0 : va < 1 ? lerp(1.6, 2.5, smoothstep(va, 0.4, 0.85)) : Math.PI * 0.94;
+    r.rotation.y = damp(r.rotation.y, rumbo, 8, dt);
+    r.rotation.z = anda.paso === null ? 0 : Math.sin(anda.paso) * 0.05;
+  }
+  // El gato naranja la sigue a saltitos.
+  function perseguir(u) {
+    const r = naranja.raiz;
+    const salto = suaviza((u - 0.9) / 0.6);
+    const va = clamp((u - 1.6) / 2.1, 0, 1);
+    const bote = va > 0 && va < 1 ? Math.abs(Math.sin(va * Math.PI * 6)) * 0.14 : 0;
+    r.position.set(
+      lerp(lerp(0, 0.9, salto), E.x - 0.72, suaviza(va)),
+      lerp(1.2, 0, salto) + Math.sin(salto * Math.PI) * 0.25 + bote,
+      lerp(lerp(-0.6, 1.15, salto), 0.1, smoothstep(va, 0.5, 1)));
+    r.rotation.y = smoothstep(u, 1.4, 1.8) * lerp(1.5, 2.5, smoothstep(va, 0.8, 1));
+    r.rotation.x = bote * -0.8;
+  }
+
+  const TELE = new THREE.Vector3(0, 1.45, 3.3);
+  const CINTAS = new THREE.Vector3(E.x, 1.55, E.z);
+  const caraDe = (p, v) => v.copy(p.raiz.position).setY(p.raiz.position.y + 0.72);
+  const [cM, cC] = [new THREE.Vector3(), new THREE.Vector3()];
+
+  let primero = true;
+  function alPintar(dt) {
+    const quieto = dt > 1; // "reducir movimiento"
+    if (primero) { primero = false; dt = Math.min(dt, 0.016); }
+    reloj += dt;
+    t += dt;
+    if (fase === "tele" && t > 3.3) {
+      pasar("sofa");
+      ahora = plano("salon");
+      meta = plano("sofa");
+      ritmo = 1.1;
+    } else if (fase === "sofa" && t > 2.8) {
+      pasar("charla");
+      seguir();
+    } else if (fase === "camina") {
+      if (t > 0.5) {
+        meta = plano("estanteria");
+        meta[0] = Math.min(meta[0], clara.raiz.position.x + 0.55); // sin perderla de vista
+        ritmo = 3;
+      }
+      if (t > 3.5) {
+        pasar("pregunta");
+        meta = plano("estanteria");
+        ritmo = 1.5;
+        ruido.pillada();
+        avisar("paso", 1);
+      }
+    } else if (fase === "entra") {
+      if (t > 0.75 && !telon) { telon = true; avisar("ambiente", "maqueta salon telon"); }
+      if (t > 1.35) { pasar("fin"); avisar("fin"); }
+    }
+    ahora = ahora.map((v, k) => damp(v, meta[k], ritmo, dt));
+    salon.pintar(quieto ? 0 : reloj, { haciaTele: fase === "tele", aviso: fase === "pregunta" });
+    luzTele.intensity = 3.2 + (quieto ? 0 : Math.sin(reloj * 9) * 0.5 + Math.sin(reloj * 23) * 0.4);
+
+    const va = tCamina >= 0;
+    if (va) {
+      tCamina += dt;
+      caminar(tCamina, dt);
+      perseguir(tCamina);
+    }
+    const charla = fase === "charla";
+    const linea = charla ? lineas[i] : null;
+    const boca = apertura(dicho);
+    caraDe(morena, cM);
+    caraDe(clara, cC);
+    const suya = (nombre) => linea?.gato === nombre;
+    const cara = (nombre) => (linea ? (suya(nombre) ? linea.cara : linea.caraOtro) : "normal");
+    // Al hablar se giran un poco la una hacia la otra.
+    morena.raiz.rotation.y = damp(morena.raiz.rotation.y, charla || va ? 0.24 : 0.1, 4, dt);
+    if (!va) clara.raiz.rotation.y = damp(clara.raiz.rotation.y, charla ? -0.3 : -0.1, 4, dt);
+    morena.pintar(dt, reloj, {
+      objetivo: charla || va ? cC : TELE, habla: suya("morena") ? boca : 0, quieto,
+      cara: va ? "pillo" : cara("morena"), inclina: suya("morena") ? 0.1 : 0, feliz: tCamina > 1,
+    });
+    clara.pintar(dt, reloj, {
+      objetivo: tCamina > 0.7 ? CINTAS : charla ? cM : TELE, habla: suya("clara") ? boca : 0, quieto,
+      cara: cara("clara"), inclina: suya("clara") ? -0.08 : 0, ...anda,
+    });
+    // Los gatos miran a quien habla, y luego a la que se va.
+    const interes = va ? cC : charla ? (suya("morena") ? cM : cC) : TELE;
+    naranja.pintar(dt, reloj, { objetivo: tCamina > 3.4 ? CINTAS : interes, habla: 0, cara: va ? "ilusion" : "normal", feliz: false, inclina: 0, rapidez: 4, quieto });
+    negro.pintar(dt, reloj + 3, { objetivo: interes, habla: 0, cara: "normal", feliz: tCamina > 2.2, inclina: 0.06, rapidez: 4, quieto });
+  }
+
+  return {
+    activar: s.activar,
+    // Solo se ve una vez por visita: al cerrar se suelta la memoria de la tarjeta gráfica.
+    quitar() {
+      s.activar(false);
+      relleno.value = 0.52;
+      s.renderer.dispose();
+      s.renderer.forceContextLoss();
+    },
+    responder() {},
+    tocar(conBoton) {
+      if (fase === "tele") t = 9;
+      else if (fase === "charla" && dicho) {
+        if (dicho.escribiendo) dicho.completar();
+        else if (i < lineas.length - 1) seguir();
+        else {
+          decir(null);
+          dicho = null;
+          pasar("camina");
+          tCamina = 0;
+          ruido.patitas();
+          avisar("paso", 0);
+        }
+      } else if (fase === "pregunta" && conBoton) {
+        pasar("entra");
+        meta = plano("cintas");
+        ritmo = 3.2;
+        ruido.idea();
+        avisar("paso", 0);
+      }
+      return false; // el final lo da el aviso "fin"
+    },
+  };
+}

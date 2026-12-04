@@ -366,7 +366,7 @@ async function caerPapelito(vale) {
 }
 
 // Cada tipo de vale es un módulo de js/ con crear(lienzo, { vale, decir }), que devuelve { tocar(), activar(si) }.
-const SORPRESAS = { ramo: "./ramo3d.js", granada: "./granada3d.js" };
+const SORPRESAS = { ramo: "./ramo3d.js", granada: "./granada3d.js", salon: "./salon3d.js" };
 const creadas = {};
 let sorpresa = null; // la que está a la vista: { vale, completa, modelo }
 
@@ -375,7 +375,13 @@ async function abrirSorpresa(vale) {
   $("papelito").hidden = true;
   $("ver-vale").hidden = false;
   if (vale.tipo === "ramo") ponerJarron(true);
-  sorpresa = creadas[vale.tipo] ||= { vale, paso: 0, completa: false, modelo: null, lienzo: crear("canvas") };
+  return abrirEscena(vale);
+}
+
+// La intro es una escena más, que se cierra sola al terminar o con "Saltar".
+async function abrirEscena(vale) {
+  $("sorpresa-cerrar").textContent = vale.cerrar || "Cerrar";
+  sorpresa = creadas[vale.tipo] ||= { vale, paso: 0, completa: false, modelo: null, ambiente: vale.ambiente, lienzo: crear("canvas") };
   const esta = sorpresa;
   pintarPaso();
   pintarFrase();
@@ -383,9 +389,11 @@ async function abrirSorpresa(vale) {
   pintarFinal();
   $("sorpresa-escena").replaceChildren(esta.lienzo);
   $("sorpresa").showModal();
+  if (vale === C.intro) $("sorpresa").focus(); // sin cerco en "Saltar" nada más entrar
   try {
     if (!esta.modelo) {
       const { crear: crearModelo } = await import(SORPRESAS[vale.tipo]);
+      if (sorpresa !== esta) return; // se ha saltado mientras cargaba
       esta.modelo ||= crearModelo(esta.lienzo, { vale, decir: (linea) => decir(esta, linea) });
       esta.lienzo.addEventListener("toque", tocarSorpresa);
       esta.lienzo.addEventListener("paso", (e) => {
@@ -513,6 +521,7 @@ function pintarFinal() {
 }
 
 function terminarSorpresa() {
+  if (sorpresa.vale === C.intro) return $("sorpresa").close();
   if (sorpresa.completa) return;
   sorpresa.completa = true;
   sorpresa.cielo = false;
@@ -626,7 +635,26 @@ async function caerCintas() {
   enTurno();
 }
 
+// Navidad en la portada: nieve en la ventana y una tira de luces en ondas.
+function adornar() {
+  const copos = Array.from({ length: 34 }, () => `<circle cx="${3 + Math.random() * 174}" cy="${3 + Math.random() * 194}" r="${0.8 + Math.random() * 1.5}"/>`).join("");
+  const nieve = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="180" height="200" fill="#fff">${copos}</svg>`)}")`;
+  for (const capa of document.querySelectorAll(".ventana i")) capa.style.backgroundImage = nieve;
+  const COLORES = ["#ffc400", "#ff4d3d", "#2f9dff", "#25b565", "#ff6fc1"];
+  const ancho = Math.max(400, innerWidth); // en pantallas grandes, más ondas en vez de bombillas enormes
+  const y = (x) => 14 + 26 * Math.abs(Math.sin(((x + 40) / 160) * Math.PI));
+  let hilo = `M-10 ${y(-10)}`;
+  for (let x = -5; x <= ancho + 10; x += 5) hilo += `L${x} ${y(x).toFixed(1)}`;
+  let bombillas = "";
+  for (let x = 6, i = 0; x < ancho; x += 24.3, i++) {
+    bombillas += `<g class="luz luz-${i % 3}" fill="${COLORES[i % 5]}"><circle cx="${x}" cy="${y(x) + 9}" r="11" opacity=".22"/><ellipse cx="${x}" cy="${y(x) + 9}" rx="4.6" ry="6.6"/></g><rect x="${x - 2.5}" y="${y(x) - 1}" width="5" height="5" rx="1" fill="#174a35"/>`;
+  }
+  $("luces").setAttribute("viewBox", `0 0 ${ancho} 70`);
+  $("luces").innerHTML = `<path d="${hilo}" fill="none" stroke="#174a35" stroke-width="2"/>${bombillas}`;
+}
+
 async function empezar() {
+  adornar();
   try {
     C = await cargarContenido();
   } catch {
@@ -635,7 +663,7 @@ async function empezar() {
     return;
   }
 
-  document.title = C.titulo.replace(/\s+/g, " ");
+  if (C.titulo) document.title = C.titulo.replace(/\s+/g, " ");
   $("titulo").textContent = C.titulo;
   $("pista").textContent = C.pista;
 
@@ -669,7 +697,12 @@ async function empezar() {
     $("sorpresa").classList.toggle("con-llave", Boolean(doblada && sorpresa.modelo?.bajarNota?.()));
   };
   $("sorpresa-cerrar").onclick = () => $("sorpresa").close();
-  $("sorpresa").addEventListener("close", () => sorpresa?.modelo?.activar(false));
+  $("sorpresa").addEventListener("close", () => {
+    if (sorpresa.vale !== C.intro) return sorpresa.modelo?.activar(false);
+    sorpresa.modelo?.quitar();
+    sorpresa = null;
+    caerCintas();
+  });
   $("expulsar").onclick = () => enTurno(() => metida && sacarDelRadio());
   addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta !== null && !$("sorpresa").open) elegir(null); });
   $("play").onclick = () => {
@@ -680,7 +713,8 @@ async function empezar() {
   };
 
   for (const tecla of [$("play"), $("expulsar")]) tecla.addEventListener("pointerdown", ruido.tecla);
-  caerCintas();
+  if (C.intro) abrirEscena(Object.assign(C.intro, { colores: C.cintas.map((c) => c.colores) }));
+  else caerCintas();
 
   // Se carga al entrar para que la primera cinta suene nada más meterla.
   const api = crear("script");
