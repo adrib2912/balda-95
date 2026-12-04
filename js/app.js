@@ -395,6 +395,8 @@ async function abrirSorpresa() {
         esta.ambiente = e.detail;
         if (sorpresa === esta) $("sorpresa").dataset.ambiente = esta.ambiente;
       });
+      // Mientras la cámara viaja no hay título ni botón.
+      esta.lienzo.addEventListener("viaje", (e) => { if (sorpresa === esta) $("sorpresa").classList.toggle("de-viaje", esta.viaje = e.detail); else esta.viaje = e.detail; });
       // Mientras espera un gesto (tirar de la palanca), el botón enseña la pista.
       esta.lienzo.addEventListener("pista", (e) => {
         esta.pista = e.detail;
@@ -412,8 +414,11 @@ async function abrirSorpresa() {
 function pintarPaso() {
   const { titulo, boton, pista } = sorpresa.vale.pasos[sorpresa.paso];
   $("sorpresa-titulo").textContent = titulo;
-  $("sorpresa-tocar").textContent = sorpresa.pista && boton ? pista || boton : boton;
-  $("sorpresa-tocar").style.visibility = boton ? "" : "hidden";
+  // La pista parece texto, pero también se puede pulsar.
+  const texto = (sorpresa.pista && pista) || boton;
+  $("sorpresa-tocar").textContent = texto;
+  $("sorpresa-tocar").classList.toggle("es-pista", Boolean(texto && texto !== boton));
+  $("sorpresa-tocar").style.visibility = texto ? "" : "hidden";
 }
 
 // Frase de un personaje, letra a letra como en un videojuego. Con null se quita el cuadro.
@@ -483,10 +488,12 @@ function pintarFinal() {
   $("sorpresa-vale").textContent = completa && !vale.carta ? vale.texto : "";
   $("sorpresa-vale").hidden = Boolean(vale.carta);
   $("misiva").hidden = !completa || !vale.carta;
+  $("sorpresa").classList.remove("con-llave");
+  $("sorpresa").classList.toggle("de-viaje", Boolean(sorpresa.viaje));
   if ($("misiva").hidden) return;
   $("misiva").classList.remove("doblada");
   $("misiva").setAttribute("aria-expanded", "true");
-  $("misiva-texto").replaceChildren(...vale.carta.parrafos.map((p) => crear("span", p)), crear("span", vale.carta.firma, "misiva-firma"));
+  $("misiva-texto").replaceChildren(...vale.carta.parrafos.map((p) => crear("span", p)), crear("span", vale.carta.firma, "misiva-firma"), crear("span", vale.carta.pista, "misiva-pista"));
   import("./vales.js").then(({ texturaPapel }) => {
     if (!$("misiva").style.backgroundImage) $("misiva").style.backgroundImage = `url(${texturaPapel()})`;
   });
@@ -640,7 +647,10 @@ async function empezar() {
   // La nota se baja para ver la ciudad y se vuelve a subir.
   $("misiva").onclick = () => {
     ruido.papel();
-    $("misiva").setAttribute("aria-expanded", String(!$("misiva").classList.toggle("doblada")));
+    const doblada = $("misiva").classList.toggle("doblada");
+    $("misiva").setAttribute("aria-expanded", String(!doblada));
+    // Al bajarla puede caer la llave del hotel, y vuelve a haber botón.
+    $("sorpresa").classList.toggle("con-llave", Boolean(doblada && sorpresa.modelo?.bajarNota?.()));
   };
   $("sorpresa-cerrar").onclick = () => $("sorpresa").close();
   $("sorpresa").addEventListener("close", () => sorpresa?.modelo?.activar(false));

@@ -1,0 +1,367 @@
+// La llave del hotel (cuelga delante de la cámara), y el hotel de papel con la ventana que se enciende.
+import * as THREE from "three";
+import { Recortable } from "./papel.js";
+
+const { clamp, lerp, smoothstep } = THREE.MathUtils;
+const TINTA = "#4b3527";
+const rebote = (t, f = 6.5) => (t <= 0 ? 0 : 1 - Math.exp(-3.6 * t) * Math.cos(f * t));
+
+function textura(w, h, pintar) {
+  const c = Object.assign(document.createElement("canvas"), { width: w, height: h }).getContext("2d");
+  c.lineJoin = c.lineCap = "round";
+  pintar(c);
+  const t = new THREE.CanvasTexture(c.canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+const corazon = (c, x, y, r) => {
+  c.beginPath();
+  c.moveTo(x, y + r);
+  c.bezierCurveTo(x - r * 1.9, y - r * 0.3, x - r * 0.9, y - r * 1.5, x, y - r * 0.5);
+  c.bezierCurveTo(x + r * 0.9, y - r * 1.5, x + r * 1.9, y - r * 0.3, x, y + r);
+  c.fill();
+};
+// Parte el texto en líneas que quepan.
+function lineas(c, texto, ancho) {
+  const salen = [""];
+  for (const p of texto.split(" ")) {
+    const prueba = `${salen.at(-1)} ${p}`.trim();
+    if (!salen.at(-1) || c.measureText(prueba).width <= ancho) salen[salen.length - 1] = prueba;
+    else salen.push(p);
+  }
+  return salen;
+}
+
+/* ---------- La llave ---------- */
+
+export function crearLlave({ hotel, detalle }) {
+  const raiz = new THREE.Group(); // el origen es la argolla de la que cuelga todo
+  raiz.visible = false;
+  const laton = new THREE.MeshStandardMaterial({ color: "#e8b04a", metalness: 1, roughness: 0.24, envMapIntensity: 1.5, emissive: "#6b3d08", emissiveIntensity: 0.35 });
+  const poner = (g, m, padre, x = 0, y = 0, z = 0) => {
+    const p = new THREE.Mesh(g, m);
+    p.position.set(x, y, z);
+    padre.add(p);
+    return p;
+  };
+  poner(new THREE.TorusGeometry(0.032, 0.005, 10, 36), laton, raiz);
+
+  // Llave antigua: cabeza de trébol, caña con anillos y paletón con dientes
+  const llave = new THREE.Group();
+  raiz.add(llave);
+  const cuerpo = new THREE.Group();
+  cuerpo.position.y = -0.066;
+  llave.add(cuerpo);
+  for (const [x, y] of [[0, 0], [-0.037, -0.05], [0.037, -0.05]]) poner(new THREE.TorusGeometry(0.031, 0.0085, 12, 36), laton, cuerpo, x, y);
+  poner(new THREE.SphereGeometry(0.014, 20, 14), laton, cuerpo, 0, -0.034);
+  poner(new THREE.CylinderGeometry(0.0115, 0.0105, 0.23, 20), laton, cuerpo, 0, -0.19);
+  for (const y of [-0.085, -0.1, -0.268]) poner(new THREE.TorusGeometry(0.0125, 0.005, 10, 24).rotateX(Math.PI / 2), laton, cuerpo, 0, y);
+  poner(new THREE.SphereGeometry(0.013, 16, 12), laton, cuerpo, 0, -0.307);
+  const diente = new THREE.Shape([[0, 0], [0.064, 0], [0.064, -0.018], [0.046, -0.018], [0.046, -0.028], [0.064, -0.028], [0.064, -0.058], [0.036, -0.058], [0.036, -0.044], [0.024, -0.044], [0.024, -0.058], [0, -0.058]].map(([x, y]) => new THREE.Vector2(x, y)));
+  poner(new THREE.ExtrudeGeometry(diente, { depth: 0.01, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2 }), laton, cuerpo, 0.006, -0.236, -0.005);
+
+  // Etiqueta de cartón granate, con el nombre del hotel
+  const etiqueta = new THREE.Group();
+  raiz.add(etiqueta);
+  const [W, H] = [0.35, 0.45];
+  const forma = new THREE.Shape();
+  forma.moveTo(-W / 2 + 0.02, -H).lineTo(W / 2 - 0.02, -H).quadraticCurveTo(W / 2, -H, W / 2, -H + 0.02)
+    .lineTo(W / 2, -0.1).lineTo(0.075, 0).lineTo(-0.075, 0).lineTo(-W / 2, -0.1).lineTo(-W / 2, -H + 0.02).quadraticCurveTo(-W / 2, -H, -W / 2 + 0.02, -H);
+  forma.holes.push(new THREE.Path().absarc(0, -0.045, 0.016, 0, Math.PI * 2));
+  const g = new THREE.ExtrudeGeometry(forma, { depth: 0.006, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2 });
+  const { uv, position } = g.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / W + 0.5, position.getY(i) / H + 1);
+  const mapa = textura(700, 900, (c) => {
+    c.fillStyle = "#8f1230";
+    c.fillRect(0, 0, 700, 900);
+    for (let i = 0; i < 9000; i++) {
+      c.fillStyle = i % 2 ? "rgba(255, 190, 170, 0.05)" : "rgba(40, 0, 10, 0.09)";
+      c.fillRect(Math.random() * 700, Math.random() * 900, 2 + Math.random() * 3, 2);
+    }
+    c.strokeStyle = c.fillStyle = "#f6cf86";
+    for (const [m, l] of [[34, 6], [50, 2]]) {
+      c.lineWidth = l;
+      c.beginPath();
+      for (const [x, y] of [[m, 900 - m], [700 - m, 900 - m], [700 - m, 210 + m * 0.4], [500 - m * 0.2, 30 + m], [200 + m * 0.2, 30 + m], [m, 210 + m * 0.4]]) c.lineTo(x, y);
+      c.closePath();
+      c.stroke();
+    }
+    c.beginPath();
+    c.arc(350, 90, 46, 0, 7);
+    c.stroke();
+    corazon(c, 350, 235, 34);
+    c.textAlign = "center";
+    c.font = '800 78px "Cabinet Grotesk", system-ui, sans-serif';
+    const nombre = lineas(c, hotel, 560);
+    nombre.forEach((l, i) => c.fillText(l, 350, 375 + i * 84, 570));
+    const y = 375 + nombre.length * 84;
+    c.fillRect(250, y - 34, 200, 4);
+    c.fillStyle = "#fff0d8";
+    c.font = '600 47px "Satoshi", system-ui, sans-serif';
+    lineas(c, detalle, 520).forEach((l, i) => c.fillText(l, 350, y + 36 + i * 58));
+  });
+  const carton = new THREE.MeshStandardMaterial({ map: mapa, roughness: 0.75, emissive: "#ffffff", emissiveMap: mapa, emissiveIntensity: 0.5 });
+  poner(g, carton, etiqueta, 0, -0.07, 0.012);
+  etiqueta.position.x = 0.015;
+  // Cordón y borla
+  const hilo = new THREE.MeshStandardMaterial({ color: "#ffd21f", roughness: 0.9, emissive: "#8a5a00", emissiveIntensity: 0.5 });
+  const cordon = (puntos, r, padre) => poner(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos.map((p) => new THREE.Vector3(...p))), 30, r, 8), hilo, padre);
+  cordon([[0, -0.03, 0], [-0.012, -0.07, 0.02], [0, -0.115, 0.03], [0.012, -0.07, 0.02], [0, -0.03, 0]], 0.004, etiqueta);
+  const cuerda = cordon([[0, 0.03, 0], [0.01, 0.3, 0], [-0.01, 0.7, 0], [0, 1.3, 0]], 0.0055, raiz);
+  llave.position.z = 0.04; // por delante de la etiqueta
+
+  return {
+    raiz,
+    // t: segundos desde que cae. fuga: de 0 a 1, cuánto se ha ido ya hacia el hotel. vuelta: giro en la cerradura.
+    pintar(t, quieto, { fuga = 0, vuelta = 0, cerradura } = {}) {
+      raiz.visible = t > 0 && fuga < 1;
+      if (!raiz.visible) return;
+      const cae = quieto ? 1 : rebote(t * 1.15, 5);
+      const mece = quieto ? 0 : Math.exp(-t * 0.6) * 0.4 + 0.035;
+      raiz.position.set(0, lerp(1.2, 0.2, cae), -1.5);
+      raiz.rotation.set(0, Math.sin(t * 1.25) * mece * 1.1, Math.sin(t * 2.7) * mece * 0.45);
+      raiz.scale.setScalar(1);
+      llave.scale.setScalar(1.2);
+      llave.rotation.z = -0.38 + Math.sin(t * 3.3 + 1) * mece * 0.5;
+      etiqueta.rotation.z = 0.3 + Math.sin(t * 2.9 + 2) * mece * 0.3;
+      etiqueta.visible = fuga < 0.35;
+      cuerda.visible = !fuga;
+      etiqueta.scale.setScalar(0.82 * (1 - smoothstep(fuga, 0, 0.35)) + 0.001);
+      if (!fuga) return;
+      const u = fuga * fuga * (3 - 2 * fuga);
+      raiz.position.lerp(cerradura, u);
+      raiz.rotation.set(0, 0, 0);
+      raiz.scale.setScalar(lerp(1, 0.26, u));
+      llave.rotation.z = lerp(-0.38, 0, u);
+      cuerpo.rotation.y = vuelta * Math.PI;
+    },
+  };
+}
+
+/* ---------- El hotel ---------- */
+
+export const HOTEL = { x: -0.78, y: 0.015, z: -1.45, w: 0.68, h: 0.56, d: 0.24, suite: 0.405 };
+export function crearHotel({ hotel }, { casas, halo }) {
+  const { w, h, d, suite } = HOTEL;
+  const raiz = new THREE.Group();
+  raiz.position.set(HOTEL.x, HOTEL.y, HOTEL.z);
+  const K = 1500; // píxeles por unidad
+  const [PW, PH] = [w * K, h * K];
+  const px = (x) => (x + w / 2) * K;
+  const py = (y) => (h - y) * K;
+  const VENTANA = { w: 0.22, h: 0.165 };
+  const luces = [];
+  const fachada = textura(PW, PH, (c) => {
+    c.fillStyle = "#fff3de";
+    c.fillRect(0, 0, PW, PH);
+    for (let i = 0; i < 60; i++) {
+      c.fillStyle = `rgba(${i % 2 ? "200, 150, 100" : "255, 255, 255"}, 0.1)`;
+      c.beginPath();
+      c.ellipse(Math.random() * PW, Math.random() * PH, 30 + Math.random() * 70, 14 + Math.random() * 30, Math.random() * 3, 0, 7);
+      c.fill();
+    }
+    c.strokeStyle = TINTA;
+    const caja = (color, x, y, an, al, l = 5) => {
+      c.fillStyle = color;
+      c.fillRect(x, y, an, al);
+      c.lineWidth = l;
+      c.strokeRect(x, y, an, al);
+    };
+    caja("#c9785a", 0, py(0.03), PW, 0.03 * K);
+    for (const y of [0.185, 0.315]) caja("#eec79a", 0, py(y) - 10, PW, 18, 4);
+    const balcon = (x, y, an) => {
+      c.lineWidth = 4;
+      for (let k = x; k <= x + an + 1; k += an / Math.round(an / 18)) { c.beginPath(); c.moveTo(k, y); c.lineTo(k, y + 52); c.stroke(); }
+      c.lineWidth = 8;
+      for (const q of [y, y + 52]) { c.beginPath(); c.moveTo(x - 4, q); c.lineTo(x + an + 4, q); c.stroke(); }
+      for (let k = x + 14; k < x + an; k += 26) {
+        c.fillStyle = "#4f7d3c";
+        c.beginPath(); c.arc(k, y + 2, 13, 0, 7); c.fill();
+        for (let i = 0; i < 5; i++) { c.fillStyle = ["#e2395a", "#ffd21f", "#f58aa5"][i % 3]; c.beginPath(); c.arc(k + Math.cos(i * 2.2) * 10, y - 2 + Math.sin(i * 2.2) * 9, 5, 0, 7); c.fill(); }
+      }
+    };
+    const ventana = (x, y, an, al, brilla) => {
+      caja("#b5633f", px(x - an / 2) - 9, py(y + al) - 9, an * K + 18, al * K + 18);
+      caja("#4a4655", px(x - an / 2), py(y + al), an * K, al * K, 4);
+      if (brilla) luces.push([px(x - an / 2), py(y + al), an * K, al * K, brilla]);
+      c.fillStyle = "#fff3de";
+      c.fillRect(px(x) - 3, py(y + al), 6, al * K);
+    };
+    for (const x of [-0.275, -0.185, 0.185, 0.275]) {
+      ventana(x, 0.36, 0.056, 0.105, x === 0.275 || x === -0.185 ? 0.75 : 0);
+      ventana(x, 0.215, 0.056, 0.075, x === 0.185 ? 0.6 : x === -0.275 ? 0.8 : 0);
+      ventana(x, 0.06, 0.056, 0.085, 1);
+      balcon(px(x) - 52, py(0.36) - 26, 104);
+    }
+    // Puerta con toldo
+    caja("#7a3f2c", px(-0.055), py(0.135), 0.11 * K, 0.135 * K);
+    c.lineWidth = 4;
+    c.beginPath(); c.moveTo(px(0), py(0.135)); c.lineTo(px(0), PH); c.stroke();
+    for (const x of [-0.029, 0.029]) { caja("#4a4655", px(x) - 22, py(0.115), 44, 90, 3); luces.push([px(x) - 22, py(0.115), 44, 90, 1]); }
+    c.fillStyle = "#f2c14e";
+    c.beginPath(); c.arc(px(0.008), py(0.045), 7, 0, 7); c.fill();
+    for (let i = 0; i < 8; i++) {
+      c.fillStyle = i % 2 ? "#fff3de" : "#8f1230";
+      c.beginPath();
+      c.moveTo(px(-0.075) + i * 28.1, py(0.172));
+      c.lineTo(px(-0.075) + (i + 1) * 28.1, py(0.172));
+      c.lineTo(px(-0.075) + (i + 1) * 28.1, py(0.14));
+      c.arc(px(-0.075) + (i + 0.5) * 28.1, py(0.14), 14, 0, Math.PI);
+      c.closePath();
+      c.fill();
+      c.lineWidth = 3;
+      c.stroke();
+    }
+    // Marco de la ventana grande, que va aparte
+    caja("#b5633f", px(-VENTANA.w / 2) - 14, py(suite + VENTANA.h / 2) - 14, VENTANA.w * K + 28, VENTANA.h * K + 28);
+    c.strokeStyle = "#fbf1dc";
+    c.lineWidth = 22;
+    c.strokeRect(0, 0, PW, PH);
+    c.strokeStyle = TINTA;
+    c.lineWidth = 4;
+    c.strokeRect(13, 13, PW - 26, PH - 26);
+  });
+  const encendidas = textura(PW / 2, PH / 2, (c) => {
+    c.fillStyle = "#000";
+    c.fillRect(0, 0, PW, PH);
+    c.scale(0.5, 0.5);
+    for (const [x, y, an, al, b] of luces) { c.fillStyle = `rgba(255, 178, 76, ${b})`; c.fillRect(x, y, an, al); }
+  });
+  const matFachada = new THREE.MeshLambertMaterial({ map: fachada, emissiveMap: encendidas, emissive: "#ffffff", emissiveIntensity: 0 });
+  const poner = (g, m, x, y, z, padre = raiz) => {
+    const p = new THREE.Mesh(g, m);
+    p.position.set(x, y, z);
+    padre.add(p);
+    return p;
+  };
+  const cajas = poner(new Recortable().caja(w, h, d, { frente: "cal" }).caja(w + 0.04, 0.025, d + 0.04, { frente: "cal", y: h, dv: 0.1 }).hacer(), casas, 0, 0, 0);
+  // El material de las casas espera el turno de encendido de cada copia.
+  cajas.geometry.setAttribute("turno", new THREE.Float32BufferAttribute(new Float32Array(cajas.geometry.attributes.position.count), 1));
+  cajas.castShadow = cajas.receiveShadow = true;
+  const F = d / 2;
+  poner(new THREE.PlaneGeometry(w, h), matFachada, 0, h / 2, F + 0.002).receiveShadow = true;
+
+  // Rótulo en la azotea
+  const rotulo = textura(1200, 300, (c) => {
+    c.fillStyle = "#8f1230";
+    c.strokeStyle = "#fbf1dc";
+    c.lineWidth = 20;
+    c.beginPath();
+    c.roundRect(12, 12, 1176, 276, 46);
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#ffdf9a";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const [primera, ...resto] = hotel.split(" ");
+    c.font = '800 92px "Cabinet Grotesk", system-ui, sans-serif';
+    c.fillText(primera.toUpperCase(), 600, 88);
+    c.font = '800 100px "Cabinet Grotesk", system-ui, sans-serif';
+    c.fillText(resto.join(" "), 600, 198, 1080);
+  });
+  const matRotulo = new THREE.MeshLambertMaterial({ map: rotulo, alphaTest: 0.5, emissive: "#ffffff", emissiveMap: rotulo, emissiveIntensity: 0, side: THREE.DoubleSide });
+  const letrero = poner(new THREE.PlaneGeometry(0.46, 0.115).translate(0, 0.0575, 0), matRotulo, 0, h + 0.035, F - 0.04);
+
+  // La habitación: luz cálida, cortinas y dos siluetas
+  const cuarto = textura(660, 495, (c) => {
+    const b = c.createRadialGradient(330, 190, 20, 330, 240, 420);
+    b.addColorStop(0, "#fff0b8");
+    b.addColorStop(0.5, "#ffc766");
+    b.addColorStop(1, "#f0913c");
+    c.fillStyle = b;
+    c.fillRect(0, 0, 660, 495);
+    for (const l of [0, 1]) {
+      c.save();
+      if (l) { c.translate(660, 0); c.scale(-1, 1); }
+      c.fillStyle = "#c4485a";
+      c.beginPath();
+      c.moveTo(0, 0); c.lineTo(190, 0); c.quadraticCurveTo(170, 250, 60, 330); c.quadraticCurveTo(90, 420, 84, 495); c.lineTo(0, 495);
+      c.fill();
+      c.strokeStyle = "#8c2338";
+      c.lineWidth = 5;
+      for (const x of [40, 85, 130]) { c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x * 0.9, 240, 30 + x * 0.2, 328); c.stroke(); }
+      c.restore();
+    }
+  });
+  const gato = (lado) => textura(256, 300, (c) => {
+    if (lado > 0) { c.translate(256, 0); c.scale(-1, 1); }
+    c.fillStyle = c.strokeStyle = lado < 0 ? "#6e2c12" : "#2a1226";
+    c.beginPath(); c.ellipse(128, 238, 62, 92, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(128, 108, 80, 66, 0, 0, 7); c.fill();
+    for (const l of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(128 + l * 78, 96);
+      c.quadraticCurveTo(128 + l * 80, 40, 128 + l * 66, 12);
+      c.quadraticCurveTo(128 + l * 36, 30, 128 + l * 14, 52);
+      c.fill();
+    }
+    c.lineWidth = 24;
+    c.beginPath(); c.moveTo(74, 290); c.bezierCurveTo(0, 290, 10, 210, 34, 196); c.stroke();
+  });
+  const matCuarto = new THREE.MeshBasicMaterial({ map: cuarto, color: "#34304c" });
+  poner(new THREE.PlaneGeometry(VENTANA.w, VENTANA.h), matCuarto, 0, suite, F + 0.004);
+  const gatos = [-1, 1].map((l) => {
+    const g = new THREE.PlaneGeometry(0.094, 0.11, 1, 1).translate(0, 0.055, 0);
+    const m = poner(g, new THREE.MeshBasicMaterial({ map: gato(l), transparent: true, alphaTest: 0.2 }), l * 0.05, 0, F + 0.006 + l * 0.0004);
+    m.visible = false;
+    return { m, l };
+  });
+  // Lo que asoma por debajo de la ventana queda detrás de este antepecho.
+  const antepecho = textura(440, 200, (c) => {
+    c.fillStyle = "#fff3de";
+    c.fillRect(0, 0, 440, 200);
+    c.fillStyle = "#b5633f";
+    c.fillRect(0, 0, 440, 26);
+    c.strokeStyle = TINTA;
+    c.lineWidth = 7;
+    c.strokeRect(3, 3, 434, 22);
+    for (let x = 14; x < 440; x += 27.5) { c.beginPath(); c.moveTo(x, 40); c.lineTo(x, 150); c.stroke(); }
+    c.lineWidth = 11;
+    for (const y of [40, 150]) { c.beginPath(); c.moveTo(6, y); c.lineTo(434, y); c.stroke(); }
+    for (let k = 34; k < 430; k += 46) {
+      c.fillStyle = "#4f7d3c";
+      c.beginPath(); c.arc(k, 44, 19, 0, 7); c.fill();
+      for (let i = 0; i < 6; i++) { c.fillStyle = ["#ffd21f", "#ffb81f", "#fff0a0"][i % 3]; c.beginPath(); c.arc(k + Math.cos(i * 1.9) * 15, 38 + Math.sin(i * 1.9) * 13, 7, 0, 7); c.fill(); }
+    }
+  });
+  poner(new THREE.PlaneGeometry(VENTANA.w + 0.03, 0.1), new THREE.MeshLambertMaterial({ map: antepecho }), 0, suite - VENTANA.h / 2 - 0.045, F + 0.014);
+  const matHalo = new THREE.MeshBasicMaterial({ map: halo, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 });
+  poner(new THREE.PlaneGeometry(0.72, 0.62), matHalo, 0, suite, F + 0.005);
+  const matCorazon = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(96, 96, (c) => { c.fillStyle = "#ff4f74"; corazon(c, 48, 52, 24); }) });
+  const corazones = Array.from({ length: 7 }, (_, i) => poner(new THREE.PlaneGeometry(0.04, 0.04), matCorazon, 0, 0, F + 0.03 + i * 0.001));
+
+  const [apagado, encendido] = [new THREE.Color("#34304c"), new THREE.Color("#ffffff")];
+  const cerradura = new THREE.Vector3(0, 0.115, F + 0.05);
+  return {
+    raiz,
+    cerradura: (v) => raiz.localToWorld(v.copy(cerradura)),
+    // noche: de 0 a 1. t: segundos desde que se abre la puerta (negativo si no se ha abierto).
+    // nombre: de 0 a 1, cuánto se ha levantado el rótulo. Hasta que no cae la llave es una casa más.
+    pintar(noche, t, reloj, nombre) {
+      letrero.visible = nombre > 0;
+      letrero.scale.y = Math.max(0.001, nombre);
+      matFachada.emissiveIntensity = noche * 1.1;
+      matRotulo.emissiveIntensity = noche * 0.75;
+      // Un par de parpadeos y se queda encendida
+      const luz = t < 0.35 ? 0 : t < 0.43 ? 0.7 : t < 0.55 ? 0.1 : smoothstep(t, 0.55, 1);
+      matCuarto.color.lerpColors(apagado, encendido, luz);
+      matHalo.opacity = luz * 0.42;
+      for (const { m, l } of gatos) {
+        const sube = clamp(rebote((t - 1.3 - (l > 0 ? 0.3 : 0)) * 1.2), 0, 1.2);
+        const juntos = smoothstep(t, 2.6, 3.6);
+        m.visible = sube > 0;
+        m.position.x = l * lerp(0.052, 0.034, juntos);
+        m.position.y = suite - VENTANA.h / 2 - 0.11 + sube * 0.1 + Math.sin(reloj * 2 + l) * 0.0015;
+        m.rotation.z = l * (0.17 * juntos + Math.sin(reloj * 1.3) * 0.02);
+      }
+      corazones.forEach((m, i) => {
+        const u = ((t - 3.4) * 0.34 + 1 - i / 7) % 1;
+        m.visible = t > 3.4 + i * 0.4;
+        m.position.x = Math.sin(i * 2.4) * 0.07 + Math.sin(u * 5 + i) * 0.014;
+        m.position.y = suite + 0.04 + u * 0.22;
+        m.scale.setScalar(Math.sin(Math.min(1, u * 1.06) * Math.PI) * (0.7 + (i % 3) * 0.25) + 0.001);
+      });
+    },
+  };
+}

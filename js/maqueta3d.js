@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { crearAzar } from "./escena3d.js";
 import { apertura, crearGato } from "./gatos3d.js";
+import { crearHotel, crearLlave, HOTEL } from "./llave3d.js";
 import { relleno } from "./peluche.js";
 import { casilla, dibujarLamina, Recortable } from "./papel.js";
 
@@ -9,7 +10,8 @@ const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PISO = 0.135; // grosor de cada lámina del terreno
 const FIN_VUELO = 11;
 
-export function crearMaqueta(s) {
+// llave: { hotel, detalle } de contenido.js, si la hay.
+export function crearMaqueta(s, llave) {
   const { escena, sol } = s;
   const azar = crearAzar(41);
   const raiz = new THREE.Group();
@@ -165,7 +167,7 @@ export function crearMaqueta(s) {
       if (!hueco) {
         const t = tipos[Math.floor(azar(0, 5.99))];
         const giro = azar(-0.16, 0.16) + (azar(0, 1) < 0.5 ? Math.PI : 0); // unas miran al río y otras al mirador
-        t.sitios.push({ x, y: (k + 1) * PISO, z, giro, talla, hora: 0.5 + (z + 0.6) * 0.55 + Math.abs(x) * 0.16 + azar(0, 0.25) });
+        if (!llave || k > 1 || Math.abs(x - HOTEL.x) > 0.36) t.sitios.push({ x, y: (k + 1) * PISO, z, giro, talla, hora: 0.5 + (z + 0.6) * 0.55 + Math.abs(x) * 0.16 + azar(0, 0.25) });
         libres.push({ x, z, r: talla * 0.52 });
       }
       x += talla * azar(1.12, 1.3);
@@ -173,7 +175,7 @@ export function crearMaqueta(s) {
   }
   // Las de la Carrera del Darro, al pie de la colina
   for (let x = -3.2; x < 3.3; x += azar(0.36, 0.52)) {
-    if (Math.abs(x - 0.34) < 0.3) continue;
+    if (Math.abs(x - 0.34) < 0.3 || (llave && Math.abs(x - HOTEL.x) < HOTEL.w / 2 + 0.17)) continue;
     tipos[Math.floor(azar(0, 5.99))].sitios.push({ x, y: altura(x, -1.5), z: -1.46, giro: azar(-0.08, 0.08), talla: azar(0.24, 0.29), hora: 1.1 + Math.abs(x) * 0.15 });
   }
   for (const t of tipos) {
@@ -256,7 +258,7 @@ export function crearMaqueta(s) {
 
   // Farolas, con su halo y su charco de luz
   const farolas = [];
-  for (let x = -2.6; x < 2.8; x += 0.62) farolas.push({ x, y: 0.02, z: RIO(x) + 0.15, talla: 0.3, hora: 1.8 + Math.abs(x) * 0.15, turno: 0 });
+  for (let x = -2.6; x < 2.8; x += 0.62) if (!llave || Math.abs(x - HOTEL.x) > 0.25) farolas.push({ x, y: 0.02, z: RIO(x) + 0.15, talla: 0.3, hora: 1.8 + Math.abs(x) * 0.15, turno: 0 });
   for (const [x, k] of [[-1.1, 2], [0.15, 1], [0.95, 3], [-0.35, 4], [1.6, 2], [-1.9, 3]]) farolas.push({ x, y: (k + 1) * PISO, z: bordeBarrio(x, k) + 0.04, talla: 0.3, hora: 2 + k * 0.2, turno: 0 });
   farolas.push({ x: -0.53, y: SUELO, z: 2.14, talla: 0.62, hora: 4.1, turno: 0 }, { x: 0.53, y: SUELO, z: 2.14, talla: 0.62, hora: 4.2, turno: 0 });
   levantar(new Recortable().caja(0.035, 0.74, 0.035, { frente: "madera" }).caja(0.13, 0.18, 0.13, { frente: "farol", y: 0.74 }).tejado(0.13, 0.09, 0.13, { y: 0.92, vuelo: 0.03, aguas: 4 }).hacer(), M.casas, farolas);
@@ -275,6 +277,13 @@ export function crearMaqueta(s) {
   })();
   const matHalo = new THREE.MeshBasicMaterial({ map: halo, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 });
   const matCharco = matHalo.clone();
+  const elHotel = llave && crearHotel(llave, { casas: M.casas, halo });
+  const laLlave = llave && crearLlave(llave);
+  if (llave) {
+    raiz.add(elHotel.raiz);
+    s.camara.add(laLlave.raiz); // cuelga delante de los ojos
+    escena.add(s.camara);
+  }
   const halos = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), matHalo, farolas.length);
   const charcos = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), matCharco, farolas.length);
   farolas.forEach((f, i) => {
@@ -454,6 +463,16 @@ export function crearMaqueta(s) {
   }
   const objetivo = new THREE.Vector3();
 
+  // Viaje al hotel: hasta la puerta y, con la luz encendida, hasta la ventana.
+  const [vDe, vA, ojo] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  let tLlave = -1; // segundos desde que cae la llave
+  let tViaje = -1; // segundos desde que se coge
+  let tVuelta = -1; // segundos desde que se vuelve al mirador
+  let tRegreso = -1; // segundos desde que se va otra vez al hotel
+  const PUERTA = 4.9; // cuándo gira la llave
+  const suaviza = (x) => x * x * x * (x * (6 * x - 15) + 10);
+  const llegada = () => (tViaje < 0 ? 0 : suaviza(clamp(tViaje / 3.6, 0, 1)) * (tRegreso >= 0 ? suaviza(clamp(tRegreso / 3, 0, 1)) : tVuelta < 0 ? 1 : 1 - suaviza(clamp(tVuelta / 3, 0, 1))));
+
   // Luz de tarde, desde la espalda del mirador: es la que enrojece la Alhambra
   sol.position.set(3.4, 4.4, 4.6);
   sol.target.position.set(0, 0.5, -1.2);
@@ -467,6 +486,28 @@ export function crearMaqueta(s) {
 
   const [techoDia, techoNoche, sueloDia, sueloNoche] = ["#e9ecff", "#8b95ff", "#f0cfa4", "#6b5470"].map((c) => new THREE.Color(c));
   relleno.value = 0.08;
+
+  // La llave cae, va a la cerradura, gira, y se enciende la ventana.
+  let sonoPuerta = false;
+  function pintarHotel(dt, n, quieto) {
+    const p = quieto ? 1 : resorte((t - 3.1) * 0.95);
+    elHotel.raiz.scale.set(1, Math.max(0.001, p), 1);
+    elHotel.raiz.visible = t > 3;
+    if (tLlave >= 0) tLlave += dt;
+    if (tViaje >= 0) tViaje += dt;
+    if (tVuelta >= 0) tVuelta += dt;
+    if (tRegreso >= 0) tRegreso += dt;
+    elHotel.pintar(n, tViaje - PUERTA, quieto ? 0 : t, resorte(tLlave - 1));
+    if (tViaje > PUERTA && !sonoPuerta) {
+      sonoPuerta = true;
+      ruido.cerradura();
+      navigator.vibrate?.([25, 90, 40]);
+    }
+    if (tLlave < 0) return;
+    elHotel.cerradura(ojo);
+    s.camara.worldToLocal(ojo);
+    laLlave.pintar(tLlave, quieto, { fuga: tViaje < 0 ? 0 : tViaje > PUERTA + 0.5 ? 1 : clamp(tViaje / 4.3, 0, 0.999), vuelta: smoothstep(tViaje, PUERTA - 0.5, PUERTA), cerradura: ojo });
+  }
 
   let t = 0;
   let charla = null; // { linea, dicho } mientras hablan los gatitos
@@ -484,6 +525,14 @@ export function crearMaqueta(s) {
     hablar(linea, dicho) { charla = { linea, dicho }; },
     callar() { charla = null; },
     dejarSitio(cuanto) { bajaMeta = cuanto; },
+    soltarLlave() { if (tLlave < 0) { tLlave = 0; ruido.llave(); } },
+    irAlHotel() {
+      if (tVuelta >= 0) tRegreso = 0; // ya está abierto: solo el vuelo
+      else tViaje = 0;
+    },
+    volver() { tVuelta = 0; tRegreso = -1; },
+    enElHotel: () => (tRegreso >= 0 ? tRegreso > 3 : tViaje > PUERTA + 4),
+    enElMirador: () => tVuelta > 3,
     // Segundos desde que empezó a anochecer.
     horaNocturna: () => tNoche,
     pintar(dt) {
@@ -513,6 +562,7 @@ export function crearMaqueta(s) {
       }
 
       const n = smoothstep(tNoche, 0, 2.6);
+      if (llave) pintarHotel(dt, n, quieto);
       uNoche.value = n;
       uLuz.value = clamp((tNoche - 1.1) / 3.4, 0, 1);
       uFoco.value = smoothstep(tNoche, 2.8, 4.6);
@@ -548,7 +598,7 @@ export function crearMaqueta(s) {
       for (const { gato, lado } of gatos) {
         const g = gato.raiz;
         const p = clamp(resorte((t - 5.2 - lado * 0.12) * 1.1), 0.001, 2);
-        g.visible = t > 5.1;
+        g.visible = t > 5.1 && llegada() < 0.35; // se han ido al hotel
         g.scale.set(0.34, 0.34 * p, 0.34);
         g.position.x = lado * lerp(0.165, 0.138, juntos);
         const seMiran = !quieto && t > FIN_VUELO && (t * 0.16 + (lado > 0 ? 0.05 : 0)) % 1 < 0.3;
@@ -578,6 +628,20 @@ export function crearMaqueta(s) {
       de.z = centro.z - dx * Math.sin(ang) + dz * Math.cos(ang);
       camara.position.copy(de);
       a.y -= baja;
+      const v = llegada();
+      if (v > 0) {
+        // Lo que haga falta alejarse para que quepa de ancho, y luego la ventana de cerca.
+        const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
+        const cerca = suaviza(clamp((tViaje - PUERTA - 0.7) / 2.4, 0, 1));
+        const d = lerp(0.42, 0.25, cerca) / Math.min(tan, tan * camara.aspect);
+        const frente = HOTEL.z + HOTEL.d / 2;
+        const lado = 0.1 * Math.tanh(giro * 0.8) * d;
+        vA.set(HOTEL.x, HOTEL.y + lerp(0.31, HOTEL.suite - 0.01, cerca), frente);
+        vDe.set(HOTEL.x + lado, vA.y + d * lerp(0.44, 0.22, cerca), frente + d);
+        camara.position.lerp(vDe, v);
+        camara.position.y += Math.sin(v * Math.PI) * 0.5;
+        a.lerp(vA, v);
+      }
       camara.lookAt(a);
     },
   };

@@ -85,6 +85,8 @@ const ruido = (() => {
     palanca: () => { for (let i = 0; i < 6; i++) roce({ en: i * 0.04, f: 2100 + i * 160, q: 3, dura: 0.018, vol: 0.3 }); nota({ en: 0.28, f: 95, hasta: 60, dura: 0.16, vol: 0.4, tipo: "triangle" }); },
     enganche: () => { clac(0, 0.5, 0.6); nota({ f: 95, hasta: 48, dura: 0.2, vol: 0.5, tipo: "triangle" }); },
     granada: () => { nota({ f: azar(150, 240), hasta: 70, dura: 0.08, vol: azar(0.1, 0.22), tipo: "triangle" }); roce({ f: azar(400, 900), q: 0.8, dura: 0.04, vol: 0.1, tipo: "lowpass" }); },
+    llave: () => { for (let i = 0; i < 9; i++) campana(0.25 + i * 0.09 + azar(0, 0.05), azar(2300, 4600), 0.05 * (1 - i / 11)); },
+    cerradura: () => { clac(0, 1.3, 0.35); clac(0.14, 0.6, 0.6); nota({ en: 0.14, f: 120, hasta: 60, dura: 0.16, vol: 0.35, tipo: "triangle" }); [659, 831, 988, 1319].forEach((f, i) => campana(0.6 + i * 0.13, f, 0.08)); },
     carraca: () => roce({ f: 2300, q: 3, dura: 0.016, vol: 0.22 }),
     rodillo: () => roce({ f: azar(1300, 1700), q: 4, dura: 0.014, vol: 0.12 }),
     parar: (i) => { nota({ f: 150 + i * 25, hasta: 70, dura: 0.12, vol: 0.45, tipo: "triangle" }); clac(0, 0.8 + i * 0.1, 0.3); },

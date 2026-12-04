@@ -4,7 +4,7 @@ import { pintarFruta } from "./frutas.js";
 const [ANCHO, ALTO] = [960, 480];
 const COLORES = {
   ramo: { papel: "#fff3cf", tinta: "#2f6a48", banda: "#ffd21f", suave: "#f7dd8f" },
-  granada: { papel: "#fdeee0", tinta: "#8f1230", banda: "#e8455a", suave: "#f5c9bd" },
+  granada: { papel: "#fff6e0", tinta: "#1f3dff", banda: "#1f3dff", suave: "#cdd6ff" },
 };
 
 // Grano, fibras y manchas de papel de verdad.
@@ -92,9 +92,41 @@ const MOTIVOS = {
     c.fill();
   },
   granada(c) {
-    c.translate(8, 24);
-    c.scale(1.36, 1.36);
-    pintarFruta(c, "granada");
+    // Una tragaperras con tres frutas distintas (la que toca es sorpresa)
+    const caja = (color, x, y, w, h, r) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.roundRect(x, y, w, h, r);
+      c.fill();
+    };
+    caja("#d5d8de", 236, 150, 26, 22, 4);
+    c.strokeStyle = "#aeb3bf";
+    c.lineWidth = 10;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(262, 160);
+    c.lineTo(262, 66);
+    c.stroke();
+    c.fillStyle = "#e3182d";
+    c.beginPath();
+    c.arc(262, 56, 19, 0, 7);
+    c.fill();
+    caja("#ffd21f", 44, 18, 156, 56, 16);
+    caja("#1f3dff", 8, 58, 232, 250, 26);
+    caja("#aeb3bf", -2, 298, 252, 22, 8);
+    c.fillStyle = "#fff3c4";
+    for (let i = 0; i < 8; i++) for (const y of [82, 214]) { c.beginPath(); c.arc(32 + i * 26.3, y, 6, 0, 7); c.fill(); }
+    caja("#d5d8de", 18, 100, 212, 96, 12);
+    ["cereza", "limon", "uvas"].forEach((f, i) => {
+      caja("#fffdf7", 26 + i * 67, 108, 62, 80, 6);
+      c.save();
+      c.translate(27 + i * 67, 118);
+      c.scale(0.3, 0.3);
+      pintarFruta(c, f);
+      c.restore();
+    });
+    caja("#15171c", 56, 240, 136, 34, 8);
+    caja("#d5d8de", 48, 270, 152, 14, 6);
   },
 };
 
@@ -173,7 +205,7 @@ export function dibujarVale({ tipo, nota, letra = "" }) {
   c.translate(ANCHO - 104, ALTO - 102);
   c.rotate(-0.24);
   c.globalAlpha = 0.72;
-  c.strokeStyle = c.fillStyle = K.banda === "#ffd21f" ? "#e0567e" : "#1f3dff";
+  c.strokeStyle = c.fillStyle = "#e0567e";
   c.lineWidth = 5;
   c.beginPath();
   c.arc(0, 0, 52, 0, 7);

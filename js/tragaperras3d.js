@@ -134,8 +134,8 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
 
   // Flechas que enseñan hacia dónde se tira
   const flechas = new THREE.Group();
-  flechas.position.set(1.46, 1.0, 0.1);
-  flechas.rotation.y = 0.62; // de frente a la cámara cuando se mira de cerca
+  flechas.position.set(1.5, 1.0, 0.1);
+  flechas.rotation.y = 0.2; // de frente a la cámara cuando se mira de cerca
   flechas.scale.setScalar(1.25);
   flechas.visible = false;
   maquina.add(flechas);
@@ -184,6 +184,7 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   const pasos = [0, 0, 0];
   // La palanca: baja sola, la lleva el dedo, o vuelve como un muelle desde donde se suelte.
   const FONDO = 1.5;
+  const TOPE = 0.42; // segundos que tarda en bajar del todo y hacer tope
   let tPalanca = 99;
   let desdePalanca = FONDO;
   let mano = null;
@@ -193,31 +194,46 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
     maquina,
     girando,
     enseñar(si) { flechas.visible = si; },
-    // Si el dedo cae cerca de la bola, se tira de ella: sigue al dedo y al llegar abajo engancha.
-    // alto: lo que mide en el modelo todo lo que se ve de arriba abajo.
-    agarrar(rayo, alto, alTirar) {
-      const bola = palanca.localToWorld(new THREE.Vector3(0, 0.7, 0));
-      if (girando() || rayo.distanceToPoint(bola) > 0.45) return null;
+    // La bola va pegada al dedo y al llegar abajo engancha sola.
+    // altura(punto): a qué altura de la pantalla se ve, de 0 (arriba) a 1. alcance: a qué distancia de la bola vale el dedo.
+    agarrar(rayo, altura, alTirar, alcance = 0.45) {
+      const bola = palanca.localToWorld(new THREE.Vector3(0, 0.78, 0));
+      if (girando() || tPalanca < 0.9 || rayo.distanceToPoint(bola) > alcance) return null;
+      const enPantalla = (a) => altura(maquina.localToWorld(bola.set(1.12, 0.95 + 0.78 * Math.cos(a), 0.05 + 0.78 * Math.sin(a))));
       mano = 0;
       let muesca = 0;
       let hecho = false;
       return {
         mover(dy) {
-          mano = Math.min(FONDO, Math.acos(THREE.MathUtils.clamp(1 - (dy * alto()) / 0.78, 0, 1)));
+          if (hecho) return;
+          // El ángulo con el que la bola se ve justo donde está el dedo.
+          const meta = enPantalla(0) + dy;
+          let [a, b] = [0, FONDO];
+          for (let i = 0; i < 14; i++) {
+            const m = (a + b) / 2;
+            if (enPantalla(m) < meta) a = m;
+            else b = m;
+          }
+          mano = a;
           if (Math.floor(mano * 7) !== muesca) {
             ruido.carraca();
             navigator.vibrate?.(6);
           }
           muesca = Math.floor(mano * 7);
-          if (mano < 1.3 || hecho) return;
+          if (mano < 1.25) return;
+          // Ha llegado: se suelta de la mano, hace tope y vuelve sola.
           hecho = true;
+          desdePalanca = mano;
+          mano = null;
+          tPalanca = 0;
           ruido.enganche();
           navigator.vibrate?.(45);
           alTirar();
         },
         soltar() {
+          if (hecho) return;
           desdePalanca = mano;
-          tPalanca = 0.3;
+          tPalanca = TOPE;
           mano = null;
         },
       };
@@ -228,7 +244,7 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
       t = 0;
       if (!conDedo) {
         tPalanca = 0;
-        desdePalanca = FONDO;
+        desdePalanca = 0;
         ruido.palanca();
       }
       alParar = avisar;
@@ -253,8 +269,13 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
       });
       tPalanca += dt;
       if (mano !== null) palanca.rotation.x = mano;
-      else if (tPalanca < 0.3) palanca.rotation.x = FONDO * Math.sin((tPalanca / 0.3) * (Math.PI / 2));
-      else palanca.rotation.x = desdePalanca * Math.exp(-5 * (tPalanca - 0.3)) * Math.cos(9 * (tPalanca - 0.3));
+      else if (tPalanca < TOPE) {
+        palanca.rotation.x = THREE.MathUtils.lerp(desdePalanca, FONDO, THREE.MathUtils.smoothstep(tPalanca, 0, TOPE * 0.75));
+        if (tPalanca + dt >= TOPE) desdePalanca = FONDO;
+      } else { // muelle que frena al llegar arriba
+        const v = 6.5 * (tPalanca - TOPE);
+        palanca.rotation.x = desdePalanca * Math.exp(-v) * (Math.cos(v) + Math.sin(v));
+      }
       galones.forEach((g, i) => { g.material.opacity = 0.25 + 0.75 * Math.max(0, Math.sin(reloj * 5 - i * 0.9)); });
       const gira = girando();
       const premio = !gira && tirada === TIRADAS.length - 1;

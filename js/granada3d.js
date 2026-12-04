@@ -10,7 +10,7 @@ const SUELO = -0.9;
 // Encuadres de la máquina: entera, la palanca de cerca, los rodillos girando y el premio (casi de frente).
 const PLANOS = {
   entera: { giro: -0.32, ancho: 1.5, alto: 1.5, centro: 0.2, lado: 0, inclinacion: 0.42 },
-  palanca: { giro: -0.62, ancho: 0.66, alto: 0.78, centro: 0.4, lado: 0.82, inclinacion: 0.24 },
+  palanca: { giro: -0.2, ancho: 0.7, alto: 0.84, centro: 0.34, lado: 1.0, inclinacion: 0.24 },
   rodillos: { giro: -0.06, ancho: 1.06, alto: 0.78, centro: 0.28, lado: 0, inclinacion: 0.2 },
   premio: { giro: 0, ancho: 1.45, alto: 1.5, centro: 0.3, lado: 0, inclinacion: 0.12 },
 };
@@ -62,9 +62,14 @@ export function crear(lienzo, { vale, decir }) {
   /* ---------- Palanca ---------- */
 
   let cerca = false;
+  // La cámara va sola: un momento la máquina entera y a la palanca; tras cada tirada, lo que ha salido y otra vez a la palanca.
+  let cita = null; // { hora, hacer }
+  const luego = (ms, hacer) => { cita = { hora: performance.now() + ms, hacer }; };
   function acercarse() {
     cerca = true;
+    cita = null;
     plano("palanca");
+    avisar("ambiente", "lluvia"); // el lienzo llega hasta abajo del todo
     tragaperras.enseñar(true);
     avisar("pista", true);
   }
@@ -72,27 +77,28 @@ export function crear(lienzo, { vale, decir }) {
     cerca = false;
     tragaperras.enseñar(false);
     avisar("pista", false);
-    plano("rodillos");
+    luego(conDedo ? 380 : 500, () => plano("rodillos")); // que se vea el tope de la palanca
     tragaperras.tirar((n, premio) => {
       avisar("paso", n + 1);
-      if (!premio) return plano("entera");
+      if (!premio) return luego(1500, acercarse);
       plano("premio");
-      avisar("ambiente", "lluvia"); // el lienzo llega hasta abajo del todo
       avalancha.empezar(new THREE.Vector3(0, SUELO + 0.4, 0.75));
       navigator.vibrate?.([60, 50, 60, 50, 220]);
       pasar("premio");
     }, conDedo);
   }
-  const altoVisible = () => 2 * Math.tan(THREE.MathUtils.degToRad(s.camara.fov / 2)) * (s.camara.position.z - 0.7);
+  const altura = (punto) => (0.5 - punto.project(s.camara).y / 2) * (s.camara.userData.deMas ?? 1);
   s.agarrar = (rayo) => {
     if (fase !== "maquina") return null;
-    const mango = tragaperras.agarrar(rayo, altoVisible, () => tirar(true));
+    const mango = tragaperras.agarrar(rayo, altura, () => tirar(true), cerca ? Infinity : 0.45); // de cerca vale arrastrar por cualquier sitio
     if (mango && !cerca) acercarse();
     return mango;
   };
 
   /* ---------- Fases ---------- */
 
+  let hotel = ""; // "", llave (colgando), yendo, dentro, volviendo, fuera
+  let empezado = false;
   let despedida = false;
   const telon = () => { pasar("telon"); avisar("ambiente", "telon"); };
   function irConLosGatos() {
@@ -139,7 +145,7 @@ export function crear(lienzo, { vale, decir }) {
         s.giroMeta = null;
         s.ponerGiro(0);
         s.grupo.visible = false;
-        maqueta = crearMaqueta(s);
+        maqueta = crearMaqueta(s, vale.llave);
         s.filmar = maqueta.filmar;
       }
       maqueta.pintar(0);
@@ -169,11 +175,24 @@ export function crear(lienzo, { vale, decir }) {
         avisar("fin");
       });
     },
-    fin(dt) { maqueta.pintar(dt); },
+    fin(dt) {
+      maqueta.pintar(dt);
+      if (hotel === "yendo" && maqueta.enElHotel()) { hotel = "dentro"; avisar("viaje", false); avisar("paso", 7); }
+      if (hotel === "volviendo" && maqueta.enElMirador()) { hotel = "fuera"; avisar("viaje", false); avisar("paso", 8); }
+    },
   };
 
   function alPintar(dt) {
     t += dt;
+    if (!empezado) {
+      empezado = true;
+      luego(1100, acercarse);
+    }
+    if (cita && performance.now() > cita.hora) {
+      const { hacer } = cita;
+      cita = null;
+      hacer();
+    }
     if (!maqueta) {
       tragaperras.pintarPremio(dt);
       if (tragaperras.maquina.visible) tragaperras.alPintar(dt);
@@ -185,6 +204,17 @@ export function crear(lienzo, { vale, decir }) {
 
   return {
     activar: s.activar,
+    // Se ha bajado la nota: la primera vez cae la llave del hotel.
+    bajarNota() {
+      if (!vale.llave || fase !== "fin") return false;
+      if (!hotel) {
+        hotel = "llave";
+        maqueta.dejarSitio(0.25);
+        maqueta.soltarLlave();
+        avisar("paso", 6);
+      }
+      return true;
+    },
     // Ha elegido una respuesta en la última frase.
     responder() {
       if (charla && charla.i === charla.lineas.length - 1) callar();
@@ -204,6 +234,15 @@ export function crear(lienzo, { vale, decir }) {
         maqueta.anochecer();
         avisar("ambiente", "maqueta noche");
         avisar("paso", 5);
+      } else if (hotel === "llave" || (hotel === "fuera" && conBoton)) {
+        hotel = "yendo";
+        s.ponerGiro(0);
+        maqueta.irAlHotel();
+        avisar("viaje", true);
+      } else if (hotel === "dentro" && conBoton) {
+        hotel = "volviendo";
+        maqueta.volver();
+        avisar("viaje", true);
       }
       return false; // lo del final sale con el aviso "fin"
     },
