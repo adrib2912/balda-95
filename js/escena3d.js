@@ -43,6 +43,7 @@ function vigilar(ms) {
 export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
   encuadre = { inclinacion: 0.42, lado: 0, ...encuadre };
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true });
+  renderer.debug.checkShaderErrors = false; // preguntar si hay errores obliga a esperar a la tarjeta gráfica
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
@@ -95,6 +96,7 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
   let antes = 0;
   let inercia = 0;
   let cuadro = 0;
+  let caliente = false;
   const dedo = { id: null, x: 0, y: 0, recorrido: 0, mango: null };
   const rayo = new THREE.Raycaster();
 
@@ -156,6 +158,31 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
     giroMeta: null, // si es un número, gira hasta ahí y no hace caso al dedo
     sombras: 2, // cada cuántos fotogramas se rehacen las sombras; 0 para dejarlas quietas
     agarrar: null, // (rayo) => { mover(dy), soltar() } si el dedo cae en algo que se puede coger
+    sinPintar: false, // con el telón echado no hace falta dibujar
+    // Dibuja una vez todo, también lo escondido, en un solo punto: así nada se carga a mitad de una animación.
+    precalentar() {
+      const cambiados = [];
+      escena.traverse((o) => {
+        if (o.isLight) return;
+        cambiados.push([o, o.visible, o.frustumCulled]);
+        o.visible = true;
+        o.frustumCulled = false;
+      });
+      renderer.setScissorTest(true);
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(escena, camara);
+      renderer.setScissorTest(false);
+      for (const [o, visible, frustumCulled] of cambiados) Object.assign(o, { visible, frustumCulled });
+      renderer.shadowMap.needsUpdate = true;
+    },
+    // Lo mismo, pero antes de enseñar la escena y dejando respirar al navegador.
+    async calentar() {
+      await Promise.race([renderer.compileAsync(escena, camara).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+      if (caliente) return;
+      caliente = true;
+      api.precalentar();
+    },
     ritmo: 0.22, // giro solo, en radianes por segundo
     activar(si) {
       if (si && !activo) {
@@ -186,6 +213,11 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
     }
     if (api.filmar) api.filmar(camara, giro);
     else grupo.rotation.y = giro;
+    if (!caliente) {
+      caliente = true;
+      api.precalentar();
+    }
+    if (api.sinPintar) return;
     if (api.sombras && cuadro++ % api.sombras === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(escena, camara);
   }

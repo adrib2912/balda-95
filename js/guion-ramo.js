@@ -1,22 +1,22 @@
 // Tiempos de la entrega. Solo movimiento: los textos siguen en contenido.js.
-export const LLEGADA_GATOS = 14;
+export const LLEGADA_GATOS = 6.5;
+export const NOTA_RAMO = 5.2;
 const paso = (t, a, b) => {
   const u = Math.max(0, Math.min(1, (t - a) / (b - a)));
   return u * u * (3 - 2 * u);
 };
 export function estadoEntrega(t) {
   return {
-    momento: t < 1.8 ? "montaje" : t < 4 ? "entrada" : t < 5.6 ? "recogida" : t < 7.6 ? "rodilla" : t < 9.2 ? "entrega" : t < 14 ? "aceptacion" : "gatos",
-    montar: paso(t, 0, 1.8),
-    entrar: paso(t, 1.8, 4),
-    recoger: paso(t, 4, 5.3),
-    rodilla: paso(t, 5.6, 7.2) * (1 - paso(t, 11.2, 12.8)),
-    ofrecer: paso(t, 6, 8),
-    timida: paso(t, 7.6, 8.8) * (1 - paso(t, 11, 12.6)),
-    aceptar: paso(t, 9.2, 10.8),
-    soltar: paso(t, 10.1, 11.2),
-    abrazar: paso(t, 10.8, 12.3),
-    apartar: paso(t, 12, 13.8),
+    momento: t < 1.2 ? "montaje" : t < 2.4 ? "entrada" : t < 3 ? "recogida" : t < 4 ? "entrega" : t < LLEGADA_GATOS ? "aceptacion" : "gatos",
+    montar: paso(t, 0, 1.2),
+    entrar: paso(t, 1.2, 2.4),
+    recoger: paso(t, 2.4, 3),
+    ofrecer: paso(t, 3, 4),
+    timida: paso(t, 3.5, 4.1) * (1 - paso(t, 5.2, 6)),
+    aceptar: paso(t, 4, 4.8),
+    soltar: paso(t, 4.5, 5.2),
+    abrazar: paso(t, 4.8, 5.6),
+    apartar: paso(t, 5.4, 6.3),
     gatos: t >= LLEGADA_GATOS,
   };
 }

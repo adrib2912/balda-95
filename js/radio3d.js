@@ -19,6 +19,7 @@ try {
 if (renderer) montar();
 
 function montar() {
+  renderer.debug.checkShaderErrors = false;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -402,5 +403,9 @@ function montar() {
     $("dentro").style.width = `${($("hueco").offsetWidth * CINTA.w) / HUECO.w}px`;
     renderer.render(escena, camara);
   }
+  // Un primer dibujo escondido, para que sacar la primera cinta vaya fino.
+  casete.visible = true;
+  medir();
+  renderer.render(escena, camara);
   requestAnimationFrame(pintar);
 }

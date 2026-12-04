@@ -1,10 +1,18 @@
-// El salón navideño de la intro: paredes, sofá, ventana con nieve, árbol, tele y la estantería de las cintas.
+// El salón navideño de la intro: paredes, sofá, ventanas (ventana3d.js), árbol, tele y la estantería de las cintas.
 import * as THREE from "three";
 import { crearAzar } from "./escena3d.js";
 import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
 
+import { crearVentanas, hueco, VENTANA } from "./ventana3d.js";
+
 export const ESTANTERIA = { x: 3.1, z: -0.72 };
 const E = ESTANTERIA;
+// Las cintas de la balda guardan las proporciones de las de la portada (css/estilo.css): la cámara acaba justo encima de ellas.
+export const CINTAS = { ancho: 0.11, alto: 0.704, base: 1.385, frente: -0.69 };
+export const HUECO = 0.0023; // entre cinta y cinta
+export const primeraCinta = (n) => E.x - ((n - 1) * (CINTAS.ancho + HUECO) + CINTAS.alto * 0.087 + CINTAS.ancho) / 2; // su borde izquierdo
+export const VENTANAS = [{ x: 0, y: 1.72, ancho: 1.5, alto: 1.4 }, { x: E.x, y: 2.27, ...VENTANA }];
+const PARED = -0.95;
 const ROJO = "#d42a3c";
 const CREMA = "#fff6e8";
 const VERDE = "#1f7a4d";
@@ -62,7 +70,15 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   const fondo = new THREE.Group(); // la pared del sofá, que estorba cuando se mira hacia la tele
   const delante = new THREE.Group(); // la pared de la tele
   grupo.add(fondo, delante);
-  malla(new THREE.PlaneGeometry(12, 5.4), matPared, fondo, 1, 2.7, -0.95).castShadow = false;
+  const conHuecos = new THREE.Shape([[-5, 0], [7, 0], [7, 5.4], [-5, 5.4]].map(([x, y]) => new THREE.Vector2(x, y)));
+  conHuecos.holes = VENTANAS.map(hueco);
+  const gPared = new THREE.ShapeGeometry(conHuecos);
+  {
+    const { position: p, uv } = gPared.attributes; // una raya clara, centrada en las cintas
+    for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - E.x) / 12 + 1 / 72, p.getY(i) / 5.4);
+  }
+  malla(gPared, matPared, fondo, 0, 0, PARED).castShadow = false;
+  const ventanas = crearVentanas(VENTANAS, fondo, malla, { z: PARED });
   caja(12, 0.16, 0.05, 0.015, mate("#f4ead8"), 1, 0.08, -0.92, fondo);
   malla(new THREE.PlaneGeometry(12, 5.4).rotateY(Math.PI), matPared, delante, 1, 2.7, 3.7).castShadow = false;
   malla(new THREE.CylinderGeometry(1.45, 1.45, 0.025, 64), mate("#f6ead6"), grupo, 0, 0.013, 1.35);
@@ -97,42 +113,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   });
   lamina(0.26, 0.26, mate("#ffffff", { map: copo, transparent: true }), 0.077, cojin);
 
-  /* ---------- Ventana con nieve ---------- */
-
-  const nieve = [1, 0.6].map((k, i) => lienzoDe(256, 256, (c) => {
-    c.fillStyle = "#fff";
-    for (let n = 0; n < 34; n++) {
-      c.globalAlpha = azar(0.5, 1) * k;
-      c.beginPath(); c.arc(azar(5, 251), azar(5, 251), azar(1.5, 4) * (i ? 0.7 : 1.2), 0, 7); c.fill();
-    }
-  }, [1, 1]));
-  const ventana = new THREE.Group();
-  ventana.position.set(0, 2.5, -0.93);
-  fondo.add(ventana);
-  const noche = lienzoDe(256, 256, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, "#0f1640");
-    g.addColorStop(1, "#4a5aa0");
-    c.fillStyle = g;
-    c.fillRect(0, 0, 256, 256);
-    c.fillStyle = "#fff3cf";
-    c.beginPath(); c.arc(190, 58, 20, 0, 7); c.fill();
-    for (const [x, w, h] of [[-10, 70, 70], [56, 60, 104], [112, 76, 60], [184, 80, 88]]) {
-      c.fillStyle = "#26305f";
-      c.fillRect(x, 256 - h, w, h);
-      c.fillStyle = "#f5f8ff";
-      c.fillRect(x - 3, 250 - h, w + 6, 9);
-      c.fillStyle = "#ffc765";
-      for (let a = x + 10; a < x + w - 12; a += 20) for (let b = 270 - h; b < 246; b += 24) if (azar() < 0.6) c.fillRect(a, b, 9, 12);
-    }
-  });
-  lamina(1.3, 1.2, new THREE.MeshBasicMaterial({ map: noche }), 0.002, ventana);
-  nieve.forEach((map, i) => lamina(1.3, 1.2, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }), 0.006 + i * 0.003, ventana));
-  const marco = mate(CREMA, { roughness: 0.6 });
-  for (const x of [-0.66, 0, 0.66]) caja(x ? 0.09 : 0.045, 1.3, 0.07, 0.015, marco, x, 0, 0.03, ventana);
-  for (const y of [-0.61, 0.05, 0.61]) caja(1.4, y === 0.05 ? 0.045 : 0.09, 0.07, 0.015, marco, 0, y, 0.03, ventana);
-  caja(1.56, 0.06, 0.2, 0.02, marco, 0, -0.67, 0.08, ventana);
-
   /* ---------- Luces de colores ---------- */
 
   const bombillas = COLORES.map((c) => new THREE.MeshBasicMaterial({ color: c }));
@@ -150,7 +130,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       padre.add(b);
     }
   }
-  guirnalda([[-2.4, 3.6, -0.88], [-1.7, 3.25, -0.86], [-0.85, 3.42, -0.88], [0, 3.22, -0.82], [0.85, 3.42, -0.88], [1.8, 3.15, -0.86], [2.7, 3.4, -0.88], [3.6, 3.1, -0.86], [4.6, 3.4, -0.88]], 0.19, fondo);
+  guirnalda([[-2.4, 3.75, -0.8], [-1.7, 3.4, -0.78], [-0.85, 3.6, -0.78], [0, 3.36, -0.76], [0.85, 3.6, -0.78], [1.8, 3.4, -0.8], [2.7, 3.62, -0.78], [3.6, 3.42, -0.78], [4.6, 3.7, -0.88]], 0.19, fondo);
 
   /* ---------- Árbol ---------- */
 
@@ -330,40 +310,47 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     malla(gHoja, hojas[Math.min(piso, 1)], fondo, E.x + 0.47, 0.96 + [0, 0.03, 0.05][piso], -0.7).rotation.set(piso === 2 ? -0.7 : -0.15, i * 2.4, 0, "YXZ");
   }
   // La balda, con las mismas cintas que luego caen en la de verdad
-  caja(1.4, 0.045, 0.26, 0.015, marco, E.x, 1.36, -0.81, fondo);
+  const roble = mate("#d9b98f", { roughness: 0.6 });
+  const n = cintas.length;
+  const cabe = primeraCinta(n);
+  const anchoCaja = (E.x - cabe) * 2 + 0.034;
+  caja(Math.max(1.4, anchoCaja + 0.2), 0.04, 0.3, 0.012, roble, E.x, CINTAS.base - 0.02, -0.8, fondo);
+  for (const l of [-1, 1]) caja(0.024, CINTAS.alto + 0.03, 0.24, 0.005, roble, E.x + l * (anchoCaja / 2 + 0.012), CINTAS.base + CINTAS.alto / 2 + 0.015, -0.82, fondo);
+  caja(anchoCaja + 0.048, 0.024, 0.24, 0.005, roble, E.x, CINTAS.base + CINTAS.alto + 0.035, -0.82, fondo);
   // Un atlas para todos los lomos, con los títulos reales del contenido cifrado.
-  const etiquetas = lienzoDe(Math.max(1, cintas.length) * 128, 768, (c) => {
+  const etiquetas = lienzoDe(Math.max(1, cintas.length) * 128, 819, (c) => {
     cintas.forEach((cinta, i) => {
       const [a, b] = cinta.colores;
       const x = i * 128;
-      c.fillStyle = a; c.fillRect(x, 0, 128, 768);
-      c.fillStyle = b; c.fillRect(x, 652, 128, 116);
-      c.fillStyle = "#ffffff50"; c.fillRect(x + 2, 0, 5, 768);
+      c.fillStyle = a; c.fillRect(x, 0, 128, 819);
+      c.fillStyle = b; c.fillRect(x, 696, 128, 123);
+      c.fillStyle = "#ffffff50"; c.fillRect(x + 2, 0, 5, 819);
       c.save();
-      c.translate(x + 62, 28); c.rotate(Math.PI / 2);
+      c.translate(x + 63, 38); c.rotate(Math.PI / 2);
       const [r, g, az] = [1, 3, 5].map((k) => parseInt(a.slice(k, k + 2), 16));
       c.fillStyle = r * 0.299 + g * 0.587 + az * 0.114 > 140 ? "#111216" : "#fff";
-      c.font = '800 48px "Cabinet Grotesk", system-ui, sans-serif';
+      c.font = '700 55px "Cabinet Grotesk", system-ui, sans-serif';
       c.textBaseline = "middle";
-      c.fillText(cinta.lomoVacio ? "" : cinta.titulo, 0, 0, 602);
+      c.fillText(cinta.lomoVacio ? "" : cinta.titulo, 0, 0, 640);
       c.restore();
     });
   });
   const carasLomo = mate("#fff", { map: etiquetas, roughness: 0.45 });
   cintas.forEach(({ colores: [a, b] }, i) => {
-    const ultima = i === cintas.length - 1;
+    const ultima = i === n - 1; // apoyada en la de al lado, como en la portada
+    const { ancho: w, alto: h, base, frente: z } = CINTAS;
     const g = new THREE.Group();
-    g.position.set(E.x + (i - (cintas.length - 1) / 2) * 0.069 + (ultima ? 0.03 : 0), 1.385, -0.76);
-    g.rotation.z = ultima ? 0.08 : 0;
+    g.position.set(cabe + i * (w + HUECO) + (ultima ? h * 0.087 : 0), base, z);
+    g.rotation.z = ultima ? 0.0873 : 0;
     fondo.add(g);
-    caja(0.066, 0.33, 0.12, 0.004, mate(a, { roughness: 0.4 }), 0, 0.225, 0, g);
-    caja(0.066, 0.06, 0.12, 0.004, mate(b, { roughness: 0.4 }), 0, 0.031, 0, g);
-    const frente = new THREE.PlaneGeometry(0.066, 0.39);
+    caja(w, h * 0.85, 0.2, 0.004, mate(a, { roughness: 0.4 }), w / 2, h * 0.575, -0.102, g);
+    caja(w, h * 0.15, 0.2, 0.004, mate(b, { roughness: 0.4 }), w / 2, h * 0.075, -0.102, g);
+    const frente = new THREE.PlaneGeometry(w, h);
     const uv = frente.attributes.uv;
     for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / cintas.length);
-    malla(frente, carasLomo, g, 0, 0.195, 0.063).castShadow = false;
+    malla(frente, carasLomo, g, w / 2, h / 2, 0).castShadow = false;
   });
-  guirnalda([[E.x - 0.72, 1.35, -0.67], [E.x - 0.36, 1.26, -0.66], [E.x, 1.34, -0.67], [E.x + 0.36, 1.26, -0.66], [E.x + 0.72, 1.35, -0.67]], 0.13, fondo);
+  guirnalda([[E.x - 0.72, 1.33, -0.63], [E.x - 0.36, 1.24, -0.62], [E.x, 1.32, -0.63], [E.x + 0.36, 1.24, -0.62], [E.x + 0.72, 1.33, -0.63]], 0.13, fondo);
   // Exclamación de "aquí hay algo", como en los videojuegos
   const aviso = new THREE.Group();
   fondo.add(aviso);
@@ -391,10 +378,10 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       fondo.visible = arbol.visible = !haciaTele;
       delante.visible = haciaTele;
       bombillas.forEach((m, k) => m.color.set(COLORES[k]).multiplyScalar(0.55 + 0.75 * Math.max(0, Math.sin(t * 2.2 + k * 1.26))));
-      nieve.forEach((m, k) => m.offset.set(Math.sin(t * 0.4 + k) * 0.04, t * (0.075 - k * 0.03)));
+      ventanas.pintar(t);
       if (haciaTele && cuadro++ % 4 === 0) pintarTele(t);
       aviso.visible = hay;
-      aviso.position.set(E.x, 2.06 + Math.abs(Math.sin(t * 3.4)) * 0.08, -0.7);
+      aviso.position.set(E.x - 0.5, 1.86 + Math.abs(Math.sin(t * 3.4)) * 0.08, -0.62);
     },
   };
 }

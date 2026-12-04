@@ -5,7 +5,8 @@ import { crearEscena } from "./escena3d.js";
 import { apertura, crearGato } from "./gatos3d.js";
 import { relleno } from "./peluche.js";
 import { crearPersona } from "./personas3d.js";
-import { ESTANTERIA, crearSalon } from "./muebles3d.js";
+import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js";
+import { iluminar } from "./ventana3d.js";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -16,11 +17,10 @@ const PLANOS = {
   teleCerca: { a: [0, 1.66, 2], desde: [0, 0.12, -1], ancho: 1.06, alto: 1.1 },
   salon: { a: [-0.55, 1.5, 0], desde: [0.1, 0.14, 1], ancho: 1.95, alto: 1.75 },
   sofa: { a: [0, 1.02, 0.1], desde: [0.04, 0.12, 1], ancho: 0.92, alto: 1.0 },
-  estanteria: { a: [E.x, 1.2, -0.4], desde: [-0.3, 0.2, 1], ancho: 0.82, alto: 1.4 },
-  lomos: { a: [E.x, 1.48, E.z], desde: [-0.08, 0.08, 1], ancho: 0.5, alto: 0.65 },
+  estanteria: { a: [E.x, 1.62, -0.4], desde: [-0.3, 0.12, 1], ancho: 0.9, alto: 1.75 },
+  lomos: { a: [E.x, 1.98, E.z], desde: [-0.1, 0.03, 1], ancho: 0.66, alto: 1.12 },
   radio: { a: [E.x + 0.05, 1.02, E.z], desde: [-0.16, 0.12, 1], ancho: 0.62, alto: 0.62 },
   juntas: { a: [0, 1.03, 0.05], desde: [0.03, 0.1, 1], ancho: 0.82, alto: 1.12 },
-  cintas: { a: [E.x, 1.53, E.z], desde: [0, 0.02, 1], ancho: 0.3, alto: 0.3 },
 };
 const SOFA = { asiento: 0.6, x: 0.52, z: 0.02 };
 const DE_PIE = 0.345; // altura de la cadera
@@ -32,15 +32,10 @@ export function crear(lienzo, { vale, decir }) {
 
   /* ---------- Luz de noche: lámpara, árbol y el reflejo de la tele ---------- */
 
-  relleno.value = 0.3;
-  escena.environmentIntensity = 0.32;
   escena.background = new THREE.Color("#232a55");
-  sol.color.set("#ffe4c8");
-  sol.intensity = 1.5;
-  sol.position.set(-2.6, 5, 5);
-  Object.assign(sol.shadow.camera, { left: -3.4, right: 4.6, top: 3.4, bottom: -2.6 });
+  iluminar(s);
+  Object.assign(sol.shadow.camera, { left: -3.4, right: 4.6, top: 3.8, bottom: -2.6 });
   sol.shadow.camera.updateProjectionMatrix();
-  escena.add(new THREE.HemisphereLight("#ffe0c2", "#5a4a7a", 0.75));
   const luzArbol = new THREE.PointLight("#ffb35c", 5, 5, 1.6);
   luzArbol.position.set(-1.5, 1.7, 0.4);
   const luzTele = new THREE.PointLight("#ffc090", 3.5, 7, 1.4);
@@ -124,6 +119,16 @@ export function crear(lienzo, { vale, decir }) {
   let meta = plano(vale.final ? "radio" : "teleCerca");
   let ritmo = 0.35;
   let baja = 0;
+  // El último plano se calcula para que las cintas queden justo donde están las de la portada, que espera detrás.
+  let salida = null; // { de, a, baja }
+  function encajar() {
+    const r = vale.encaje?.();
+    const alto = lienzo.clientHeight;
+    const ppu = r ? r.height / LOMOS.alto : alto / 1.56;
+    const x = r ? primeraCinta(vale.cintas.length) + (lienzo.clientWidth / 2 - r.left) / ppu : E.x;
+    const y = r ? LOMOS.base + (r.bottom - alto / 2) / ppu : 2.02;
+    return [x, y, LOMOS.frente, 0, 0, 1, 0.01, alto / 2 / ppu];
+  }
   const mirar = new THREE.Vector3();
   const dir = new THREE.Vector3();
   s.filmar = (camara) => {
@@ -131,7 +136,8 @@ export function crear(lienzo, { vale, decir }) {
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
     const d = Math.max(alto / tan, ancho / (tan * camara.aspect));
     // El cuadro de diálogo y el botón tapan lo de abajo: se mira un poco más bajo para que ellas queden arriba. Al final, solo si hay vídeo.
-    baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : fase === "juntas" || fase === "radio" ? (vale.audio ? 0.08 : 0.28) : 0, 2, 0.016);
+    if (salida) baja = salida.baja * (1 - salida.u);
+    else baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : fase === "juntas" || fase === "radio" ? (vale.audio ? 0.08 : 0.28) : 0, 2, 0.016);
     mirar.set(x, y - baja * d * tan, z);
     dir.set(dx, dy, dz).normalize();
     camara.position.copy(mirar).addScaledVector(dir, d);
@@ -184,7 +190,7 @@ export function crear(lienzo, { vale, decir }) {
   }
 
   const TELE = new THREE.Vector3(0, 1.45, 3.3);
-  const CINTAS = new THREE.Vector3(E.x, 1.55, E.z);
+  const CINTAS = new THREE.Vector3(E.x, 1.75, E.z);
   const caraDe = (p, v) => v.copy(p.raiz.position).setY(p.raiz.position.y + 0.72);
   const [cM, cC] = [new THREE.Vector3(), new THREE.Vector3()];
 
@@ -237,17 +243,21 @@ export function crear(lienzo, { vale, decir }) {
         avisar("paso", 1);
       }
     } else if (fase === "entra") {
-      if (t > 0.75 && !telon) { telon = true; avisar("ambiente", "maqueta salon telon"); }
-      if (t > 1.35) { pasar("fin"); avisar("fin"); }
+      salida.u = quieto ? 1 : suaviza(t / 1.9);
+      // Se aparta para dejar ver las cintas
+      const va = suaviza(t / 1.1);
+      clara.raiz.position.x = E.x + 0.17 + va * 0.95;
+      anda.paso = va > 0 && va < 1 && !quieto ? t * 13 : null;
+      if (t > 2) { pasar("fin"); avisar("fin"); }
     }
-    ahora = ahora.map((v, k) => damp(v, meta[k], ritmo, dt));
+    ahora = salida ? salida.de.map((v, k) => lerp(v, salida.a[k], salida.u)) : ahora.map((v, k) => damp(v, meta[k], ritmo, dt));
     salon.pintar(quieto ? 0 : reloj, { haciaTele: fase === "tele", aviso: fase === "pregunta" });
     luzTele.intensity = 3.2 + (quieto ? 0 : Math.sin(reloj * 9) * 0.5 + Math.sin(reloj * 23) * 0.4);
 
     if (vale.final) return acurrucar(dt, quieto);
 
     const va = tCamina >= 0;
-    if (va) {
+    if (va && !salida) {
       tCamina += dt;
       caminar(tCamina, dt);
       perseguir(tCamina);
@@ -277,7 +287,11 @@ export function crear(lienzo, { vale, decir }) {
   }
 
   return {
-    activar: s.activar,
+    activar(si) {
+      if (si) relleno.value = 0.3;
+      s.activar(si);
+    },
+    calentar: s.calentar,
     // Solo se ve una vez por visita: al cerrar se suelta la memoria de la tarjeta gráfica.
     quitar() {
       s.activar(false);
@@ -301,8 +315,9 @@ export function crear(lienzo, { vale, decir }) {
         }
       } else if (fase === "pregunta" && conBoton) {
         pasar("entra");
-        meta = plano("cintas");
-        ritmo = 3.2;
+        const [x, y, z, dx, dy, dz, ancho, alto] = ahora;
+        const d = Math.max(alto, ancho / s.camara.aspect); // medio alto que se ve ahora
+        salida = { de: [x, y, z, dx, dy, dz, 0.01, d], a: encajar(), baja, u: 0 };
         ruido.idea();
         avisar("paso", 0);
       }

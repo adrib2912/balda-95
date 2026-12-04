@@ -2,6 +2,8 @@
   --pared: #eceef3;
   --tinta: #111216;
   --suave: #555a66;
+  --raya-a: #212b63;
+  --raya-b: #1a2459;
   --titulos: "Cabinet Grotesk", system-ui, sans-serif;
   --textos: "Satoshi", system-ui, sans-serif;
   /* Medidas de los casetes. El lomo y la caja guardan la misma proporción. */
@@ -47,34 +49,35 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .portada p { margin-top: 18px; color: var(--suave); }
 /* Navidad en la portada: luces y una ventana con nieve */
 .portada h1:empty { display: none; }
-.luces { position: absolute; top: 0; left: 0; width: 100%; max-height: 120px; overflow: visible; }
+.luces { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; max-height: 120px; overflow: visible; }
 .luz { animation: parpadear 2.4s infinite ease-in-out; }
 .luz-1 { animation-delay: -.8s; }
 .luz-2 { animation-delay: -1.6s; }
 @keyframes parpadear { 50% { opacity: .35; } }
 .portada { --pie: calc(100svh - var(--alto-lomo) - var(--bajo-balda) - 30px); } /* donde empiezan las cintas */
-.ventana { position: absolute; top: calc(var(--pie) - 52px); left: 22px; width: min(43vw, 27svh, var(--pie) - 112px); aspect-ratio: .92; transform: translateY(-100%); overflow: hidden; border: 9px solid #fff; border-radius: 4px; background: radial-gradient(circle at 74% 24%, #fff3cf 8%, #0000 8.8%), linear-gradient(#0f1640, #4a5aa0); box-shadow: 0 2px 3px #3a425833, 0 12px 20px #3a42582e; }
-.ventana::before, .ventana::after { content: ""; position: absolute; z-index: 1; background: #fff; }
-.ventana::before { top: 0; bottom: 0; left: calc(50% - 3px); width: 6px; }
-.ventana::after { right: 0; left: 0; top: calc(50% - 3px); height: 6px; }
-.ventana i { position: absolute; inset: -200px 0 0; animation: nevar 9s infinite linear; }
-.ventana i + i { left: -20px; opacity: .6; animation-duration: 15s; }
-/* Sin jarrón al lado, la ventana es apaisada */
-.portada:has(.jarron[hidden]) .ventana { width: min(100% - 44px, 78svh, 560px); height: min(47vw, var(--pie) - 112px); aspect-ratio: auto; }
+/* La misma ventana del salón (js/ventana3d.js), en foto: detrás Madrid y la nieve, delante el marco y las cortinas.
+   Las cuentas la ponen donde la deja la cámara de la intro. --u: lo que mide una unidad del salón, por las cintas. */
+.ventana { --u: calc(var(--alto-lomo) / .704); --marco: calc(96.4svh - var(--u) * .821 - (var(--bajo-balda) + 16px) * .928); position: absolute; top: calc(var(--marco) - var(--u) * .984); left: 50%; width: calc(var(--u) * 1.225); height: calc(var(--u) * 1.058); transform: translateX(-50%); pointer-events: none; }
+.ventana > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vista { position: absolute; inset: 17.1% 22.35% 11.84%; overflow: hidden; background: #16204d; }
+.vista img { position: absolute; bottom: -33.5%; left: -36.9%; width: 173.8%; height: auto; }
+.vista i { position: absolute; inset: -200px 0 0; animation: nevar 11s infinite linear; }
+.vista i + i { left: -20px; opacity: .55; animation-duration: 19s; }
 @keyframes nevar { to { transform: translateY(200px); } }
-.portada h1:empty + p { position: absolute; top: calc(var(--pie) - 34px); left: 22px; margin: 0; }
+.portada h1:empty + p { position: absolute; top: calc(var(--pie) - 31px); left: 0; width: 100%; margin: 0; color: #f6ead6; text-align: center; }
 .portada h1:not(:empty) { position: relative; }
 .ventana:has(+ h1:not(:empty)) { display: none; }
-/* El ramo, en una repisa, desde que se abre su vale */
-.jarron { position: absolute; top: calc(100svh - var(--alto-lomo) - var(--bajo-balda) - 16px - 30px); right: 16px; width: min(38vw, 25svh); padding: 0; border: 0; background: none; transform: translateY(-100%); }
-.jarron img { display: block; width: 92%; height: auto; margin: 0 auto -5px; transform-origin: 50% 100%; filter: drop-shadow(5px 7px 7px #3a425838); }
-.jarron::after { content: ""; display: block; height: 9px; border-radius: 2px; background: linear-gradient(#fff, #fafbfd 60%, #d5d9e2); box-shadow: 0 12px 16px -5px #3a42583d; }
+/* El ramo, en la repisa de la ventana, desde que se abre su vale */
+.jarron { --u: calc(var(--alto-lomo) / .704); position: absolute; top: calc(96.4svh - var(--u) * .859 - (var(--bajo-balda) + 16px) * .928); left: calc(50% + var(--u) * .03); width: calc(var(--u) * .29); padding: 0; border: 0; background: none; transform: translateY(-100%); }
+.jarron img { display: block; width: 100%; height: auto; transform-origin: 50% 100%; filter: drop-shadow(5px 7px 7px #3a425838); }
 .con-cinta .jarron.nuevo, .con-cinta .jarron.nuevo img { animation: none; } /* se estrena al volver a la portada */
-.jarron.nuevo { animation: repisa .5s .45s backwards; }
 .jarron.nuevo img { animation: plantar .8s .8s cubic-bezier(.3, 1.7, .5, 1) backwards; }
-@keyframes repisa { from { opacity: 0; transform: translate(60px, -100%); } }
 @keyframes plantar { from { transform: scale(.1); } }
 .con-cinta .portada { opacity: 0; transform: translateY(-30px); visibility: hidden; transition: opacity .25s, transform .5s, visibility 0s .5s; }
+
+/* La pared del salón. Al abrir una cinta se aclara, para leer bien. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: repeating-linear-gradient(90deg, var(--raya-a) 0 25%, var(--raya-b) 0 50%) 50% 0 / calc(var(--alto-lomo) * .947) 100%; transition: opacity .5s; }
+.con-cinta::before { opacity: 0; }
 
 /* Estantería */
 .estanteria {
@@ -393,6 +396,9 @@ h2 {
 .ficha:not(.con-musica) .papelito { bottom: calc(var(--asoma) + 70px); }
 .sorpresa { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--pared); color: inherit; }
 .sorpresa:focus { outline: none; }
+/* Del salón a la estantería de verdad: se funden, que está todo en el mismo sitio */
+.sorpresa.fundido { pointer-events: none; }
+.sorpresa.fundido::backdrop { background: none; }
 .sorpresa[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .sorpresa::backdrop { background: var(--pared); }
 .sorpresa .cabecera { min-height: 0; padding: max(14px, env(safe-area-inset-top)) 18px 0; }
@@ -408,6 +414,13 @@ h2 {
 .vale { display: none; max-width: 400px; padding: 20px 34px; font-size: 1.4rem; }
 .completo .poner { display: none; }
 .completo .vale { display: block; animation: salir .6s .9s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+.nota-ramo, .cartel-ramo { max-width: 340px; margin: 0; padding: 12px 20px; text-align: center; text-wrap: balance; }
+.nota-ramo { border: 0; background: #fffaf0; color: inherit; box-shadow: 0 2px 6px #0001; transform: rotate(-2deg); font: 700 1.05rem/1.3 var(--titulos); }
+.cartel-ramo { border: 1px solid #d5c9b5; background: #fffaf0; border-radius: 2px; font: 700 1rem/1.3 var(--titulos); }
+@media (max-width: 600px) {
+  .sorpresa[data-ambiente~="maqueta"] .sorpresa-escena::before,
+  .sorpresa[data-ambiente~="maqueta"] .sorpresa-escena::after { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 /* Cuadro de diálogo de videojuego, con cielo de fondo */
 .sorpresa { isolation: isolate; }
 .sorpresa::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#93b9ff, #ffc9dc 52%, #ffe9b5); opacity: 0; transition: opacity .9s; }
@@ -519,13 +532,12 @@ h2 {
 @keyframes salir { from { opacity: 0; transform: translateY(30px) rotate(-4deg); } }
 
 @media (min-width: 700px) {
-  .jarron { right: 7vw; }
   .portada { padding-left: 5vw; }
   .video { height: 250px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { transition-duration: .01ms !important; transition-delay: 0s !important; }
-  .luz, .ventana i, .poner, .jarron, .jarron img, .bobina, .sonando .altavoz, .completo .vale, .misiva, .esperando .dialogo-seguir { animation: none; }
+  .luz, .vista i, .poner, .jarron, .jarron img, .bobina, .sonando .altavoz, .completo .vale, .misiva, .esperando .dialogo-seguir { animation: none; }
 }
 /* Móviles bajitos: que quepan la caja y las teclas del radiocasete */
 @media (max-height: 620px) {
@@ -569,15 +581,6 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body, button, a { touch-action: manipulation; }
 .portada, .estanteria, .cabecera { user-select: none; -webkit-user-select: none; }
 .cinta.en-espera { cursor: default; pointer-events: none; }
-.ventana, .portada:has(.jarron[hidden]) .ventana {
-  left: 22px; width: min(100% - 44px, 78svh, 560px);
-  height: min(47vw, var(--pie) - 112px); aspect-ratio: auto;
-  border: 5px solid #bc9a78; border-radius: 3px;
-  background: #182343;
-  box-shadow: 0 0 0 3px #f8f2e9, 0 3px 5px #3a302622, 0 12px 20px #3a42582e;
-}
-.ventana::before, .ventana::after { display: none; }
-.skyline { position: absolute; inset: 0; width: 100%; height: 100%; }
 .estanteria::after {
   content: ""; position: absolute; z-index: -1;
   inset: 5px 8px var(--bajo-balda);

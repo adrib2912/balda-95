@@ -23,6 +23,8 @@ export function crear(lienzo, { vale, decir }) {
   const avalancha = crearAvalancha(s);
   const gatos = vale.dialogo?.length ? crearGatos(s) : null;
   let maqueta = null;
+  let preparada = false;
+  let preparadaEn = 0;
 
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.16 }));
   suelo.position.y = SUELO - 0.01;
@@ -103,6 +105,14 @@ export function crear(lienzo, { vale, decir }) {
   let oscuro = false;
   let empezado = false;
   let despedida = false;
+  function prepararCiudad() {
+    if (preparada) return;
+    preparada = true;
+    s.precalentar();
+    maqueta.hornear();
+    s.sinPintar = false;
+    preparadaEn = performance.now();
+  }
   const telon = () => { pasar("telon"); avisar("ambiente", "telon"); };
   function irConLosGatos() {
     tragaperras.maquina.visible = false;
@@ -147,12 +157,20 @@ export function crear(lienzo, { vale, decir }) {
         avalancha.quitar();
         s.giroMeta = null;
         s.ponerGiro(0);
-        s.grupo.visible = false;
+        // La máquina y los gatos de antes ya no hacen falta: fuera de la escena y de la memoria.
+        s.escena.remove(s.grupo);
+        s.grupo.traverse((o) => o.geometry?.dispose());
+        s.sinPintar = true;
         maqueta = crearMaqueta(s, vale.llave);
         s.filmar = maqueta.filmar;
+        maqueta.pintar(0);
+        preparadaEn = performance.now();
+        // Todo se carga detrás del telón, antes del vuelo.
+        s.renderer.compileAsync(s.escena, s.camara).catch(() => {}).then(prepararCiudad);
       }
-      maqueta.pintar(0);
-      if (t < 1) return;
+      const espera = performance.now() - preparadaEn;
+      if (!preparada && espera > 1500) prepararCiudad();
+      if (!preparada || espera < 250) return;
       avisar("ambiente", "maqueta");
       pasar("ciudad");
     },
@@ -227,6 +245,7 @@ export function crear(lienzo, { vale, decir }) {
 
   return {
     activar: s.activar,
+    calentar: s.calentar,
     // Se ha bajado la nota: la primera vez cae la llave del hotel.
     bajarNota() {
       if (!vale.llave || fase !== "fin") return false;

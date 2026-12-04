@@ -3,11 +3,11 @@ import * as THREE from "three";
 import { crearAzar, crearEscena } from "./escena3d.js";
 import { crearGato } from "./gatos3d.js";
 import { crearEntrega, SUELO_RAMO } from "./entrega3d.js";
-import { LLEGADA_GATOS } from "./guion-ramo.js";
+import { LLEGADA_GATOS, NOTA_RAMO } from "./guion-ramo.js";
 
 const { clamp, damp, lerp } = THREE.MathUtils;
 
-const FLORES = 28;
+const FLORES = 18;
 const TANDAS = 6; // grupos de hojas, repartidos alrededor del ramo
 const AUREO = Math.PI * (3 - Math.sqrt(5));
 const ATADO = new THREE.Vector3(0, -0.85, 0); // donde se juntan los tallos
@@ -35,7 +35,7 @@ export function crear(lienzo, { vale }) {
   };
   /* Hoja o pétalo: una lámina que sale del origen hacia +Z, abombada y con la punta caída. */
   function lamina(largo, ancho, forma, caida, hueco) {
-    const g = new THREE.PlaneGeometry(1, 1, 4, 8);
+    const g = new THREE.PlaneGeometry(1, 1, 3, 5);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const u = p.getX(i) * 2;        // de lado a lado, -1 a 1
@@ -59,13 +59,13 @@ export function crear(lienzo, { vale }) {
     }
     geoPetalo.setAttribute("color", new THREE.Float32BufferAttribute(colores, 3));
   }
-  const geoCentro = new THREE.SphereGeometry(0.125, 28, 14).scale(1, 0.5, 1);
+  const geoCentro = new THREE.SphereGeometry(0.125, 16, 8).scale(1, 0.5, 1);
   const geoGrano = new THREE.IcosahedronGeometry(0.0135, 0);
   const geoCaliz = new THREE.ConeGeometry(0.1, 0.14, 20, 1).rotateX(Math.PI);
   const geoHoja = lamina(0.62, 0.24, (t) => Math.sin(Math.PI * Math.pow(0.02 + t * 0.96, 0.8)), 0.16, 0.03);
   const geoBolita = new THREE.IcosahedronGeometry(0.03, 1);
 
-  const tallo = (puntos, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 20, r, 8);
+  const tallo = (puntos, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 12, r, 5);
   const ARRIBA = new THREE.Vector3(0, 1, 0);
 
   // Dirección desde el atado, repartida en abanico.
@@ -101,11 +101,11 @@ export function crear(lienzo, { vale }) {
       o.rotation.set(-alza + azar(-0.07, 0.07), ((k + desfase) / n) * Math.PI * 2 + azar(-0.05, 0.05), azar(-0.12, 0.12));
       o.scale.setScalar(escala * azar(0.93, 1.06));
     });
-    petalos(17, 0, 0.1, 1);
-    petalos(14, 0.5, 0.32, 0.86);
+    petalos(11, 0, 0.1, 1);
+    petalos(9, 0.5, 0.32, 0.86);
     malla(geoCentro, M.centro, flor).position.y = 0.035;
-    copias(geoGrano, M.grano, 48, flor, (o, k) => {
-      const r = 0.118 * Math.sqrt((k + 0.5) / 48);
+    copias(geoGrano, M.grano, 24, flor, (o, k) => {
+      const r = 0.118 * Math.sqrt((k + 0.5) / 24);
       o.position.set(r * Math.cos(k * AUREO), 0.035 + 0.0625 * Math.sqrt(Math.max(0, 1 - (r / 0.125) ** 2)), r * Math.sin(k * AUREO));
     }, false);
     malla(geoCaliz, M.tallo, flor).position.y = -0.06;
@@ -136,7 +136,7 @@ export function crear(lienzo, { vale }) {
 
   /* Papel: un cono con vuelo, más alto por detrás, y la falda de abajo */
   function papel(alto, radio, pliegues, vuelo) {
-    const g = new THREE.PlaneGeometry(1, 1, 80, 16);
+    const g = new THREE.PlaneGeometry(1, 1, 48, 10);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const a = (p.getX(i) + 0.5) * Math.PI * 2;
@@ -184,35 +184,6 @@ export function crear(lienzo, { vale }) {
   const SUELO = SUELO_RAMO;
   const escena = grupo;
   ramo.rotation.order = "ZYX";
-  const cartel = new THREE.Group();
-  cartel.position.set(-0.15, SUELO, 0.85);
-  cartel.scale.setScalar(0.55);
-  cartel.visible = false;
-  escena.add(cartel);
-  {
-    const c = Object.assign(document.createElement("canvas"), { width: 900, height: 560 }).getContext("2d");
-    c.fillStyle = "#fffaf0";
-    c.fillRect(0, 0, 900, 560);
-    for (let i = 0; i < 9000; i++) {
-      c.fillStyle = i % 2 ? "rgba(120, 80, 40, 0.06)" : "rgba(255, 255, 255, 0.5)";
-      c.fillRect(Math.random() * 900, Math.random() * 560, 2, 2);
-    }
-    Object.assign(c, { strokeStyle: "#1b1d22", fillStyle: "#1b1d22", lineWidth: 12, textAlign: "center", textBaseline: "middle" });
-    c.strokeRect(28, 28, 844, 504);
-    const lineas = [""];
-    c.font = '800 104px "Cabinet Grotesk", system-ui, sans-serif';
-    for (const p of (vale.cartel || "").split(" ")) {
-      const prueba = `${lineas.at(-1)} ${p}`.trim();
-      if (c.measureText(prueba).width < 760) lineas[lineas.length - 1] = prueba;
-      else lineas.push(p);
-    }
-    lineas.forEach((l, i) => c.fillText(l, 450, 284 + (i - (lineas.length - 1) / 2) * 116, 790));
-    const mapa = new THREE.CanvasTexture(c.canvas);
-    mapa.colorSpace = THREE.SRGBColorSpace;
-    mapa.anisotropy = 8;
-    const tabla = malla(new THREE.BoxGeometry(1.5, 0.93, 0.04), [0, 0, 0, 0, 1, 0].map((cara) => (cara ? mate("#ffffff", { map: mapa }) : mate("#e9dcc0"))), cartel, 0, 0.47, 0);
-    tabla.rotation.x = -0.12;
-  }
   const gatos = !vale.cartel ? [] : [["naranja", -1], ["negro", 1]].map(([nombre, lado]) => {
     const gato = crearGato(nombre, lado, true);
     gato.raiz.scale.setScalar(0.55);
@@ -229,6 +200,9 @@ export function crear(lienzo, { vale }) {
   let T = -1;
   let dados = 0;
   let acabado = false;
+  let cartelMostrado = false;
+  let notaMostrada = false;
+  let montadas = false;
   const bamboleo = { z: 0, v: 0 }; // como un tentetieso
 
   function liarla(dt, quieto) {
@@ -240,13 +214,11 @@ export function crear(lienzo, { vale }) {
       g.haPegado = false;
       dados++;
     }
-    // Cartel: cae de pie y se tambalea
-    const tc = T - 0.5;
-    if (tc > 0 && !cartel.visible) ruido.cartel();
-    cartel.visible = tc > 0;
-    const cae = clamp(tc / 0.32, 0, 1);
-    cartel.position.y = SUELO + (quieto ? 0 : 1.5 * (1 - cae * cae));
-    cartel.rotation.z = quieto ? 0 : Math.exp(-3.5 * Math.max(0, tc - 0.32)) * 0.2 * Math.cos(Math.max(0, tc - 0.32) * 13);
+    if (!cartelMostrado && T > 3) {
+      cartelMostrado = true;
+      lienzo.dispatchEvent(new Event("cartel"));
+      if (!quieto) ruido.cartel();
+    }
 
     if (!quieto) for (let i = 0; i < 2; i++) {
       bamboleo.v += (-70 * bamboleo.z - 2.6 * bamboleo.v) * (dt / 2);
@@ -280,7 +252,8 @@ export function crear(lienzo, { vale }) {
       }
       const bote = tras > 0 ? Math.exp(-7 * tras) * Math.cos(tras * 20) * 0.2 : 0;
       const cansado = rendidos && !quieto ? Math.abs(Math.sin(T * 4.4 + lado)) * 0.1 : 0;
-      gato.raiz.position.set(0.2 + lado * (lerp(1.9, 0.55, s) - va * 0.15), SUELO + Math.sin(s * Math.PI) * 0.3 + va * 0.32 + cansado * 0.4, 0.55);
+      // El de la derecha se queda al lado de ella, sin taparla, y salta desde más lejos.
+      gato.raiz.position.set(0.2 + lado * (lerp(1.9, lado > 0 ? 0.71 : 0.55, s) - va * (lado > 0 ? 0.28 : 0.15)), SUELO + Math.sin(s * Math.PI) * 0.3 + va * 0.32 + cansado * 0.4, lado > 0 ? 0.3 + va * 0.25 : 0.55);
       const aplasta = bote + coge * 0.22 - va * 0.1;
       gato.raiz.scale.set(0.55 * (1 + aplasta * 0.5), 0.55 * (1 - aplasta), 0.55 * (1 + aplasta * 0.5));
       gato.raiz.rotation.set(0, damp(gato.raiz.rotation.y, rendidos ? 0 : -lado * 0.5, 4, dt), lado * va * 0.3);
@@ -305,10 +278,19 @@ export function crear(lienzo, { vale }) {
   function alPintar(dt) {
     reloj += dt;
     const quieto = dt > 1;
-    if (reloj < 2.2 && !quieto) piezas.forEach((g, i) => {
-      g.scale.setScalar(Math.max(0.001, THREE.MathUtils.smoothstep(reloj, 0.1 + (i % 7) * 0.08, 1.3 + (i % 7) * 0.08)));
+    if (reloj < 1.8 && !quieto) piezas.forEach((g, i) => {
+      g.scale.setScalar(Math.max(0.001, THREE.MathUtils.smoothstep(reloj, 0.1 + (i % 7) * 0.08, 0.9 + (i % 7) * 0.08)));
     });
-    else for (const g of piezas) g.scale.setScalar(1);
+    else if (!montadas) {
+      montadas = true;
+      for (const g of piezas) g.scale.setScalar(1);
+      ramo.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
+    }
+    if (!notaMostrada && (quieto || reloj >= NOTA_RAMO)) {
+      notaMostrada = true;
+      lienzo.dispatchEvent(new Event("nota"));
+    }
+    s.sombras = acabado && gatos.every(({ golpe }) => golpe > 0.9) ? 0 : 4;
     if (T < 0 && (quieto || reloj >= LLEGADA_GATOS)) T = quieto ? SE_RINDEN : 0;
     if (T >= 0) liarla(dt, quieto);
     const estado = entrega.pintar(reloj, quieto ? 1 : dt, bamboleo.z, quieto);
@@ -317,6 +299,7 @@ export function crear(lienzo, { vale }) {
 
   return {
     activar: s.activar,
+    calentar: s.calentar,
     // Al terminar, cada toque es otro intento de los gatos.
     tocar() {
       const g = gatos[dados % 2];

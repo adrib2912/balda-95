@@ -22,13 +22,40 @@ export function crearMaqueta(s, llave) {
 
   const uLuz = { value: 0 }; // ventanas encendidas, de 0 a 1
   const uFoco = { value: 0 }; // focos a los pies de la Alhambra
+  const uT = { value: 0 }; // segundos de despliegue
+  const uTerreno = { value: 0 }; // cuánto ha subido el suelo
   const papel = (foco, extra = {}) => {
     const m = new THREE.MeshLambertMaterial({ map: mapa, emissiveMap: luces, emissive: "#ffffff", side: THREE.DoubleSide, alphaTest: 0.5, ...extra });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uLuz, uFoco });
+      Object.assign(s.uniforms, { uLuz, uFoco, uT, uTerreno });
+      // Las piezas están guardadas ya de pie. La tarjeta gráfica las tumba y las levanta: es igual de fluido con una que con mil.
       s.vertexShader = s.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute float turno; varying float vTurno; varying float vAlto;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTurno = turno; vAlto = position.y;");
+        .replace("#include <common>", `#include <common>
+          attribute float turno; attribute vec4 sitio; attribute vec3 pliego; varying float vTurno; varying float vAlto;
+          uniform float uT; uniform float uTerreno;
+          float resorte(float t) { return t <= 0.0 ? 0.0 : t > 2.0 ? 1.0 : 1.0 - exp(-4.2 * t) * cos(6.5 * t); }`)
+        .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
+          float dePie = pliego.z > 0.5 ? resorte((uT - 1.0 - pliego.x) * 0.95) : 1.0;
+          float fondo = mix(0.03, 1.0, clamp(dePie, 0.0, 1.0));
+          float tumba = -(1.0 - dePie) * 1.54;
+          mat2 gira = mat2(cos(sitio.w), -sin(sitio.w), sin(sitio.w), cos(sitio.w)); // de la pieza a la mesa, en XZ
+          mat2 vuelca = mat2(cos(tumba), sin(tumba), -sin(tumba), cos(tumba)); // en YZ
+          if (pliego.z > 0.5) {
+            objectNormal.xz = objectNormal.xz * gira;
+            objectNormal.z /= fondo;
+            objectNormal.yz = vuelca * objectNormal.yz;
+            objectNormal.xz = gira * objectNormal.xz;
+          }`)
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+          vTurno = turno; vAlto = position.y - sitio.y * step(0.5, pliego.z);
+          if (pliego.z > 0.5) {
+            transformed -= sitio.xyz;
+            transformed.xz = transformed.xz * gira;
+            transformed.z *= fondo;
+            transformed.yz = vuelca * transformed.yz;
+            transformed.xz = gira * transformed.xz;
+            transformed += vec3(sitio.x, mix(pliego.y * uTerreno + 0.04 + pliego.z * 0.0004, sitio.y * uTerreno, clamp(dePie * 1.6, 0.0, 1.0)), sitio.z);
+          }`);
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", "#include <common>\nuniform float uLuz; uniform float uFoco; varying float vTurno; varying float vAlto;")
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
@@ -42,30 +69,40 @@ export function crearMaqueta(s, llave) {
 
   /* ---------- Piezas plegadas: tumbadas en la mesa hasta que les toca ---------- */
 
-  const EJE_X = new THREE.Vector3(1, 0, 0);
-  const EJE_Y = new THREE.Vector3(0, 1, 0);
-  const [mat4, pos, q1, q2, esc] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Vector3()];
+  const mat4 = new THREE.Matrix4();
   const resorte = (t) => (t <= 0 ? 0 : t > 2 ? 1 : 1 - Math.exp(-4.2 * t) * Math.cos(6.5 * t));
-  // pliegue 0: tumbada boca arriba y plana. 1: de pie y con fondo.
-  function plegar({ x, y, z, giro = 0, talla = 1, orden, alta }, p, terreno) {
-    q1.setFromAxisAngle(EJE_Y, giro).multiply(q2.setFromAxisAngle(EJE_X, -(1 - p) * 1.54));
-    esc.set(talla, talla, talla * lerp(0.03, 1, clamp(p, 0, 1)));
-    return mat4.compose(pos.set(x, lerp(alta * terreno + 0.04 + orden * 0.0004, y * terreno, clamp(p * 1.6, 0, 1)), z), q1, esc);
-  }
-  const plegables = []; // { mesh, sitios } con sitios [{ x, y, z, giro, talla, hora }]
+  // Todas las piezas de un mismo papel acaban en una sola malla. Cada vértice sabe de qué pieza es, dónde va y cuándo se levanta.
+  const lotes = [];
   let piezas = 0;
-  function levantar(geometria, material, sitios) {
-    const mesh = new THREE.InstancedMesh(geometria, material, sitios.length);
-    geometria.setAttribute("turno", new THREE.InstancedBufferAttribute(Float32Array.from(sitios, (s) => s.turno ?? azar(0, 1)), 1));
-    mesh.castShadow = mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    raiz.add(mesh);
-    for (const s of sitios) {
-      s.orden = piezas++ % 90; // tumbadas, unas encima de otras
-      s.alta = Math.max(s.y, ...[0.5, 1].map((k) => altura(s.x, s.z - (s.talla ?? 1) * k))); // y por encima del escalón de detrás
+  function levantar(geometria, material, sitios, sombra = true) {
+    let lote = lotes.find((l) => l.material === material && l.sombra === sombra);
+    if (!lote) lotes.push(lote = { material, sombra, position: [], normal: [], uv: [], turno: [], sitio: [], pliego: [] });
+    const { position: p, normal: n, uv } = geometria.attributes;
+    for (const { x, y, z, giro = 0, talla = 1, hora, turno = azar(0, 1) } of sitios) {
+      const orden = piezas++ % 90; // tumbadas, unas encima de otras
+      const alta = Math.max(y, ...[0.5, 1].map((k) => altura(x, z - talla * k))); // y por encima del escalón de detrás
+      const [c, s] = [Math.cos(giro), Math.sin(giro)];
+      for (let i = 0; i < p.count; i++) {
+        const [px, pz, nx, nz] = [p.getX(i) * talla, p.getZ(i) * talla, n.getX(i), n.getZ(i)];
+        lote.position.push(x + px * c + pz * s, y + p.getY(i) * talla, z - px * s + pz * c);
+        lote.normal.push(nx * c + nz * s, n.getY(i), -nx * s + nz * c);
+        lote.uv.push(uv.getX(i), uv.getY(i));
+        lote.turno.push(turno);
+        lote.sitio.push(x, y, z, giro);
+        lote.pliego.push(hora, alta, orden + 1);
+      }
     }
-    plegables.push({ mesh, sitios });
-    return mesh;
+  }
+  function juntar() {
+    for (const { material, sombra, ...datos } of lotes) {
+      const g = new THREE.BufferGeometry();
+      for (const k in datos) g.setAttribute(k, new THREE.Float32BufferAttribute(datos[k], { uv: 2, turno: 1, sitio: 4 }[k] || 3));
+      const m = new THREE.Mesh(g, material);
+      m.castShadow = sombra;
+      m.receiveShadow = true;
+      m.frustumCulled = false;
+      raiz.add(m);
+    }
   }
 
   /* ---------- Terreno: láminas de papel apiladas, como curvas de nivel ---------- */
@@ -92,7 +129,7 @@ export function crearMaqueta(s, llave) {
   const laminas = [];
   function lamina(puntos, y, color, canto) {
     // ExtrudeGeometry dibuja en XY: se tumba para que quede en XZ.
-    const g = new THREE.ExtrudeGeometry(new THREE.Shape(puntos.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: PISO - 0.02, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 1 });
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(puntos.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: PISO - 0.02, bevelEnabled: false });
     const claro = new THREE.MeshLambertMaterial({ color: canto });
     const m = new THREE.Mesh(g, [new THREE.MeshLambertMaterial({ color, map: grano }), claro]);
     m.rotation.x = -Math.PI / 2;
@@ -104,13 +141,13 @@ export function crearMaqueta(s, llave) {
   const TIERRAS = ["#d8c29a", "#dcc7a0", "#e0cca6", "#e3d0ac", "#e6d4b1", "#e9d8b7", "#ecdcbd"];
   for (let k = 0; k < NIVELES; k++) {
     const p = [];
-    for (let x = -6; x <= 6.01; x += 0.15) p.push([x, bordeBarrio(x, k)]);
+    for (let x = -6; x <= 6.01; x += 0.24) p.push([x, bordeBarrio(x, k)]);
     lamina([...p, [6, 4.2], [-6, 4.2]].reverse(), k * PISO, TIERRAS[k], "#f1e3c3");
   }
   for (let k = 0; k < 8; k++) {
     const [a, b] = radios(k);
-    const p = Array.from({ length: 90 }, (_, i) => {
-      const ang = (i / 90) * Math.PI * 2;
+    const p = Array.from({ length: 60 }, (_, i) => {
+      const ang = (i / 60) * Math.PI * 2;
       const r = 1 + 0.06 * Math.sin(ang * 5 + k);
       return [COLINA.x + Math.cos(ang) * a * r, COLINA.z + Math.sin(ang) * b * r];
     });
@@ -157,8 +194,22 @@ export function crearMaqueta(s, llave) {
     { w: 1.2, h: 0.88, d: 0.8, frente: "casa4", lado: "lado0" },
     { w: 1.05, h: 0.98, d: 0.84, frente: "casa5", lado: "lado1", aguas: 4 },
   ].map((t) => ({ ...t, sitios: [] }));
-  const libres = [];
-  const cabe = (x, z, r) => libres.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+  // Buscar solo los vecinos, en vez de comparar cada árbol con todo el bosque.
+  const celdas = new Map();
+  const CELDA = 0.5;
+  const clave = (x, z) => `${x},${z}`;
+  const reservar = (x, z, r) => {
+    const k = clave(Math.floor(x / CELDA), Math.floor(z / CELDA));
+    if (!celdas.has(k)) celdas.set(k, []);
+    celdas.get(k).push({ x, z, r });
+  };
+  const cabe = (x, z, r) => {
+    const cx = Math.floor(x / CELDA), cz = Math.floor(z / CELDA);
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) {
+      for (const o of celdas.get(clave(i, j)) || []) if ((o.x - x) ** 2 + (o.z - z) ** 2 <= (o.r + r) ** 2) return false;
+    }
+    return true;
+  };
   for (let k = 0; k < NIVELES - 1; k++) {
     for (let x = -3.6 + azar(0, 0.2); x < 3.6;) {
       const talla = azar(0.27, 0.34);
@@ -168,7 +219,7 @@ export function crearMaqueta(s, llave) {
         const t = tipos[Math.floor(azar(0, 5.99))];
         const giro = azar(-0.16, 0.16) + (azar(0, 1) < 0.5 ? Math.PI : 0); // unas miran al río y otras al mirador
         if (!llave || k > 1 || Math.abs(x - HOTEL.x) > 0.36) t.sitios.push({ x, y: (k + 1) * PISO, z, giro, talla, hora: 0.5 + (z + 0.6) * 0.55 + Math.abs(x) * 0.16 + azar(0, 0.25) });
-        libres.push({ x, z, r: talla * 0.52 });
+        reservar(x, z, talla * 0.52);
       }
       x += talla * azar(1.12, 1.3);
     }
@@ -230,7 +281,7 @@ export function crearMaqueta(s, llave) {
   }
   // Campanario del barrio, junto al río
   levantar(new Recortable().caja(0.16, 0.86, 0.16, { frente: "sanpedro" }).tejado(0.16, 0.12, 0.16, { y: 0.86, vuelo: 0.03, aguas: 4 }).hacer(), M.casas, [{ x: 0.56, y: PISO, z: -0.4, hora: 1.6, turno: 0.3 }]);
-  libres.push({ x: 0.56, z: -0.4, r: 0.12 });
+  reservar(0.56, -0.4, 0.12);
 
   /* ---------- Árboles ---------- */
 
@@ -239,12 +290,12 @@ export function crearMaqueta(s, llave) {
     .cara(nombre, [0, 0, w / 2], [0, 0, -w / 2], [0, h, -w / 2], [0, h, w / 2]).hacer();
   const bosque = { arbol0: [], arbol1: [], arbol2: [], cipres: [] };
   const plantar = (especie, x, z, talla, hora, y = altura(x, z)) => bosque[especie].push({ x, y, z, giro: azar(-0.5, 0.5), talla, hora });
-  for (let i = 0; i < 9000; i++) { // ladera de la Alhambra, tupida
+  for (let i = 0; i < 2400; i++) { // ladera tupida, con menos intentos de colocación
     const x = azar(-3.1, 3.2);
     const z = azar(-2.9, -1.68);
     const y = altura(x, z);
     if (y < PISO || y >= CIMA || enTajo(x, z) || !cabe(x, z, 0.037)) continue;
-    libres.push({ x, z, r: 0.037 });
+    reservar(x, z, 0.037);
     plantar(azar(0, 1) < 0.1 ? "cipres" : azar(0, 1) < 0.05 ? "arbol2" : azar(0, 1) < 0.65 ? "arbol0" : "arbol1", x, z, azar(0.2, 0.29), 1.7 + y * 0.7 + azar(0, 0.4), y);
   }
   for (const [x, z] of [[-1.75, -3.2], [-1.62, -3.3], [-1.95, -3.25], [-2.2, -3.2], [-1.4, -3.5], [-1.22, -3.45], [-1.05, -3.6], [-0.9, -3.45], [-0.75, -3.6], [0.74, -3.5], [0.63, -3.4], [0.9, -3.6], [1.06, -3.5], [1.14, -3.6], [1.7, -3.3], [1.8, -3.5], [-0.62, -3.75], [0.55, -3.15]]) plantar("cipres", x, z, azar(0.36, 0.5), 3 + azar(0, 0.4));
@@ -252,7 +303,7 @@ export function crearMaqueta(s, llave) {
     const x = azar(-3.3, 3.3);
     const z = azar(-0.5, 1.6);
     if (!cabe(x, z, 0.1)) continue;
-    libres.push({ x, z, r: 0.09 });
+    reservar(x, z, 0.09);
     plantar(azar(0, 1) < 0.55 ? "cipres" : ["arbol0", "arbol1"][i % 2], x, z, azar(0.24, 0.36), 1 + (z + 0.6) * 0.5 + azar(0, 0.4));
   }
 
@@ -278,7 +329,7 @@ export function crearMaqueta(s, llave) {
     plantar("arbol1", -1.2, 2.2, 0.85, 3.7, SUELO);
     plantar("arbol0", 1.22, 2.12, 0.82, 3.9, SUELO);
   }
-  for (const e in bosque) levantar(cruz(e, e === "cipres" ? 0.62 : 0.95, 1.05), M.casas, bosque[e]);
+  for (const e in bosque) levantar(cruz(e, e === "cipres" ? 0.62 : 0.95, 1.05), M.casas, bosque[e], false);
 
   // Farolas, con su halo y su charco de luz
   const farolas = [];
@@ -286,6 +337,7 @@ export function crearMaqueta(s, llave) {
   for (const [x, k] of [[-1.1, 2], [0.15, 1], [0.95, 3], [-0.35, 4], [1.6, 2], [-1.9, 3]]) farolas.push({ x, y: (k + 1) * PISO, z: bordeBarrio(x, k) + 0.04, talla: 0.3, hora: 2 + k * 0.2, turno: 0 });
   farolas.push({ x: -0.53, y: SUELO, z: 2.14, talla: 0.62, hora: 4.1, turno: 0 }, { x: 0.53, y: SUELO, z: 2.14, talla: 0.62, hora: 4.2, turno: 0 });
   levantar(new Recortable().caja(0.035, 0.74, 0.035, { frente: "madera" }).caja(0.1, 0.02, 0.1, { frente: "madera", y: 0.73 }).caja(0.13, 0.17, 0.13, { frente: "farol", y: 0.75, techo: "madera" }).caja(0.155, 0.018, 0.155, { frente: "madera", y: 0.92 }).tejado(0.13, 0.08, 0.13, { y: 0.938, vuelo: 0.005, aguas: 4, tela: "madera" }).caja(0.02, 0.05, 0.02, { frente: "madera", y: 1.0 }).hacer(), M.casas, farolas);
+  juntar();
   const halo = (() => {
     const c = Object.assign(document.createElement("canvas"), { width: 128, height: 128 }).getContext("2d");
     const d = c.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -460,18 +512,18 @@ export function crearMaqueta(s, llave) {
     { t: 7.4, de: [-1.5, 2.15, 0.4], a: [0.1, 1.35, -3.1] },
     { t: FIN_VUELO, de: [0, 2.42, 5.6], a: [0, 1.36, -3] },
   ];
-  const suave = (a, b, c, d, u) => { // curva que pasa por b y c
-    const [m0, m1] = [(c - a) / 2, (d - b) / 2];
-    return (2 * b - 2 * c + m0 + m1) * u ** 3 + (-3 * b + 3 * c - 2 * m0 - m1) * u ** 2 + m0 * u + b;
-  };
+  // Curva que pasa por todos los puntos sin cambios bruscos de velocidad: en cada uno lleva la media de antes y después.
+  const velocidad = (i, k, e) => (i <= 0 || i >= VUELO.length - 1 ? 0 : (VUELO[i + 1][k][e] - VUELO[i - 1][k][e]) / (VUELO[i + 1].t - VUELO[i - 1].t));
   const [de, a] = [new THREE.Vector3(), new THREE.Vector3()];
   function situar(t) {
     let i = 0;
     while (i < VUELO.length - 2 && t > VUELO[i + 1].t) i++;
-    const f = (k) => VUELO[clamp(k, 0, VUELO.length - 1)];
-    const x = clamp((t - f(i).t) / (f(i + 1).t - f(i).t), 0, 1);
-    const u = i === 0 || i === VUELO.length - 2 ? lerp(x, x * x * (3 - 2 * x), i === 0 ? 1 - x : x) : x;
-    for (const [v, k] of [[de, "de"], [a, "a"]]) v.set(...[0, 1, 2].map((e) => suave(f(i - 1)[k][e], f(i)[k][e], f(i + 1)[k][e], f(i + 2)[k][e], u)));
+    const dura = VUELO[i + 1].t - VUELO[i].t;
+    const u = clamp((t - VUELO[i].t) / dura, 0, 1);
+    for (const [v, k] of [[de, "de"], [a, "a"]]) for (let e = 0; e < 3; e++) {
+      const [b, c, m0, m1] = [VUELO[i][k][e], VUELO[i + 1][k][e], velocidad(i, k, e) * dura, velocidad(i + 1, k, e) * dura];
+      v.setComponent(e, (2 * b - 2 * c + m0 + m1) * u ** 3 + (-3 * b + 3 * c - 2 * m0 - m1) * u ** 2 + m0 * u + b);
+    }
   }
   const objetivo = new THREE.Vector3();
 
@@ -540,7 +592,23 @@ export function crearMaqueta(s, llave) {
   let paso = 0.3; // horas de esas por segundo: se va haciendo de noche mientras hablan
   let tBrindis = -1;
   let sonado = 0;
+  let desplegada = false;
+  let aspecto = 0;
+  s.sombras = 0;
   return {
+    // Dibuja una vez las sombras con todo en su sitio, detrás del telón.
+    hornear() {
+      uT.value = 99;
+      uTerreno.value = 1;
+      for (const { m, y, grosor } of laminas) { m.position.y = y; if (grosor) m.scale.z = 1; }
+      for (const { bisagra } of sierras) { bisagra.rotation.x = 0; bisagra.visible = true; }
+      for (const { gato } of gatos) { gato.raiz.scale.setScalar(0.34); gato.raiz.visible = true; }
+      if (elHotel) { elHotel.raiz.scale.y = 1; elHotel.raiz.visible = true; }
+      s.renderer.shadowMap.needsUpdate = true;
+      s.renderer.render(escena, s.camara);
+      this.pintar(0);
+      this.filmar(s.camara, 0);
+    },
     lista: () => t > FIN_VUELO,
     anochecer() {
       noche = true;
@@ -566,12 +634,12 @@ export function crearMaqueta(s, llave) {
       if (sonado < 5 && t > 1 + sonado * 0.75) ruido.desplegar(sonado++);
       if (sonado === 5 && t > 7.2) { sonado++; ruido.guitarra(); }
 
-      if (t < 9 || quieto) {
+      if (!desplegada) {
         const terreno = clamp(resorte((t - 0.85) * 0.9), 0, 2); // las piezas tumbadas suben con él
-        for (const { mesh, sitios } of plegables) {
-          sitios.forEach((s, i) => mesh.setMatrixAt(i, plegar(s, resorte((t - 1 - s.hora) * 0.95), terreno)));
-          mesh.instanceMatrix.needsUpdate = true;
-        }
+        uT.value = t;
+        uTerreno.value = terreno;
+        // Las sombras son las de la ciudad ya levantada y van apareciendo con ella: no hay que rehacerlas.
+        sol.shadow.intensity = quieto ? 1 : smoothstep(t, 2.6, 7);
         laminas.forEach(({ m, y, grosor }, i) => {
           const p = Math.max(0.01, terreno);
           m.position.y = y * p + 0.001 * i * (1 - Math.min(1, p));
@@ -581,6 +649,7 @@ export function crearMaqueta(s, llave) {
           bisagra.rotation.x = -(1 - resorte((t - 1 - hora) * 0.7)) * 1.55;
           bisagra.visible = t > 1;
         }
+        desplegada = quieto || t >= 9;
       }
 
       const n = smoothstep(tNoche, 1, 3.6);
@@ -599,9 +668,6 @@ export function crearMaqueta(s, llave) {
       cielo2.intensity = lerp(1.5, 0.75, n);
       cielo2.color.lerpColors(techoDia, techoNoche, n).lerp(techoTarde, tarde * 0.7);
       cielo2.groundColor.lerpColors(sueloDia, sueloNoche, n);
-      // Con todo quieto, las sombras no se rehacen.
-      s.sombras = t < 9.5 ? 2 : 0;
-
       for (const c of colgantes) {
         // Lo del día sube por el hilo y lo de la noche baja. El sol se pone detrás de la sierra.
         const fuera = c.noche === null ? (1 - smoothstep(t, 4, 6)) * 4 : c.noche ? 4 * (1 - smoothstep(tNoche, 1.9 + c.fase * 0.12, 3.4 + c.fase * 0.2)) : 4 * (1 - smoothstep(t, 4, 6));
@@ -625,6 +691,7 @@ export function crearMaqueta(s, llave) {
         const p = clamp(resorte((t - 5.2 - lado * 0.12) * 1.1), 0.001, 2);
         g.visible = t > 5.1 && llegada() < 0.35; // se han ido al hotel
         g.scale.set(0.34, 0.34 * p, 0.34);
+        if (!g.visible) continue;
         g.position.x = lado * lerp(0.165, 0.138, juntos);
         const seMiran = !quieto && t > FIN_VUELO && (t * 0.16 + (lado > 0 ? 0.05 : 0)) % 1 < 0.3;
         const suya = charla && (charla.linea.gato === "naranja") === (lado < 0);
@@ -640,10 +707,13 @@ export function crearMaqueta(s, llave) {
     // giro: lo que ha arrastrado el dedo. Se mira alrededor sin salirse del mirador.
     filmar(camara, giro) {
       // En pantallas estrechas se abre el objetivo para que quepa la Alhambra entera.
-      camara.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(0.27, 0.185 / camara.aspect)));
-      camara.near = 0.2;
-      camara.far = 60;
-      camara.updateProjectionMatrix();
+      if (aspecto !== camara.aspect) {
+        aspecto = camara.aspect;
+        camara.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(0.27, 0.185 / aspecto)));
+        camara.near = 0.2;
+        camara.far = 60;
+        camara.updateProjectionMatrix();
+      }
       situar(t);
       const libre = smoothstep(t, FIN_VUELO - 2, FIN_VUELO);
       const ang = (0.2 * Math.tanh(giro * 0.8) + (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.sin(t * 0.25) * 0.035)) * libre;
