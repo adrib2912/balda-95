@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#eceef3">
@@ -28,7 +28,26 @@
   </dialog>
   <header class="portada" id="portada">
     <svg class="luces" id="luces" viewBox="0 0 400 70" aria-hidden="true"></svg>
-    <div class="ventana" aria-hidden="true"><i></i><i></i></div>
+    <div class="ventana" aria-hidden="true">
+      <svg class="skyline" viewBox="0 0 640 260" preserveAspectRatio="xMidYMax slice">
+        <defs><linearGradient id="cielo-madrid" x2="0" y2="1"><stop stop-color="#182343"/><stop offset="1" stop-color="#696b8b"/></linearGradient></defs>
+        <path fill="url(#cielo-madrid)" d="M0 0h640v260H0z"/>
+        <circle cx="510" cy="55" r="17" fill="#fff1c8"/>
+        <g fill="#d9ddec"><circle cx="65" cy="32" r="1"/><circle cx="167" cy="61" r="1.3"/><circle cx="268" cy="29" r="1"/><circle cx="383" cy="48" r="1.2"/><circle cx="585" cy="91" r="1"/></g>
+        <g fill="#3e4867">
+          <path d="M38 211V83h22v128h9V66h26v145h10V92h28v119h10V72h25v139z"/>
+          <path d="M209 214l-17-87h29l17 87zm37 0 17-87h29l-17 87z"/>
+          <path d="M356 214v-97h14v-14h7V77h8v26h7v14h15v97z"/>
+          <path d="M424 213v-45h43v-20h35v65zM539 213v-61h28v-17h11v78z"/>
+        </g>
+        <path fill="#252e48" d="M0 212v-37h25v-13h16v50h12v-25h48v25h13v-43h29v43h17v-24h29v24h119v-19h24v-32h25v51h35v-34h35v34h92v-30h42v30h29v-38h35v38h36v-26h31v74H0z"/>
+        <g fill="#d6c6a9"><path d="M280 227v-52h15v-8h32v8h15v52h-9v-29a7 7 0 0 0-14 0v29h-10v-29a7 7 0 0 0-14 0v29z"/><path d="M300 167v-6h22v6z"/></g>
+        <g fill="#f2d394" opacity=".8"><path d="M45 95h4v5h-4zm0 15h4v5h-4zm32-28h4v6h-4zm9 18h4v5h-4zm27 6h4v5h-4zm39-19h4v5h-4zm51 54h4v5h-4zm4 21h4v5h-4zm61-20h4v5h-4zm-5 24h4v5h-4zm101-37h4v5h-4zm12 0h4v5h-4zm-12 15h4v5h-4zm12 16h4v5h-4zm65 19h4v5h-4zm33-14h4v5h-4zm72 3h4v5h-4z"/></g>
+        <path d="M0 239q80-24 160 0t160 0t160 0t160 0" fill="none" stroke="#bca779" stroke-width="1.5"/>
+        <g fill="#ffe0a2"><circle cx="20" cy="234" r="2"/><circle cx="60" cy="228" r="2"/><circle cx="100" cy="228" r="2"/><circle cx="140" cy="234" r="2"/><circle cx="180" cy="244" r="2"/><circle cx="220" cy="250" r="2"/><circle cx="260" cy="250" r="2"/><circle cx="300" cy="244" r="2"/><circle cx="340" cy="234" r="2"/><circle cx="380" cy="228" r="2"/><circle cx="420" cy="228" r="2"/><circle cx="460" cy="234" r="2"/><circle cx="500" cy="244" r="2"/><circle cx="540" cy="250" r="2"/><circle cx="580" cy="250" r="2"/><circle cx="620" cy="244" r="2"/></g>
+      </svg>
+      <i></i><i></i>
+    </div>
     <h1 id="titulo"></h1>
     <p id="pista"></p>
     <button class="jarron" id="jarron" type="button" aria-label="Ver el ramo" hidden><img src="css/jarron.webp" alt="" width="487" height="560"></button>

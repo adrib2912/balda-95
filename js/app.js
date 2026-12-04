@@ -12,8 +12,11 @@ const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
 /* El progreso es de esta visita: el jarrón recordado no abre la última cinta. */
 const descubiertas = new Set();
+const valesEscuchados = new Set();
+const papelitosEnCurso = new Set();
 let ramoAbierto = false;
 let ultimaLibre = false;
+let viajeDescubierto = false;
 let guardian = null;
 const esUltima = (i) => i !== null && C.cintas[i]?.vale?.tipo === "granada";
 const cumpleGuardian = () => ramoAbierto && (!C.guardian?.exigirTodas || C.cintas.every((_, i) => esUltima(i) || descubiertas.has(i)));
@@ -50,7 +53,9 @@ function foto(archivo, alt) {
 
 function rellenarFicha(cinta) {
   colorear($("ficha"), cinta);
-  $("ficha").classList.toggle("con-musica", tieneMusica(cinta));
+  $("ficha").classList.toggle("con-musica", tieneCasete(cinta));
+  $("cinta").inert = !tieneMusica(cinta);
+  $("cinta").classList.toggle("en-espera", !tieneMusica(cinta));
   $("canto").replaceChildren(caraLomo(cinta));
   if (cinta.foto) $("frente").replaceChildren(foto(cinta.foto));
   else $("frente").innerHTML = dibujarPortada(cinta.dibujo);
@@ -134,13 +139,12 @@ async function sacar(i) {
   await vuelo.finished;
   vuelo.cancel();
   cuerpo.remove("volando");
-  if (tieneMusica(C.cintas[i])) caja.classList.add("abierta");
+  if (tieneCasete(C.cintas[i])) caja.classList.add("abierta");
   cuerpo.add("leyendo");
   descubiertas.add(i);
   actualizarGuardian();
   $("guardar").focus({ preventScroll: true });
-  const { vale } = C.cintas[i];
-  if (vale && !creadas.has(vale)) caerPapelito(vale);
+  ofrecerVale();
 }
 
 async function guardar(quedaBajada) {
@@ -192,7 +196,7 @@ async function enTurno(accion) {
 
 // i = número de cinta, o null para dejar todo en la estantería.
 function elegir(i) {
-  if (esUltima(i) && !ultimaLibre) { guardian?.reaccionar(); return; }
+  if (esUltima(i) && !ultimaLibre) { actualizarGuardian(); guardian?.reaccionar(); return; }
   pedida = i;
   if (i !== abierta) sonar(null);
   enTurno();
@@ -209,7 +213,7 @@ async function voltear() {
   }
   cuerpo.add("volteando");
   ruido.girar();
-  if (tieneMusica(C.cintas[abierta])) caja.classList.toggle("abierta", !girar);
+  if (tieneCasete(C.cintas[abierta])) caja.classList.toggle("abierta", !girar);
   cuerpo.toggle("volteada", girar);
   $("voltear").textContent = girar ? "Ver portada" : "Ver por detrás";
   await esperar(820);
@@ -249,6 +253,7 @@ const enHueco = (subir = 0) => {
 };
 
 async function meter() {
+  if (!tieneMusica(C.cintas[abierta])) return;
   // La música se pide ya, dentro del gesto: si no, el móvil puede bloquearla.
   sonar(C.cintas[abierta]);
   await deslizar([{ transform: suelta.style.transform }, { transform: enHueco(34), offset: 0.65 }, { transform: enHueco() }], 520);
@@ -258,6 +263,7 @@ async function meter() {
   $("radio").classList.add("cargada");
   pintarRadio();
   await esperar(350);
+  ofrecerVale();
 }
 
 async function volverACaja() {
@@ -289,7 +295,7 @@ const meterSola = () => enTurno(async () => {
 });
 
 $("cinta").addEventListener("pointerdown", (e) => {
-  if (moviendo || metida || !e.isPrimary || !caja.classList.contains("abierta")) return;
+  if (moviendo || metida || !e.isPrimary || !caja.classList.contains("abierta") || !tieneMusica(C.cintas[abierta])) return;
   e.preventDefault();
   enTurno(() => new Promise((terminar) => {
     const inicio = { x: e.clientX, y: e.clientY };
@@ -369,18 +375,36 @@ function pintarRadio() {
 
 /* ---------- Vales que se caen de una caja ---------- */
 
+// El ramo espera a que la cinta esté dentro y su archivo esté sonando de verdad.
+function ofrecerVale() {
+  const cinta = C?.cintas[abierta];
+  const vale = cinta?.vale;
+  if (!vale || !cuerpo.contains("leyendo")) return;
+  if (vale.tipo === "ramo" && !valesEscuchados.has(vale)) {
+    if (!metida || !cuerpo.contains("sonando") || puesto !== cinta || deFondo) return;
+    valesEscuchados.add(vale);
+  }
+  if (!creadas.has(vale) && $("papelito").hidden && !papelitosEnCurso.has(vale)) caerPapelito(vale);
+}
+
 // Sale de la caja y cae planeando, con el papel ondeando (js/vales.js).
 async function caerPapelito(vale) {
-  const nota = $("papelito");
-  const i = abierta;
-  const { montarVale } = await import("./vales.js");
-  await Promise.race([document.fonts.ready, esperar(800)]); // el texto va dibujado: hacen falta las letras
-  if (abierta !== i || !cuerpo.contains("leyendo")) return; // la han guardado entre medias
-  const caer = montarVale(nota, vale);
-  nota.hidden = false;
-  ruido.papel();
-  const [desde, hasta] = [centroDe(caja), centroDe(nota)];
-  caer({ x: desde.x - hasta.x, y: desde.y - hasta.y }, sinMovimiento.matches);
+  if (vale.tipo === "ramo" && !valesEscuchados.has(vale)) return;
+  if (papelitosEnCurso.has(vale)) return;
+  papelitosEnCurso.add(vale);
+  try {
+    const nota = $("papelito");
+    const i = abierta;
+    const { montarVale } = await import("./vales.js");
+    await Promise.race([document.fonts.ready, esperar(800)]); // el texto va dibujado: hacen falta las letras
+    if (vale.tipo === "ramo") await esperar(1400); // deja escuchar el comienzo antes de que caiga
+    if (abierta !== i || !cuerpo.contains("leyendo")) return; // la han guardado entre medias
+    const caer = montarVale(nota, vale);
+    nota.hidden = false;
+    ruido.papel();
+    const [desde, hasta] = [centroDe(caja), centroDe(nota)];
+    caer({ x: desde.x - hasta.x, y: desde.y - hasta.y }, sinMovimiento.matches);
+  } finally { papelitosEnCurso.delete(vale); }
 }
 
 // Cada tipo de vale es un módulo de js/ con crear(lienzo, { vale, decir }), que devuelve { tocar(), activar(si) }.
@@ -390,6 +414,7 @@ let sorpresa = null; // la que está a la vista: { vale, completa, modelo }
 
 // Al cerrarla, el papelito ya no vuelve a salir: queda el botón "Ver el vale".
 async function abrirSorpresa(vale) {
+  if (vale.tipo === "ramo" && !valesEscuchados.has(vale)) return;
   if (vale.tipo === "granada" && !ultimaLibre) return;
   $("papelito").hidden = true;
   $("ver-vale").hidden = false;
@@ -437,7 +462,7 @@ async function abrirEscena(vale) {
         if (sorpresa === esta) pintarPaso();
       });
       // Del hotel se vuelve al salón: la música arranca con el toque y la escena cambia con el telón echado.
-      esta.lienzo.addEventListener("musica", encenderTele);
+      esta.lienzo.addEventListener("musica", () => { viajeDescubierto = true; encenderTele(); });
       esta.lienzo.addEventListener("salon", () => {
         if (sorpresa !== esta) return;
         if (!C.final) return $("sorpresa").close();
@@ -564,7 +589,8 @@ function tocarSorpresa(e) {
 
 /* ---------- Música ---------- */
 
-const tieneMusica = (cinta) => Boolean(cinta?.audio || cinta?.youtube);
+const tieneCasete = (cinta) => Boolean(cinta?.audio || cinta?.youtube);
+const tieneMusica = (cinta) => tieneCasete(cinta) && (cinta.vale?.tipo !== "granada" || viajeDescubierto);
 
 // Las canciones con archivo propio. Siempre el mismo reproductor: una vez arrancado con un toque, el móvil ya deja cambiarle la canción.
 const disco = new Audio();
@@ -609,6 +635,7 @@ let cancion = null; // código de la que debe sonar
 let empezada = false; // false mientras hay anuncio o el móvil ha bloqueado el inicio
 
 function sonar(cinta) {
+  if (cinta && !tieneMusica(cinta)) return;
   cancion = cinta && !cinta.audio ? codigoYoutube(cinta.youtube) : null;
   $("aviso").hidden = true;
   empezada = false;
@@ -625,6 +652,7 @@ function marcarSonando(si) {
   if (si) empezada = true;
   cuerpo.toggle("sonando", si);
   pintarRadio();
+  if (si) ofrecerVale();
 }
 
 function avisar(texto, codigo = cancion) {
@@ -757,6 +785,9 @@ function adornar() {
 
 async function empezar() {
   adornar();
+  // El doble toque no amplía la página ni interfiere con los toques de los objetos.
+  document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
   try {
     C = await cargarContenido();
   } catch {

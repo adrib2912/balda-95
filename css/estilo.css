@@ -560,3 +560,42 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .texto .fotos:empty, .texto .nota:empty { display: none; }
 .sorpresa { overflow: hidden; overscroll-behavior: contain; }
 #sorpresa-vale:empty { display: none; }
+
+/* Una vista nocturna de Madrid y una balda de madera clara, sin añadir 3D. */
+body, button, a { touch-action: manipulation; }
+.portada, .estanteria, .cabecera { user-select: none; -webkit-user-select: none; }
+.cinta.en-espera { cursor: default; pointer-events: none; }
+.ventana, .portada:has(.jarron[hidden]) .ventana {
+  left: 22px; width: min(100% - 44px, 78svh, 560px);
+  height: min(47vw, var(--pie) - 112px); aspect-ratio: auto;
+  border: 5px solid #bc9a78; border-radius: 3px;
+  background: #182343;
+  box-shadow: 0 0 0 3px #f8f2e9, 0 3px 5px #3a302622, 0 12px 20px #3a42582e;
+}
+.ventana::before, .ventana::after { display: none; }
+.skyline { position: absolute; inset: 0; width: 100%; height: 100%; }
+.estanteria::after {
+  content: ""; position: absolute; z-index: -1;
+  inset: 5px 8px var(--bajo-balda);
+  border: solid #c8a47f; border-width: 8px 10px 0; border-radius: 4px 4px 0 0;
+  box-shadow: inset 0 7px 10px #6042221a;
+  pointer-events: none;
+}
+.balda {
+  background: repeating-linear-gradient(2deg, #0000 0 5px, #89633b12 6px 7px), linear-gradient(#e9cfaa, #d7b58b 52%, #b98f63);
+  box-shadow: inset 0 1px #fff8, 0 16px 22px -6px #3a302638;
+}
+.guardian-voz {
+  position: absolute; z-index: 3; right: 3px; bottom: min(94px, 26vw);
+  width: min(180px, 54vw); padding: 12px 14px;
+  border: 2px solid #29232b; border-radius: 18px;
+  background: #fffdf7; color: #29232b;
+  font: 700 1rem/1.2 var(--titulos); text-align: center;
+  transform: rotate(5deg); box-shadow: 0 4px 6px #29232b12;
+  pointer-events: none;
+}
+.guardian-voz::after {
+  content: ""; position: absolute; bottom: -7px; right: 24px;
+  width: 10px; height: 10px; transform: rotate(45deg);
+  border: solid #29232b; border-width: 0 2px 2px 0; background: #fffdf7;
+}

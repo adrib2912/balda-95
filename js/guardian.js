@@ -3,13 +3,27 @@
 import * as THREE from "three";
 import { crearGato } from "./gatos3d.js";
 
-export function crearGuardian(lomo, { gato = "naranja" } = {}, alSalir) {
+export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSalir) {
   const figura = document.createElement("span");
   figura.className = "guardian";
   figura.setAttribute("aria-hidden", "true");
   const lienzo = document.createElement("canvas");
   figura.append(lienzo);
   lomo.append(figura);
+  const voz = document.createElement("span");
+  voz.className = "guardian-voz";
+  voz.hidden = true;
+  voz.setAttribute("role", "status");
+  lomo.append(voz);
+  let frase = 0, silencio;
+  function callar() { voz.hidden = true; clearTimeout(silencio); }
+  function hablar() {
+    if (!frases.length) return;
+    if (voz.hidden) voz.textContent = frases[frase++ % frases.length];
+    voz.hidden = false;
+    clearTimeout(silencio);
+    silencio = setTimeout(callar, 2600);
+  }
   const reducido = matchMedia("(prefers-reduced-motion: reduce)");
   let renderer, modelo, escena, camara;
   try {
@@ -54,6 +68,8 @@ export function crearGuardian(lomo, { gato = "naranja" } = {}, alSalir) {
     libre = true;
     accion = null;
     figura.remove();
+    callar();
+    voz.remove();
     renderer?.dispose();
     escena?.traverse((o) => {
       o.geometry?.dispose();
@@ -101,7 +117,7 @@ export function crearGuardian(lomo, { gato = "naranja" } = {}, alSalir) {
     if (!cuadro) cuadro = requestAnimationFrame(pintar);
   }
   function comprobar() {
-    if (!libre && condicion && enEstanteria && visible && accion !== "salir") arrancar("salir");
+    if (!libre && condicion && enEstanteria && visible && accion !== "salir") { callar(); arrancar("salir"); }
   }
   function despertar() {
     antes = 0;
@@ -111,6 +127,7 @@ export function crearGuardian(lomo, { gato = "naranja" } = {}, alSalir) {
   let enPantalla = false, enEstanteria = false, escenaVisible = false;
   function visibilidad() {
     visible = enPantalla && escenaVisible;
+    if (!visible) callar();
     figura.classList.toggle("pausado", !visible);
     comprobar();
     despertar();
@@ -121,6 +138,15 @@ export function crearGuardian(lomo, { gato = "naranja" } = {}, alSalir) {
   dibujar();
   return {
     actualizar(cumple, enBalda, seVe) { condicion = cumple; enEstanteria = enBalda; escenaVisible = seVe; visibilidad(); },
-    reaccionar() { if (!libre && !accion && visible) arrancar("reaccionar"); },
+    reaccionar() {
+      // El toque puede llegar justo después de un scroll o de cambiar el tamaño,
+      // antes de que IntersectionObserver haya comunicado la nueva posición.
+      const r = lomo.getBoundingClientRect();
+      enPantalla = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+      visibilidad();
+      if (libre || !visible || accion === "salir") return;
+      hablar();
+      if (!accion) arrancar("reaccionar");
+    },
   };
 }
