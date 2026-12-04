@@ -1,6 +1,7 @@
 // Dibujos de las portadas y de la cinta (SVG). Cada portada usa los dos colores de su cinta.
 
 const repetir = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+const textoSVG = (t = "") => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const PORTADAS = {
   liso: () => "",
@@ -17,11 +18,29 @@ const PORTADAS = {
   puntos: () => repetir(42, (i) =>
     `<circle cx="${10 + (i % 6) * 16}" cy="${54 + Math.floor(i / 6) * 16}" r="${1.5 + Math.floor(i / 6)}"/>`),
   bloques: () => `<path d="M0 156V106a50 50 0 0 1 50 50zM50 106h50a50 50 0 0 1 -50 50zM50 56a50 50 0 0 1 50 50H50z"/>`,
+  collage: ({ portada = {}, titulo = "" } = {}) => `
+    <g fill="#f4eedf" font-family="Satoshi, system-ui, sans-serif">
+      ${(portada.autores || []).slice(0, 2).map((t, i) => `<text x="8" y="${11 + i * 5}" font-size="3.4" font-weight="700" letter-spacing=".45">${textoSVG(t)}</text>`).join("")}
+      <g transform="rotate(8 28 56)" fill="var(--c2)">
+        ${repetir(42, (i) => `<rect x="${-5 + (i % 7) * 9}" y="${32 + Math.floor(i / 7) * 9}" width="9" height="9" opacity="${(i % 7 + Math.floor(i / 7)) % 2 ? 0 : 1}"/>`)}
+      </g>
+      <g transform="rotate(-8 76 57)">
+        <path d="M52 27L99 26L101 87L51 91L50 49z" fill="#132d20" opacity=".15" transform="translate(1 1)"/>
+        <path d="M52 27L99 26L101 87L51 91L50 49z"/>
+        <g fill="var(--c2)">${repetir(10, (i) => `<ellipse cx="76" cy="43" rx="4.2" ry="13.2" transform="rotate(${i * 36} 76 56)"/>`)}</g>
+        <circle cx="76" cy="56" r="6.8" fill="#b2833f"/><circle cx="76" cy="56" r="4.5" fill="#80582b"/>
+        <path d="${repetir(30, (i) => `M${53 + (i * 17) % 44} ${29 + (i * 13) % 58}h.35`)}" stroke="#5d5037" stroke-width=".35" opacity=".15"/>
+      </g>
+      ${(portada.lineas || [titulo]).slice(0, 3).map((t, i) => `<text x="8" y="${109 + i * 16}" font-family="${i === 1 ? "Georgia, serif" : "Cabinet Grotesk, system-ui, sans-serif"}" font-size="${i === 1 ? 18 : 20}" font-style="${i === 1 ? "italic" : "normal"}" font-weight="${i === 1 ? 400 : 800}" letter-spacing="-.6">${textoSVG(t)}</text>`).join("")}
+      <text x="8" y="151" font-size="2.7" font-weight="700" letter-spacing=".25">CARA A</text>
+      <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
+    </g>
+    <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#f4eedf" stroke-width=".25" opacity=".11"/>`,
 };
 
-const dibujarPortada = (nombre) =>
+const dibujarPortada = (nombre, cinta) =>
   `<svg viewBox="0 0 100 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <rect width="100" height="156" fill="var(--c1)"/><g fill="var(--c2)">${(PORTADAS[nombre] || PORTADAS.liso)()}</g>
+    <rect width="100" height="156" fill="var(--c1)"/><g fill="var(--c2)">${(PORTADAS[nombre] || PORTADAS.liso)(cinta)}</g>
   </svg>`;
 
 // Casete transparente. Se dibuja tumbado (400 x 252), como entra en el radiocasete;

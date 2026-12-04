@@ -58,7 +58,7 @@ function rellenarFicha(cinta) {
   $("cinta").classList.toggle("en-espera", !tieneMusica(cinta));
   $("canto").replaceChildren(caraLomo(cinta));
   if (cinta.foto) $("frente").replaceChildren(foto(cinta.foto));
-  else $("frente").innerHTML = dibujarPortada(cinta.dibujo);
+  else $("frente").innerHTML = dibujarPortada(cinta.dibujo, cinta);
   $("cinta").innerHTML = $("suelta").innerHTML = dibujarCasete(true, cinta.titulo);
   $("dentro").innerHTML = dibujarCasete(false, cinta.titulo);
 
