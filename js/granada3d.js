@@ -97,7 +97,9 @@ export function crear(lienzo, { vale, decir }) {
 
   /* ---------- Fases ---------- */
 
-  let hotel = ""; // "", llave (colgando), yendo, dentro, volviendo, fuera
+  let hotel = ""; // "", llave (colgando), yendo, dentro, casa (se vuelve al salón)
+  let hablado = false; // lo que se dicen mientras anochece
+  let oscuro = false;
   let empezado = false;
   let despedida = false;
   const telon = () => { pasar("telon"); avisar("ambiente", "telon"); };
@@ -165,20 +167,40 @@ export function crear(lienzo, { vale, decir }) {
       });
     },
     tarde(dt) { maqueta.pintar(dt); },
-    noche(dt) {
+    noche(dt) { // el sol se pone y se va haciendo de noche mientras hablan
       maqueta.pintar(dt);
-      if (maqueta.horaNocturna() < 5) return;
+      if (!hablado && t > 2.4) {
+        hablado = true;
+        maqueta.dejarSitio(lienzo.clientHeight < 600 ? 0.85 : 0.62);
+        conversar(vale.noche, maqueta, () => {
+          maqueta.callar();
+          maqueta.deprisa();
+        });
+      }
+      if (!oscuro && maqueta.horaNocturna() > 2) {
+        oscuro = true;
+        avisar("ambiente", "maqueta noche");
+      }
+      if (!hablado || charla || maqueta.horaNocturna() < 5) return;
       pasar("fin");
-      maqueta.dejarSitio(lienzo.clientHeight < 600 ? 0.85 : 0.62);
-      conversar(vale.noche, maqueta, () => {
-        maqueta.callar();
-        avisar("fin");
-      });
+      avisar("fin");
     },
     fin(dt) {
       maqueta.pintar(dt);
-      if (hotel === "yendo" && maqueta.enElHotel()) { hotel = "dentro"; avisar("viaje", false); avisar("paso", 7); }
-      if (hotel === "volviendo" && maqueta.enElMirador()) { hotel = "fuera"; avisar("viaje", false); avisar("paso", 8); }
+      if (hotel === "yendo" && maqueta.enElHotel()) {
+        hotel = "dentro";
+        avisar("viaje", false);
+        conversar(vale.habitacion, maqueta, () => {
+          maqueta.callar();
+          maqueta.brindar();
+          avisar("paso", 7);
+        });
+      }
+      if (hotel === "casa" && t > 0.65) {
+        hotel = "dentro";
+        avisar("salon");
+        avisar("ambiente", "maqueta noche"); // por si se vuelve a abrir el vale
+      }
     },
   };
 
@@ -232,17 +254,17 @@ export function crear(lienzo, { vale, decir }) {
       } else if (fase === "tarde") {
         pasar("noche");
         maqueta.anochecer();
-        avisar("ambiente", "maqueta noche");
         avisar("paso", 5);
-      } else if (hotel === "llave" || (hotel === "fuera" && conBoton)) {
+      } else if (hotel === "llave") {
         hotel = "yendo";
         s.ponerGiro(0);
         maqueta.irAlHotel();
         avisar("viaje", true);
       } else if (hotel === "dentro" && conBoton) {
-        hotel = "volviendo";
-        maqueta.volver();
-        avisar("viaje", true);
+        hotel = "casa";
+        t = 0;
+        avisar("musica"); // dentro del toque, o el móvil no la deja sonar
+        avisar("ambiente", "maqueta noche casa telon");
       }
       return false; // lo del final sale con el aviso "fin"
     },

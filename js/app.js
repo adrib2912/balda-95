@@ -52,7 +52,7 @@ function rellenarFicha(cinta) {
   if (datos) tapa.append(crear("p", datos));
   $("dorso").replaceChildren(tapa, ...(cinta.nota ? [crear("p", cinta.nota)] : []));
   $("voltear").hidden = !cinta.album && !cinta.nota;
-  $("ver-vale").hidden = !creadas[cinta.vale?.tipo]; // solo si ya se ha abierto
+  $("ver-vale").hidden = !creadas.has(cinta.vale); // solo si ya se ha abierto
 
   $("nombre").textContent = cinta.titulo;
   $("detalle").textContent = cinta.detalle || "";
@@ -124,7 +124,7 @@ async function sacar(i) {
   cuerpo.add("leyendo");
   $("guardar").focus({ preventScroll: true });
   const { vale } = C.cintas[i];
-  if (vale && !creadas[vale.tipo]) caerPapelito(vale);
+  if (vale && !creadas.has(vale)) caerPapelito(vale);
 }
 
 async function guardar(quedaBajada) {
@@ -367,7 +367,7 @@ async function caerPapelito(vale) {
 
 // Cada tipo de vale es un módulo de js/ con crear(lienzo, { vale, decir }), que devuelve { tocar(), activar(si) }.
 const SORPRESAS = { ramo: "./ramo3d.js", granada: "./granada3d.js", salon: "./salon3d.js" };
-const creadas = {};
+const creadas = new Map(); // de cada vale, su escena
 let sorpresa = null; // la que está a la vista: { vale, completa, modelo }
 
 // Al cerrarla, el papelito ya no vuelve a salir: queda el botón "Ver el vale".
@@ -381,14 +381,15 @@ async function abrirSorpresa(vale) {
 // La intro es una escena más, que se cierra sola al terminar o con "Saltar".
 async function abrirEscena(vale) {
   $("sorpresa-cerrar").textContent = vale.cerrar || "Cerrar";
-  sorpresa = creadas[vale.tipo] ||= { vale, paso: 0, completa: false, modelo: null, ambiente: vale.ambiente, lienzo: crear("canvas") };
+  if (!creadas.has(vale)) creadas.set(vale, { vale, paso: 0, completa: false, modelo: null, ambiente: vale.ambiente, lienzo: crear("canvas") });
+  sorpresa = creadas.get(vale);
   const esta = sorpresa;
   pintarPaso();
   pintarFrase();
   $("sorpresa").dataset.ambiente = esta.ambiente || "";
   pintarFinal();
   $("sorpresa-escena").replaceChildren(esta.lienzo);
-  $("sorpresa").showModal();
+  if (!$("sorpresa").open) $("sorpresa").showModal();
   if (vale === C.intro) $("sorpresa").focus(); // sin cerco en "Saltar" nada más entrar
   try {
     if (!esta.modelo) {
@@ -414,6 +415,14 @@ async function abrirEscena(vale) {
       esta.lienzo.addEventListener("pista", (e) => {
         esta.pista = e.detail;
         if (sorpresa === esta) pintarPaso();
+      });
+      // Del hotel se vuelve al salón: la música arranca con el toque y la escena cambia con el telón echado.
+      esta.lienzo.addEventListener("musica", encenderTele);
+      esta.lienzo.addEventListener("salon", () => {
+        if (sorpresa !== esta) return;
+        if (!C.final) return $("sorpresa").close();
+        esta.modelo.activar(false);
+        abrirEscena(Object.assign(C.final, { final: true, colores: C.cintas.map((c) => c.colores), flores: !$("jarron").hidden }));
       });
       esta.lienzo.addEventListener("fin", () => { if (sorpresa === esta) terminarSorpresa(); });
     }
@@ -523,6 +532,7 @@ function pintarFinal() {
 function terminarSorpresa() {
   if (sorpresa.vale === C.intro) return $("sorpresa").close();
   if (sorpresa.completa) return;
+  if (sorpresa.vale.tipo === "granada") prepararTele();
   sorpresa.completa = true;
   sorpresa.cielo = false;
   pintarFrase();
@@ -597,6 +607,38 @@ window.onYouTubeIframeAPIReady = () => {
     },
   });
 };
+
+// La canción del final tiene su propio vídeo, dentro de la pantalla de las sorpresas.
+let tele = null;
+let teleLista = false;
+let teleEncendida = false;
+function prepararTele() {
+  if (tele || !C.final?.youtube || !window.YT?.Player) return;
+  const videoId = codigoYoutube(C.final.youtube);
+  tele = new YT.Player("tele-video", {
+    width: "100%",
+    height: "100%",
+    videoId,
+    playerVars: { playsinline: 1, rel: 0, loop: 1, playlist: videoId },
+    events: {
+      onReady() {
+        teleLista = true;
+        $("tele").classList.add("lista");
+        if (teleEncendida) tele.playVideo();
+      },
+    },
+  });
+}
+function encenderTele() {
+  teleEncendida = true;
+  if (listo && cancion) player.pauseVideo(); // la cinta que estuviera puesta
+  prepararTele();
+  if (teleLista) tele.playVideo();
+}
+function apagarTele() {
+  teleEncendida = false;
+  if (teleLista) tele.pauseVideo();
+}
 
 let avance = 0; // de 0 a 1, lo que va de canción
 // La cinta pasa de una bobina a la otra según avanza la canción.
@@ -698,10 +740,14 @@ async function empezar() {
   };
   $("sorpresa-cerrar").onclick = () => $("sorpresa").close();
   $("sorpresa").addEventListener("close", () => {
-    if (sorpresa.vale !== C.intro) return sorpresa.modelo?.activar(false);
-    sorpresa.modelo?.quitar();
+    const { vale, modelo } = sorpresa;
+    apagarTele();
+    if (vale.tipo !== "salon") return modelo?.activar(false);
+    modelo?.quitar();
+    creadas.delete(vale);
     sorpresa = null;
-    caerCintas();
+    if (vale === C.intro) caerCintas();
+    else elegir(null); // de vuelta a la estantería
   });
   $("expulsar").onclick = () => enTurno(() => metida && sacarDelRadio());
   addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta !== null && !$("sorpresa").open) elegir(null); });

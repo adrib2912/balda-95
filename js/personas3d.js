@@ -4,7 +4,7 @@ import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const ASPECTO = {
-  morena: { piel: "#d9986c", rubor: "#d9694f", pelo: "#2c1c18", reflejo: "#5f3f30", iris: ["#8a5a35", "#3b2115"], ceja: "#2a1a15", labio: "#b8564f", pijama: "#d42a3c", aro: true, raya: 0.03 },
+  morena: { piel: "#d9986c", rubor: "#d9694f", pelo: "#1d1210", reflejo: "#40291f", iris: ["#8a5a35", "#3b2115"], ceja: "#2a1a15", labio: "#b8564f", pijama: "#d42a3c", aro: true, raya: 0.03 },
   clara: { piel: "#f5c8ac", rubor: "#f08a80", pelo: "#18161c", reflejo: "#4a4450", iris: ["#a9b777", "#57683f"], ceja: "#241c1e", labio: "#cf6a6c", pijama: "#1f7a4d", aro: false, raya: -0.01 },
 };
 // arriba y abajo: párpados, de 0 a 1. ceja: cuánto sube, y pena: cuánto se inclina hacia fuera.
@@ -119,7 +119,7 @@ export function crearPersona(nombre) {
     const brillo = Math.exp(-(((p.y - CARA - 0.2 + 0.02 * Math.sin(a * 23)) / 0.045) ** 2)); // corona de luz
     return { color: color.copy(C.pelo).lerp(C.reflejo, clamp(hebra * hebra * 0.5 + brillo * 0.7, 0, 1)), largo: 0 };
   });
-  poner(gPelo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, envMapIntensity: 0.9 }), cuello).receiveShadow = true;
+  poner(gPelo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.9 }), cuello).receiveShadow = true;
 
   /* Ojos, con párpados del color de la piel */
   const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }).getContext("2d");

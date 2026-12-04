@@ -87,6 +87,7 @@ const ruido = (() => {
     granada: () => { nota({ f: azar(150, 240), hasta: 70, dura: 0.08, vol: azar(0.1, 0.22), tipo: "triangle" }); roce({ f: azar(400, 900), q: 0.8, dura: 0.04, vol: 0.1, tipo: "lowpass" }); },
     llave: () => { for (let i = 0; i < 9; i++) campana(0.25 + i * 0.09 + azar(0, 0.05), azar(2300, 4600), 0.05 * (1 - i / 11)); },
     cerradura: () => { clac(0, 1.3, 0.35); clac(0.14, 0.6, 0.6); nota({ en: 0.14, f: 120, hasta: 60, dura: 0.16, vol: 0.35, tipo: "triangle" }); [659, 831, 988, 1319].forEach((f, i) => campana(0.6 + i * 0.13, f, 0.08)); },
+    brindis: () => { nota({ f: 260, hasta: 900, dura: 0.05, vol: 0.4, tipo: "triangle" }); roce({ f: 900, q: 0.7, dura: 0.06, vol: 0.4 }); roce({ en: 0.08, f: 6500, q: 0.6, dura: 1.6, ataque: 0.1, vol: 0.07 }); campana(1.15, 2093, 0.09); campana(1.19, 2637, 0.08); },
     carraca: () => roce({ f: 2300, q: 3, dura: 0.016, vol: 0.22 }),
     rodillo: () => roce({ f: azar(1300, 1700), q: 4, dura: 0.014, vol: 0.12 }),
     parar: (i) => { nota({ f: 150 + i * 25, hasta: 70, dura: 0.12, vol: 0.45, tipo: "triangle" }); clac(0, 0.8 + i * 0.1, 0.3); },

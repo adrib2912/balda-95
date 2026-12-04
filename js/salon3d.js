@@ -1,4 +1,5 @@
-// La intro: un salón en Navidad. Ven la tele, una pide música, la otra se levanta y se investiga la estantería.
+// El salón en Navidad. En la intro ven la tele, una pide música, la otra se levanta y se investiga la estantería.
+// Con vale.final es la última escena: suena la música y están todos acurrucados bajo la manta.
 import * as THREE from "three";
 import { crearEscena } from "./escena3d.js";
 import { apertura, crearGato } from "./gatos3d.js";
@@ -16,6 +17,8 @@ const PLANOS = {
   salon: { a: [-0.55, 1.5, 0], desde: [0.1, 0.14, 1], ancho: 1.95, alto: 1.75 },
   sofa: { a: [0, 1.02, 0.1], desde: [0.04, 0.12, 1], ancho: 0.92, alto: 1.0 },
   estanteria: { a: [E.x, 1.2, -0.4], desde: [-0.3, 0.2, 1], ancho: 0.82, alto: 1.4 },
+  radio: { a: [E.x + 0.05, 1.02, E.z], desde: [-0.16, 0.12, 1], ancho: 0.62, alto: 0.62 },
+  juntas: { a: [0, 1.03, 0.05], desde: [0.03, 0.1, 1], ancho: 0.82, alto: 1.12 },
   cintas: { a: [E.x, 1.53, E.z], desde: [0, 0.02, 1], ancho: 0.3, alto: 0.3 },
 };
 const SOFA = { asiento: 0.6, x: 0.52, z: 0.02 };
@@ -43,7 +46,7 @@ export function crear(lienzo, { vale, decir }) {
   luzTele.position.set(0, 1.2, 2.5);
   grupo.add(luzArbol, luzTele);
 
-  const salon = crearSalon(s, vale.colores || []);
+  const salon = crearSalon(s, vale.colores || [], vale.flores);
 
   /* ---------- Ellas y los gatitos ---------- */
 
@@ -60,8 +63,8 @@ export function crear(lienzo, { vale, decir }) {
   naranja.raiz.position.set(0, 1.2, -0.6); // en el respaldo
   negro.raiz.position.set(0, SOFA.asiento, 0.08);
 
-  // Mantita sobre las piernas de la que se queda
-  {
+  // Mantita sobre las piernas: de la que se queda o, al final, de las dos. ancho: la mitad de lo que mide. piernas: dónde hace bulto.
+  function manta(ancho, bulto) {
     const g = new THREE.PlaneGeometry(1, 1, 36, 36);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -69,20 +72,55 @@ export function crear(lienzo, { vale, decir }) {
       const v = p.getY(i) + 0.5; // de la tripa a los pies
       const sobre = Math.min(v / 0.55, 1); // encima de las piernas
       const cuelga = Math.max(0, v - 0.55) / 0.45; // por delante del cojín
-      const alto = (0.15 + 0.05 * sobre + 0.025 * Math.cos(u * 9.5 - Math.PI)) * (1 - smoothstep(Math.abs(u), 0.55, 1));
-      p.setXYZ(i, u * (0.33 + 0.02 * v), lerp(0.025 + alto, 0.01, smoothstep(cuelga, 0, 0.25)) - cuelga * 0.26, 0.13 + sobre * 0.31 + Math.sin(Math.min(1, cuelga * 3) * 1.57) * 0.06 + cuelga * 0.012 * Math.sin(u * 14));
+      const alto = (0.15 + 0.05 * sobre + bulto(u)) * (1 - smoothstep(Math.abs(u), 1 - 0.15 / ancho, 1));
+      g.attributes.uv.setX(i, 0.5 + u * ancho * 1.5);
+      p.setXYZ(i, u * (ancho + 0.02 * v), lerp(0.025 + alto, 0.01, smoothstep(cuelga, 0, 0.25)) - cuelga * 0.26, 0.13 + sobre * 0.31 + Math.sin(Math.min(1, cuelga * 3) * 1.57) * 0.06 + cuelga * 0.012 * Math.sin(u * ancho * 42));
     }
     g.computeVertexNormals();
-    const manta = malla(g, salon.cuadros);
-    manta.position.copy(morena.raiz.position);
-    manta.rotation.y = 0.05;
+    return malla(g, salon.cuadros);
+  }
+  if (vale.final) {
+    manta(0.84, (u) => 0.03 * Math.cos(Math.abs(u) * 7.5 - 3.7)).position.set(0, SOFA.asiento, SOFA.z + 0.02);
+    morena.raiz.position.x = -0.4;
+    clara.raiz.position.x = 0.4;
+    // Los gatitos, entre las dos, asoman la cabeza por la manta
+    naranja.raiz.position.set(-0.17, SOFA.asiento - 0.06, 0.12);
+    negro.raiz.position.set(0.17, SOFA.asiento - 0.06, 0.12);
+    for (const g of [naranja, negro]) g.raiz.scale.setScalar(0.52);
+  } else {
+    const m = manta(0.33, (u) => 0.025 * Math.cos(u * 9.5 - Math.PI));
+    m.position.copy(morena.raiz.position);
+    m.rotation.y = 0.05;
+  }
+
+  // Notas que salen del radiocasete y corazones
+  const flota = (vale.final ? ["♪", "♥", "♫", "♪", "♥", "♫", "♥"] : []).map((signo, i) => {
+    const c = Object.assign(document.createElement("canvas"), { width: 96, height: 96 }).getContext("2d");
+    Object.assign(c, { fillStyle: signo === "♥" ? "#ff5f7f" : ["#ffd21f", "#fff6e8"][i % 2], font: "700 78px system-ui, sans-serif", textAlign: "center", textBaseline: "middle" });
+    c.fillText(signo + "\uFE0E", 48, 50);
+    const map = new THREE.CanvasTexture(c.canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+    grupo.add(o);
+    return { o, i, corazon: signo === "♥" };
+  });
+  function flotar(reloj) {
+    for (const { o, i, corazon } of flota) {
+      const u = (reloj * 0.16 + i / flota.length) % 1;
+      const enRadio = fase === "radio";
+      o.visible = !(enRadio && corazon);
+      const x = enRadio ? E.x - 0.2 + Math.sin(i * 2.6) * 0.22 : corazon ? Math.sin(i * 2) * 0.12 : (i % 2 ? 1 : -1) * 0.72;
+      o.position.set(x + Math.sin(u * 7 + i) * 0.05, (enRadio ? 1.02 : corazon ? 1.6 : 1.3) + u * 0.7, enRadio ? -0.5 : 0.2);
+      o.material.opacity = Math.sin(u * Math.PI);
+      o.scale.setScalar(corazon ? 0.11 : 0.15);
+    }
   }
 
   /* ---------- Cámara ---------- */
 
   const plano = (nombre) => { const { a, desde, ancho, alto } = PLANOS[nombre]; return [...a, ...desde, ancho, alto]; };
-  let ahora = plano("tele");
-  let meta = plano("teleCerca");
+  let ahora = plano(vale.final ? "radio" : "tele");
+  let meta = plano(vale.final ? "radio" : "teleCerca");
   let ritmo = 0.35;
   let baja = 0;
   const mirar = new THREE.Vector3();
@@ -92,7 +130,7 @@ export function crear(lienzo, { vale, decir }) {
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
     const d = Math.max(alto / tan, ancho / (tan * camara.aspect));
     // El cuadro de diálogo y el botón tapan lo de abajo: se mira un poco más bajo para que ellas queden arriba.
-    baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : 0, 2, 0.016);
+    baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : fase === "juntas" || fase === "radio" ? 0.28 : 0, 2, 0.016);
     mirar.set(x, y - baja * d * tan, z);
     dir.set(dx, dy, dz).normalize();
     camara.position.copy(mirar).addScaledVector(dir, d);
@@ -103,7 +141,7 @@ export function crear(lienzo, { vale, decir }) {
 
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
   const lineas = vale.dialogo;
-  let fase = "tele"; // tele, sofa, charla, camina, pregunta, entra, fin
+  let fase = vale.final ? "radio" : "tele"; // tele, sofa, charla, camina, pregunta, entra, fin. Al final: radio, juntas
   let t = 0;
   let reloj = 0;
   let tCamina = -1;
@@ -149,12 +187,33 @@ export function crear(lienzo, { vale, decir }) {
   const caraDe = (p, v) => v.copy(p.raiz.position).setY(p.raiz.position.y + 0.72);
   const [cM, cC] = [new THREE.Vector3(), new THREE.Vector3()];
 
+  // Cabeza con cabeza, meciéndose con la música.
+  function acurrucar(dt, quieto) {
+    const vaiven = quieto ? 0 : Math.sin(reloj * 1.5) * 0.018;
+    const rato = quieto ? 0.9 : (reloj * 0.1) % 1;
+    flotar(quieto ? 1.7 : reloj);
+    caraDe(morena, cM);
+    caraDe(clara, cC);
+    morena.raiz.rotation.set(0, 0.12, -0.07 + vaiven);
+    clara.raiz.rotation.set(0, -0.12, 0.07 + vaiven);
+    morena.pintar(dt, reloj, { objetivo: TELE, inclina: -0.17, feliz: rato < 0.72, cara: "ilusion", quieto });
+    clara.pintar(dt, reloj, { objetivo: rato > 0.3 && rato < 0.5 ? cM : TELE, inclina: 0.17, feliz: rato < 0.26 || rato > 0.55, cara: "ilusion", quieto });
+    naranja.pintar(dt, reloj, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato < 0.8, inclina: -0.12 + vaiven * 2, rapidez: 4, quieto });
+    negro.pintar(dt, reloj + 3, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato > 0.4 && rato < 0.9, inclina: 0.1 - vaiven * 2, rapidez: 4, quieto });
+  }
+
   let primero = true;
   function alPintar(dt) {
     const quieto = dt > 1; // "reducir movimiento"
     if (primero) { primero = false; dt = Math.min(dt, 0.016); }
     reloj += dt;
     t += dt;
+    if (vale.final && !telon && reloj > 0.25) { telon = true; avisar("ambiente", "maqueta salon casa"); }
+    if (fase === "radio" && t > 3.6) {
+      pasar("juntas");
+      meta = plano("juntas");
+      ritmo = 0.9;
+    }
     if (fase === "tele" && t > 3.3) {
       pasar("sofa");
       ahora = plano("salon");
@@ -183,6 +242,8 @@ export function crear(lienzo, { vale, decir }) {
     ahora = ahora.map((v, k) => damp(v, meta[k], ritmo, dt));
     salon.pintar(quieto ? 0 : reloj, { haciaTele: fase === "tele", aviso: fase === "pregunta" });
     luzTele.intensity = 3.2 + (quieto ? 0 : Math.sin(reloj * 9) * 0.5 + Math.sin(reloj * 23) * 0.4);
+
+    if (vale.final) return acurrucar(dt, quieto);
 
     const va = tCamina >= 0;
     if (va) {

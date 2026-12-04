@@ -446,6 +446,12 @@ h2 {
 [data-ambiente~="salon"] { background: #232a55; }
 [data-ambiente~="salon"]::before { display: none; }
 [data-ambiente~="salon"] .telon { background: var(--pared); }
+[data-ambiente~="casa"] .telon { background: #232a55; }
+/* El vídeo de la canción del final, en una tele pequeña. Tiene que verse: si el móvil no la deja sonar sola, se toca. */
+.tele { position: absolute; visibility: hidden; width: min(100%, 330px); height: 212px; overflow: hidden; border: 8px solid #111216; border-radius: 16px; background: #111216; box-shadow: 0 10px 24px #0006; }
+.tele iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 8px; }
+[data-ambiente~="salon"][data-ambiente~="casa"] .tele.lista { position: static; visibility: visible; pointer-events: auto; }
+[data-ambiente~="salon"][data-ambiente~="casa"] .poner { display: none; }
 .dialogo[data-gato="morena"] .dialogo-nombre { background: #ff8fb0; }
 .dialogo[data-gato="clara"]::before { left: auto; right: max(36%, 138px); }
 .dialogo[data-gato="clara"] .dialogo-nombre { right: 18px; left: auto; background: #7be0a4; }
@@ -478,8 +484,9 @@ h2 {
 [data-ambiente~="maqueta"] .misiva { position: absolute; right: 18px; bottom: max(22px, env(safe-area-inset-bottom)); left: 18px; width: auto; margin: 0 auto; }
 /* Con la nota bajada, el botón de la llave queda encima de lo que asoma */
 .con-llave .poner { display: block; margin-bottom: 44px; }
+.con-llave.con-cielo .poner { display: none; }
 .con-llave .misiva.doblada { transform: translateY(calc(100% - 18px)) rotate(1deg); }
-.de-viaje .poner, .de-viaje .misiva { visibility: hidden; }
+.de-viaje .poner, .de-viaje .misiva, .con-cielo .misiva { visibility: hidden; }
 .de-viaje h2 { visibility: hidden; }
 .completo [hidden] { display: none !important; }
 @keyframes llegar { from { transform: translateY(110%) rotate(7deg); } }

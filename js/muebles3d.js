@@ -11,7 +11,8 @@ const VERDE = "#1f7a4d";
 const AMARILLO = "#ffd21f";
 const COLORES = [AMARILLO, "#ff5a4d", "#4fc3ff", "#6be08a", "#ff8fd0"];
 
-export function crearSalon({ grupo, malla }, cintas) {
+// flores: en vez de la flor de Pascua, el jarrón con el ramo.
+export function crearSalon({ grupo, malla }, cintas, flores) {
   const azar = crearAzar(12);
   const mate = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
   const caja = (w, h, d, r, m, x, y, z, padre = grupo) => malla(new RoundedBoxGeometry(w, h, d, 3, r), m, padre, x, y, z);
@@ -270,11 +271,18 @@ export function crearSalon({ grupo, malla }, cintas) {
   caja(0.62, 0.26, 0.15, 0.045, mate("#f3efe6", { roughness: 0.5 }), E.x - 0.2, 0.91, -0.7, fondo);
   caja(0.17, 0.09, 0.012, 0.005, oscuro, E.x - 0.2, 0.92, -0.622, fondo);
   malla(new THREE.TorusGeometry(0.2, 0.013, 8, 30, Math.PI).scale(1, 0.4, 1), oscuro, fondo, E.x - 0.2, 1.03, -0.7);
+  if (flores) {
+    const ramo = new THREE.TextureLoader().load("css/jarron.webp");
+    ramo.colorSpace = THREE.SRGBColorSpace;
+    const jarron = lamina(0.36, 0.414, new THREE.MeshBasicMaterial({ map: ramo, transparent: true, color: "#e8d6cc" }), -0.62, fondo);
+    jarron.position.x = E.x + 0.45;
+    jarron.position.y = 0.98;
+  }
   // Flor de Pascua
-  malla(new THREE.CylinderGeometry(0.085, 0.065, 0.13, 20), mate(AMARILLO), fondo, E.x + 0.47, 0.845, -0.7);
+  if (!flores) malla(new THREE.CylinderGeometry(0.085, 0.065, 0.13, 20), mate(AMARILLO), fondo, E.x + 0.47, 0.845, -0.7);
   const gHoja = new THREE.SphereGeometry(0.075, 10, 8).scale(0.42, 0.12, 1).translate(0, 0, 0.065);
   const hojas = [mate(VERDE), mate(ROJO)];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < (flores ? 0 : 18); i++) {
     const piso = i < 7 ? 0 : i < 13 ? 1 : 2;
     malla(gHoja, hojas[Math.min(piso, 1)], fondo, E.x + 0.47, 0.96 + [0, 0.03, 0.05][piso], -0.7).rotation.set(piso === 2 ? -0.7 : -0.15, i * 2.4, 0, "YXZ");
   }

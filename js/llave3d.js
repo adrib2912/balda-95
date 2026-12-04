@@ -263,7 +263,7 @@ export function crearHotel({ hotel }, { casas, halo }) {
   const matRotulo = new THREE.MeshLambertMaterial({ map: rotulo, alphaTest: 0.5, emissive: "#ffffff", emissiveMap: rotulo, emissiveIntensity: 0, side: THREE.DoubleSide });
   const letrero = poner(new THREE.PlaneGeometry(0.46, 0.115).translate(0, 0.0575, 0), matRotulo, 0, h + 0.035, F - 0.04);
 
-  // La habitación: luz cálida, cortinas y dos siluetas
+  // La habitación: luz cálida, cortinas, ellas dos y una botella de cava
   const cuarto = textura(660, 495, (c) => {
     const b = c.createRadialGradient(330, 190, 20, 330, 240, 420);
     b.addColorStop(0, "#fff0b8");
@@ -284,29 +284,89 @@ export function crearHotel({ hotel }, { casas, halo }) {
       c.restore();
     }
   });
-  const gato = (lado) => textura(256, 300, (c) => {
-    if (lado > 0) { c.translate(256, 0); c.scale(-1, 1); }
-    c.fillStyle = c.strokeStyle = lado < 0 ? "#6e2c12" : "#2a1226";
-    c.beginPath(); c.ellipse(128, 238, 62, 92, 0, 0, 7); c.fill();
-    c.beginPath(); c.ellipse(128, 108, 80, 66, 0, 0, 7); c.fill();
-    for (const l of [-1, 1]) {
+  // Ellas dos, de papel: melena larga, pijama y una copa en la mano. "abre" dibuja la boca abierta.
+  const persona = ({ piel, rubor, pelo, reflejo, pijama, aro }, lado, abre) => textura(360, 440, (c) => {
+    if (lado > 0) { c.translate(360, 0); c.scale(-1, 1); } // la copa, siempre hacia el centro
+    const forma = (color, pintar, l = 6) => {
       c.beginPath();
-      c.moveTo(128 + l * 78, 96);
-      c.quadraticCurveTo(128 + l * 80, 40, 128 + l * 66, 12);
-      c.quadraticCurveTo(128 + l * 36, 30, 128 + l * 14, 52);
+      pintar();
+      c.fillStyle = color;
       c.fill();
+      c.strokeStyle = "#2b1712";
+      c.lineWidth = l;
+      c.stroke();
+    };
+    forma(pelo, () => { c.moveTo(24, 400); c.bezierCurveTo(14, 260, 22, 210, 24, 150); c.bezierCurveTo(30, -26, 280, -26, 286, 150); c.bezierCurveTo(288, 210, 296, 300, 280, 400); c.closePath(); });
+    forma(pijama, () => { c.moveTo(62, 440); c.bezierCurveTo(60, 330, 90, 282, 155, 282); c.bezierCurveTo(220, 282, 250, 330, 248, 440); c.closePath(); });
+    c.fillStyle = "#fff6e8";
+    for (const [x, y] of [[98, 350], [140, 335], [186, 352], [120, 392], [164, 388], [210, 396]]) { c.beginPath(); c.ellipse(x, y, 7, 9, 0.3, 0, 7); c.fill(); }
+    // Copa y brazo levantado
+    c.lineCap = "round";
+    for (const [color, l] of [["#2b1712", 50], [pijama, 39]]) { c.strokeStyle = color; c.lineWidth = l; c.beginPath(); c.moveTo(222, 376); c.lineTo(290, 258); c.stroke(); }
+    c.save();
+    c.translate(0, -96);
+    c.strokeStyle = "#fffbe8";
+    c.lineWidth = 6;
+    c.beginPath(); c.moveTo(316, 296); c.lineTo(310, 344); c.moveTo(292, 346); c.lineTo(328, 348); c.stroke();
+    forma("#ffd95e", () => { c.moveTo(304, 212); c.lineTo(344, 216); c.bezierCurveTo(344, 270, 334, 298, 316, 298); c.bezierCurveTo(300, 296, 298, 262, 304, 212); }, 4);
+    c.fillStyle = "#fffbe8";
+    for (const [x, y] of [[316, 236], [330, 252], [314, 266], [324, 280]]) { c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); }
+    forma(piel, () => c.ellipse(304, 320, 21, 19, 0, 0, 7), 5);
+    c.restore();
+    // Cara
+    forma(piel, () => { c.moveTo(52, 158); c.bezierCurveTo(52, 60, 258, 60, 258, 158); c.bezierCurveTo(258, 250, 205, 276, 155, 276); c.bezierCurveTo(105, 276, 52, 250, 52, 158); }, 4);
+    c.fillStyle = rubor;
+    for (const x of [84, 226]) { c.beginPath(); c.ellipse(x, 210, 23, 14, 0, 0, 7); c.fill(); }
+    c.strokeStyle = "#21110e";
+    c.lineWidth = 9;
+    for (const x of [106, 204]) { c.beginPath(); c.arc(x, 184, 25, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); }
+    c.lineWidth = 8;
+    for (const l of [-1, 1]) { c.beginPath(); c.moveTo(155 + l * 32, 134); c.quadraticCurveTo(155 + l * 56, 122, 155 + l * 76, 138); c.stroke(); }
+    c.lineWidth = 5;
+    c.beginPath(); c.arc(155, 202, 8, 0.3, Math.PI - 0.3); c.stroke();
+    if (aro) { c.strokeStyle = "#ffffff"; c.lineWidth = 4; c.beginPath(); c.arc(166, 209, 6, -0.6, 3.4); c.stroke(); }
+    if (abre) forma("#8c2233", () => { c.moveTo(130, 224); c.quadraticCurveTo(155, 230, 180, 224); c.bezierCurveTo(180, 262, 130, 262, 130, 224); }, 5);
+    else { c.strokeStyle = "#8c2f33"; c.lineWidth = 7; c.beginPath(); c.arc(155, 214, 24, 0.5, Math.PI - 0.5); c.stroke(); }
+    // Flequillo con la raya en medio y mechones por delante
+    for (const l of [-1, 1]) {
+      forma(pelo, () => { c.moveTo(155, 24); c.bezierCurveTo(155 + l * 20, 100, 155 + l * 96, 110, 155 + l * 100, 190); c.bezierCurveTo(155 + l * 102, 260, 155 + l * 84, 330, 155 + l * 96, 376); c.bezierCurveTo(155 + l * 136, 330, 155 + l * 134, 220, 155 + l * 130, 150); c.bezierCurveTo(155 + l * 124, 60, 155 + l * 60, 22, 155, 24); }, 4);
+      c.strokeStyle = reflejo;
+      c.lineWidth = 6;
+      c.beginPath(); c.arc(155, 150, 104, Math.PI * (l < 0 ? 1.2 : 1.66), Math.PI * (l < 0 ? 1.34 : 1.8)); c.stroke();
     }
-    c.lineWidth = 24;
-    c.beginPath(); c.moveTo(74, 290); c.bezierCurveTo(0, 290, 10, 210, 34, 196); c.stroke();
   });
   const matCuarto = new THREE.MeshBasicMaterial({ map: cuarto, color: "#34304c" });
   poner(new THREE.PlaneGeometry(VENTANA.w, VENTANA.h), matCuarto, 0, suite, F + 0.004);
-  const gatos = [-1, 1].map((l) => {
-    const g = new THREE.PlaneGeometry(0.094, 0.11, 1, 1).translate(0, 0.055, 0);
-    const m = poner(g, new THREE.MeshBasicMaterial({ map: gato(l), transparent: true, alphaTest: 0.2 }), l * 0.05, 0, F + 0.006 + l * 0.0004);
+  const ASPECTO = [
+    { nombre: "morena", piel: "#d99a6e", rubor: "#d4694f99", pelo: "#231512", reflejo: "#59392d", pijama: "#d42a3c", aro: true },
+    { nombre: "clara", piel: "#f9d0b5", rubor: "#f0857b99", pelo: "#18151c", reflejo: "#4d4655", pijama: "#1f7a4d" },
+  ];
+  const ellas = [-1, 1].map((l, i) => {
+    const mapas = [false, true].map((abre) => persona(ASPECTO[i], l, abre));
+    const m = poner(new THREE.PlaneGeometry(0.108, 0.132).translate(0, 0.066, 0), new THREE.MeshBasicMaterial({ map: mapas[0], alphaTest: 0.4 }), 0, 0, F + 0.006 + i * 0.0006);
     m.visible = false;
-    return { m, l };
+    return { m, l, mapas, nombre: ASPECTO[i].nombre };
   });
+  const cava = poner(new THREE.PlaneGeometry(0.036, 0.066), new THREE.MeshBasicMaterial({ alphaTest: 0.4, map: textura(180, 330, (c) => {
+    c.strokeStyle = "#1c2a1e";
+    c.lineWidth = 6;
+    c.fillStyle = "#2c5a3a";
+    c.beginPath(); c.moveTo(74, 20); c.lineTo(106, 20); c.lineTo(108, 92); c.bezierCurveTo(136, 130, 138, 150, 138, 230); c.lineTo(42, 230); c.bezierCurveTo(42, 150, 44, 130, 72, 92); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "#f2c14e";
+    c.beginPath(); c.roundRect(68, 8, 44, 78, 8); c.fill(); c.stroke();
+    c.fillStyle = "#fff6e0";
+    c.fillRect(46, 150, 88, 44);
+    c.fillStyle = "#8f1230";
+    c.font = '800 32px "Cabinet Grotesk", system-ui, sans-serif';
+    c.textAlign = "center";
+    c.fillText("CAVA", 90, 183);
+    c.fillStyle = "#dfe6ee";
+    c.beginPath(); c.moveTo(14, 206); c.lineTo(166, 206); c.lineTo(146, 324); c.lineTo(34, 324); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "#ffffff";
+    for (const x of [34, 62, 90, 120, 146]) { c.beginPath(); c.roundRect(x - 14, 192, 26, 22, 6); c.fill(); }
+    c.fillStyle = "#b7c3d1";
+    c.fillRect(34, 236, 110, 8);
+  }) }), 0, suite - 0.062, F + 0.009);
   // Lo que asoma por debajo de la ventana queda detrás de este antepecho.
   const antepecho = textura(440, 200, (c) => {
     c.fillStyle = "#fff3de";
@@ -337,8 +397,9 @@ export function crearHotel({ hotel }, { casas, halo }) {
     raiz,
     cerradura: (v) => raiz.localToWorld(v.copy(cerradura)),
     // noche: de 0 a 1. t: segundos desde que se abre la puerta (negativo si no se ha abierto).
+    // quien y habla: la que habla y cuánto abre la boca. brindis: segundos desde que chocan las copas.
     // nombre: de 0 a 1, cuánto se ha levantado el rótulo. Hasta que no cae la llave es una casa más.
-    pintar(noche, t, reloj, nombre) {
+    pintar(noche, t, reloj, nombre, { quien, habla, brindis, quieto }) {
       letrero.visible = nombre > 0;
       letrero.scale.y = Math.max(0.001, nombre);
       matFachada.emissiveIntensity = noche * 1.1;
@@ -347,17 +408,22 @@ export function crearHotel({ hotel }, { casas, halo }) {
       const luz = t < 0.35 ? 0 : t < 0.43 ? 0.7 : t < 0.55 ? 0.1 : smoothstep(t, 0.55, 1);
       matCuarto.color.lerpColors(apagado, encendido, luz);
       matHalo.opacity = luz * 0.42;
-      for (const { m, l } of gatos) {
+      const b = quieto ? 9 : brindis;
+      for (const { m, l, mapas, nombre: suyo } of ellas) {
         const sube = clamp(rebote((t - 1.3 - (l > 0 ? 0.3 : 0)) * 1.2), 0, 1.2);
-        const juntos = smoothstep(t, 2.6, 3.6);
+        const suya = quien === suyo;
+        const choca = brindis < 0 ? 0 : smoothstep(b, 0.75, 1.15) * (1 - 0.6 * smoothstep(b, 1.5, 2.2));
         m.visible = sube > 0;
-        m.position.x = l * lerp(0.052, 0.034, juntos);
-        m.position.y = suite - VENTANA.h / 2 - 0.11 + sube * 0.1 + Math.sin(reloj * 2 + l) * 0.0015;
-        m.rotation.z = l * (0.17 * juntos + Math.sin(reloj * 1.3) * 0.02);
+        m.material.map = mapas[suya && habla > 0.25 ? 1 : 0];
+        m.position.x = l * (0.056 - choca * 0.004);
+        m.position.y = suite - VENTANA.h / 2 - 0.107 + sube * 0.1 + Math.sin(reloj * 2 + l) * 0.001 + (suya ? habla * 0.003 : 0);
+        m.rotation.z = l * (0.02 + choca * 0.09 + Math.sin(reloj * 1.3) * 0.015);
       }
+      cava.visible = t > 1.2;
+      cava.scale.setScalar(Math.max(0.001, rebote((t - 1.8) * 1.3)));
       corazones.forEach((m, i) => {
-        const u = ((t - 3.4) * 0.34 + 1 - i / 7) % 1;
-        m.visible = t > 3.4 + i * 0.4;
+        const u = ((b - 1.4) * 0.34 + 1 - i / 7) % 1;
+        m.visible = brindis >= 0 && b > 1.4 + i * 0.4;
         m.position.x = Math.sin(i * 2.4) * 0.07 + Math.sin(u * 5 + i) * 0.014;
         m.position.y = suite + 0.04 + u * 0.22;
         m.scale.setScalar(Math.sin(Math.min(1, u * 1.06) * Math.PI) * (0.7 + (i % 3) * 0.25) + 0.001);

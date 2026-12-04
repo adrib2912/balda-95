@@ -376,17 +376,19 @@ export function crearMaqueta(s, llave) {
   });
 
   const uNoche = { value: 0 };
+  const uTarde = { value: 0 }; // cielo encendido de la puesta de sol
   const cielo = new THREE.Mesh(new THREE.PlaneGeometry(70, 50), new THREE.ShaderMaterial({
-    uniforms: { uNoche },
+    uniforms: { uNoche, uTarde },
     depthWrite: false,
     vertexShader: "varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform float uNoche; varying vec2 vP;
+    fragmentShader: `uniform float uNoche; uniform float uTarde; varying vec2 vP;
       void main() {
         float h = clamp(vP.y / 7.5, 0.0, 1.0);
         vec3 dia = h < 0.45 ? mix(vec3(1.0, 0.80, 0.55), vec3(0.98, 0.72, 0.62), h / 0.45) : mix(vec3(0.98, 0.72, 0.62), vec3(0.66, 0.70, 0.83), (h - 0.45) / 0.55);
         vec3 noche = mix(vec3(0.33, 0.27, 0.45), vec3(0.075, 0.085, 0.21), smoothstep(0.05, 0.85, h));
+        vec3 tarde = h < 0.5 ? mix(vec3(1.0, 0.52, 0.22), vec3(0.96, 0.42, 0.45), h / 0.5) : mix(vec3(0.96, 0.42, 0.45), vec3(0.40, 0.34, 0.62), (h - 0.5) / 0.5);
         float g = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-        gl_FragColor = vec4(mix(dia, noche, uNoche) + g * 0.025, 1.0);
+        gl_FragColor = vec4(mix(mix(dia, noche, uNoche), tarde, uTarde) + g * 0.025, 1.0);
       }`,
   }));
   cielo.position.z = -10;
@@ -403,9 +405,9 @@ export function crearMaqueta(s, llave) {
     g.add(m, hilo);
     g.position.set(x, y, z);
     raiz.add(g);
-    colgantes.push({ g, x, y, noche, vaiven, fase: azar(0, 6) });
+    colgantes.push({ g, nombre, x, y, noche, vaiven, fase: azar(0, 6) });
   }
-  colgar("sol", 0.95, 3.55, -5, 0.62, { noche: false });
+  colgar("sol", 1.18, 3.83, -7.6, 0.77, { noche: false });
   colgar("luna", -0.5, 3.12, -5, 0.6, { noche: true });
   for (const [x, y, t] of [[-1.5, 3.45, 0.13], [0.12, 3.5, 0.15], [0.42, 3.15, 0.12], [1.05, 3.4, 0.16], [1.5, 3.05, 0.12], [-1.85, 3.2, 0.11], [2.5, 3.9, 0.15], [-2.8, 3.8, 0.15], [3.4, 3.4, 0.13], [-3.7, 3.3, 0.13], [0.75, 4.3, 0.1]]) colgar("estrella", x, y, -5 + azar(-0.2, 0.2), t, { noche: true, vaiven: 0.12 });
   for (const [x, y, z, t] of [[-1.25, 3.0, -4.7, 0.95], [0.5, 2.85, -5.2, 0.7], [2.5, 3.3, -4.9, 1.1], [-3.3, 3.5, -5, 1.2]]) colgar("nube", x, y, z, t);
@@ -467,11 +469,9 @@ export function crearMaqueta(s, llave) {
   const [vDe, vA, ojo] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   let tLlave = -1; // segundos desde que cae la llave
   let tViaje = -1; // segundos desde que se coge
-  let tVuelta = -1; // segundos desde que se vuelve al mirador
-  let tRegreso = -1; // segundos desde que se va otra vez al hotel
   const PUERTA = 4.9; // cuándo gira la llave
   const suaviza = (x) => x * x * x * (x * (6 * x - 15) + 10);
-  const llegada = () => (tViaje < 0 ? 0 : suaviza(clamp(tViaje / 3.6, 0, 1)) * (tRegreso >= 0 ? suaviza(clamp(tRegreso / 3, 0, 1)) : tVuelta < 0 ? 1 : 1 - suaviza(clamp(tVuelta / 3, 0, 1))));
+  const llegada = () => (tViaje < 0 ? 0 : suaviza(clamp(tViaje / 3.6, 0, 1)));
 
   // Luz de tarde, desde la espalda del mirador: es la que enrojece la Alhambra
   sol.position.set(3.4, 4.4, 4.6);
@@ -484,6 +484,7 @@ export function crearMaqueta(s, llave) {
   escena.add(cielo2);
   const [luzDia, luzNoche] = [new THREE.Color("#ffd3a0"), new THREE.Color("#8fa4ff")];
 
+  const [luzTarde, techoTarde] = [new THREE.Color("#ff8448"), new THREE.Color("#ffb0a0")];
   const [techoDia, techoNoche, sueloDia, sueloNoche] = ["#e9ecff", "#8b95ff", "#f0cfa4", "#6b5470"].map((c) => new THREE.Color(c));
   relleno.value = 0.08;
 
@@ -495,9 +496,8 @@ export function crearMaqueta(s, llave) {
     elHotel.raiz.visible = t > 3;
     if (tLlave >= 0) tLlave += dt;
     if (tViaje >= 0) tViaje += dt;
-    if (tVuelta >= 0) tVuelta += dt;
-    if (tRegreso >= 0) tRegreso += dt;
-    elHotel.pintar(n, tViaje - PUERTA, quieto ? 0 : t, resorte(tLlave - 1));
+    if (tBrindis >= 0) tBrindis += dt;
+    elHotel.pintar(n, tViaje - PUERTA, quieto ? 0 : t, resorte(tLlave - 1), { quien: charla?.linea.gato, habla: apertura(charla?.dicho), brindis: tBrindis, quieto });
     if (tViaje > PUERTA && !sonoPuerta) {
       sonoPuerta = true;
       ruido.cerradura();
@@ -514,31 +514,31 @@ export function crearMaqueta(s, llave) {
   let baja = 0; // cuánto baja la mirada, para dejar sitio a lo que sale por abajo
   let bajaMeta = 0;
   let noche = false;
-  let tNoche = 0;
+  let tNoche = 0; // hora del anochecer: de 0 (empieza a ponerse el sol) a 5 (todo encendido)
+  let paso = 0.3; // horas de esas por segundo: se va haciendo de noche mientras hablan
+  let tBrindis = -1;
   let sonado = 0;
   return {
     lista: () => t > FIN_VUELO,
     anochecer() {
       noche = true;
-      ruido.anochecer();
     },
+    deprisa() { paso = 1.3; },
+    brindar() { if (tBrindis < 0) { tBrindis = 0; ruido.brindis(); } },
     hablar(linea, dicho) { charla = { linea, dicho }; },
     callar() { charla = null; },
     dejarSitio(cuanto) { bajaMeta = cuanto; },
     soltarLlave() { if (tLlave < 0) { tLlave = 0; ruido.llave(); } },
-    irAlHotel() {
-      if (tVuelta >= 0) tRegreso = 0; // ya está abierto: solo el vuelo
-      else tViaje = 0;
-    },
-    volver() { tVuelta = 0; tRegreso = -1; },
-    enElHotel: () => (tRegreso >= 0 ? tRegreso > 3 : tViaje > PUERTA + 4),
-    enElMirador: () => tVuelta > 3,
-    // Segundos desde que empezó a anochecer.
+    irAlHotel() { tViaje = 0; },
+    enElHotel: () => tViaje > PUERTA + 4,
     horaNocturna: () => tNoche,
     pintar(dt) {
       const quieto = dt > 1; // "reducir movimiento"
       t += dt;
-      if (noche) tNoche += dt;
+      if (noche) {
+        if (tNoche < 2 && tNoche + dt * paso >= 2) ruido.anochecer();
+        tNoche += dt * paso;
+      }
       baja = damp(baja, bajaMeta, 2.2, dt);
       const reloj = quieto ? 0 : t;
       if (sonado < 5 && t > 1 + sonado * 0.75) ruido.desplegar(sonado++);
@@ -561,28 +561,31 @@ export function crearMaqueta(s, llave) {
         }
       }
 
-      const n = smoothstep(tNoche, 0, 2.6);
+      const n = smoothstep(tNoche, 1, 3.6);
+      const tarde = smoothstep(tNoche, 0, 1.1) * (1 - smoothstep(tNoche, 1.8, 3.6));
       if (llave) pintarHotel(dt, n, quieto);
       uNoche.value = n;
-      uLuz.value = clamp((tNoche - 1.1) / 3.4, 0, 1);
+      uTarde.value = tarde;
+      uLuz.value = clamp((tNoche - 1.7) / 3, 0, 1);
       uFoco.value = smoothstep(tNoche, 2.8, 4.6);
-      matHalo.opacity = smoothstep(tNoche, 1, 1.8) * 0.95;
+      matHalo.opacity = smoothstep(tNoche, 2, 3) * 0.95;
       matCharco.opacity = matHalo.opacity * 0.55;
       halos.visible = charcos.visible = matHalo.opacity > 0;
-      sol.color.lerpColors(luzDia, luzNoche, n);
+      sol.color.lerpColors(luzDia, luzNoche, n).lerp(luzTarde, tarde);
       sol.intensity = lerp(3, 0.75, n);
       relleno.value = lerp(0.08, 0.4, n); // que el gatito negro no se pierda de noche
       cielo2.intensity = lerp(1.5, 0.75, n);
-      cielo2.color.lerpColors(techoDia, techoNoche, n);
+      cielo2.color.lerpColors(techoDia, techoNoche, n).lerp(techoTarde, tarde * 0.7);
       cielo2.groundColor.lerpColors(sueloDia, sueloNoche, n);
       // Con todo quieto, las sombras no se rehacen.
       s.sombras = t < 9.5 ? 2 : 0;
 
       for (const c of colgantes) {
-        // Lo del día sube por el hilo y lo de la noche baja.
-        const fuera = c.noche === null ? (1 - smoothstep(t, 4, 6)) * 4 : c.noche ? 4 * (1 - smoothstep(tNoche, 0.8 + c.fase * 0.12, 2.6 + c.fase * 0.2)) : 4 * (1 - smoothstep(t, 4, 6) + smoothstep(tNoche, 0, 1.8));
-        c.g.visible = fuera < 3.9;
-        c.g.position.set(c.x + Math.sin(reloj * 0.35 + c.fase) * c.vaiven, c.y + fuera, c.g.position.z);
+        // Lo del día sube por el hilo y lo de la noche baja. El sol se pone detrás de la sierra.
+        const fuera = c.noche === null ? (1 - smoothstep(t, 4, 6)) * 4 : c.noche ? 4 * (1 - smoothstep(tNoche, 1.9 + c.fase * 0.12, 3.4 + c.fase * 0.2)) : 4 * (1 - smoothstep(t, 4, 6));
+        const puesto = c.nombre === "sol" ? smoothstep(tNoche, 0, 2.3) : 0;
+        c.g.visible = fuera < 3.9 && puesto < 1;
+        c.g.position.set(c.x + Math.sin(reloj * 0.35 + c.fase) * c.vaiven, c.y + fuera - puesto * 2.5, c.g.position.z);
         c.g.rotation.y = Math.sin(reloj * 0.6 + c.fase) * 0.35;
       }
       for (const v of aves) {
@@ -633,10 +636,11 @@ export function crearMaqueta(s, llave) {
         // Lo que haga falta alejarse para que quepa de ancho, y luego la ventana de cerca.
         const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
         const cerca = suaviza(clamp((tViaje - PUERTA - 0.7) / 2.4, 0, 1));
-        const d = lerp(0.42, 0.25, cerca) / Math.min(tan, tan * camara.aspect);
+        const d = lerp(0.42, 0.175, cerca) / Math.min(tan, tan * camara.aspect);
         const frente = HOTEL.z + HOTEL.d / 2;
         const lado = 0.1 * Math.tanh(giro * 0.8) * d;
-        vA.set(HOTEL.x, HOTEL.y + lerp(0.31, HOTEL.suite - 0.01, cerca), frente);
+        // En vertical sobra alto: la ventana sube y el rótulo queda fuera.
+        vA.set(HOTEL.x, HOTEL.y + lerp(0.31, HOTEL.suite - 0.01 - Math.max(0, d * tan - 0.17), cerca), frente);
         vDe.set(HOTEL.x + lado, vA.y + d * lerp(0.44, 0.22, cerca), frente + d);
         camara.position.lerp(vDe, v);
         camara.position.y += Math.sin(v * Math.PI) * 0.5;
