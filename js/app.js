@@ -462,9 +462,10 @@ async function abrirEscena(vale) {
         if (sorpresa === esta) pintarPaso();
       });
       // Del hotel se vuelve al salón: la música arranca con el toque y la escena cambia con el telón echado.
-      esta.lienzo.addEventListener("musica", () => { viajeDescubierto = true; encenderTele(); });
+      esta.lienzo.addEventListener("musica", encenderTele);
       esta.lienzo.addEventListener("salon", () => {
         if (sorpresa !== esta) return;
+        viajeDescubierto = true;
         if (!C.final) return $("sorpresa").close();
         esta.modelo.activar(false);
         abrirEscena(Object.assign(C.final, { final: true, cintas: C.cintas, flores: !$("jarron").hidden }));
@@ -556,6 +557,81 @@ function pintarFrase() {
 }
 
 // Lo que se lee al terminar: el vale o, si hay "carta", una nota de papel escrita a mano.
+function cartaLeida(lectura) {
+  return lectura.indice === lectura.lineas.length - 1 && lectura.letras >= lectura.lineas[lectura.indice].texto.length;
+}
+
+function pintarCarta(esta) {
+  const l = esta.lectura;
+  l.lineas.forEach(({ texto, el, visto, falta }, i) => {
+    el.hidden = i > l.indice;
+    const n = i < l.indice ? texto.length : i === l.indice ? l.letras : 0;
+    visto.textContent = texto.slice(0, n);
+    falta.textContent = texto.slice(n);
+  });
+  const terminada = cartaLeida(l);
+  l.pista.textContent = terminada ? esta.vale.carta.pista : "Toca la nota para seguir leyendo";
+  $("misiva").setAttribute("aria-label", terminada ? "Bajar o subir la nota del viaje" : "Seguir leyendo la nota del viaje");
+  if (l.anunciada !== l.indice) {
+    l.anuncio.textContent = l.lineas[l.indice].texto;
+    l.anunciada = l.indice;
+    $("misiva").scrollTop = $("misiva").scrollHeight;
+  }
+}
+
+function escribirCarta(esta) {
+  const l = esta.lectura;
+  clearTimeout(l.reloj);
+  const siguiente = () => {
+    if (sorpresa !== esta || !$("sorpresa").open) { l.reloj = setTimeout(siguiente, 300); return; }
+    const texto = l.lineas[l.indice].texto;
+    if (l.letras >= texto.length) return;
+    l.letras++;
+    pintarCarta(esta);
+    l.reloj = setTimeout(siguiente, /[,.…]/.test(texto[l.letras - 1]) ? 110 : 24);
+  };
+  l.reloj = setTimeout(siguiente, 180);
+}
+
+function prepararCarta(esta) {
+  if (!esta.lectura) {
+    const { carta } = esta.vale;
+    const lineas = [...carta.parrafos, carta.firma || ""].filter(Boolean).map((texto, i, todas) => {
+      const el = crear("span", "", i === todas.length - 1 && carta.firma ? "misiva-firma" : "");
+      const visto = crear("span");
+      const falta = crear("span", "", "por-escribir");
+      falta.setAttribute("aria-hidden", "true");
+      el.append(visto, falta);
+      return { texto, el, visto, falta };
+    });
+    const pista = crear("span", "", "misiva-pista");
+    const anuncio = crear("span", "", "oculto");
+    anuncio.id = "misiva-leer";
+    anuncio.setAttribute("role", "status");
+    $("misiva").setAttribute("aria-describedby", anuncio.id);
+    $("misiva-texto").replaceChildren(...lineas.map((p) => p.el), pista, anuncio);
+    esta.lectura = { lineas, pista, anuncio, indice: 0, letras: 0, reloj: null, anunciada: -1 };
+  }
+  if (sinMovimiento.matches) {
+    esta.lectura.indice = esta.lectura.lineas.length - 1;
+    esta.lectura.letras = esta.lectura.lineas.at(-1).texto.length;
+  }
+  pintarCarta(esta);
+  if (!cartaLeida(esta.lectura)) escribirCarta(esta);
+}
+
+function seguirCarta(esta) {
+  const l = esta.lectura;
+  if (!l || cartaLeida(l)) return false;
+  clearTimeout(l.reloj);
+  const texto = l.lineas[l.indice].texto;
+  if (l.letras < texto.length) l.letras = texto.length;
+  else { l.indice++; l.letras = 0; }
+  pintarCarta(esta);
+  if (!cartaLeida(l)) escribirCarta(esta);
+  return true;
+}
+
 function pintarFinal() {
   const { completa, vale } = sorpresa;
   $("sorpresa").classList.toggle("completo", completa);
@@ -567,7 +643,7 @@ function pintarFinal() {
   if ($("misiva").hidden) return;
   $("misiva").classList.remove("doblada");
   $("misiva").setAttribute("aria-expanded", "true");
-  $("misiva-texto").replaceChildren(...vale.carta.parrafos.map((p) => crear("span", p)), crear("span", vale.carta.firma, "misiva-firma"), crear("span", vale.carta.pista, "misiva-pista"));
+  prepararCarta(sorpresa);
   import("./vales.js").then(({ texturaPapel }) => {
     if (!$("misiva").style.backgroundImage) $("misiva").style.backgroundImage = `url(${texturaPapel()})`;
   });
@@ -622,8 +698,14 @@ function falloDisco() {
   if (puesto.youtube) avisar("No se ha podido cargar la canción.", codigoYoutube(puesto.youtube));
 }
 const suenaCinta = () => puesto && !deFondo && disco.src !== SILENCIO;
-disco.addEventListener("playing", () => { if (suenaCinta()) marcarSonando(true); });
-for (const e of ["pause", "ended"]) disco.addEventListener(e, () => { if (suenaCinta()) marcarSonando(false); });
+disco.addEventListener("playing", () => {
+  document.body.dataset.audio = deFondo ? "final" : "cinta";
+  if (suenaCinta()) marcarSonando(true);
+});
+for (const e of ["pause", "ended"]) disco.addEventListener(e, () => {
+  document.body.dataset.audio = "pausa";
+  if (suenaCinta()) marcarSonando(false);
+});
 disco.addEventListener("error", () => { if (disco.src !== SILENCIO) falloDisco(); });
 
 const codigoYoutube = (enlace) =>
@@ -715,6 +797,7 @@ function prepararTele() {
   });
 }
 function encenderTele() {
+  if (teleEncendida) return; // la canción que empezó con los gatos continúa, sin reiniciarse
   teleEncendida = true;
   if (listo && cancion) player.pauseVideo(); // la cinta que estuviera puesta
   if (C.final?.audio) return ponerDisco(C.final, true);
@@ -837,6 +920,7 @@ async function empezar() {
   $("dialogo").onclick = tocarSorpresa;
   // La nota se baja para ver la ciudad y se vuelve a subir.
   $("misiva").onclick = () => {
+    if (seguirCarta(sorpresa)) return;
     ruido.papel();
     const doblada = $("misiva").classList.toggle("doblada");
     $("misiva").setAttribute("aria-expanded", String(!doblada));

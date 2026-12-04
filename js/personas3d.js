@@ -13,6 +13,7 @@ const CARAS = {
   ilusion: { arriba: 0.04, abajo: 0, ceja: 0.022, pena: 0.06 },
   cansada: { arriba: 0.3, abajo: 0.03, ceja: 0.012, pena: 0.3 },
   pillo: { arriba: 0.24, abajo: 0.2, ceja: 0.01, pena: -0.1 },
+  timida: { arriba: 0.2, abajo: 0.08, ceja: 0.018, pena: 0.16 },
 };
 
 const CARA = 0.33; // del cuello al centro de la cara
@@ -32,7 +33,7 @@ function frente(x, y) {
 }
 const OJO = { x: 0.142, y: -0.03, r: 0.088 };
 
-export function crearPersona(nombre) {
+export function crearPersona(nombre, { articulada = false, ligera = false } = {}) {
   const P = ASPECTO[nombre];
   const color = new THREE.Color();
   const C = Object.fromEntries(["piel", "rubor", "pelo", "reflejo", "pijama"].map((k) => [k, new THREE.Color(P[k])]));
@@ -58,21 +59,25 @@ export function crearPersona(nombre) {
     return 1 - smoothstep(Math.hypot(du * 1.5, v - f - 0.5), 0.17, 0.27);
   };
   const tela = (borde) => (p) => ({ color: color.copy(C.pijama).lerp(crema, Math.max(lunares(p), borde(p))), largo: 0.02 + 0.012 * borde(p) });
-  const pelito = { capas: 7, densidad: 105, raiz: 0.72 };
+  const pelito = { capas: ligera ? 5 : 7, densidad: 105, raiz: 0.72 };
   const tronco = ponerPelo(moldear(
     (p) => fundir(0.07, elipsoide(p, 0, 0.22, 0, 0.165, 0.22, 0.14), elipsoide(p, 0, 0.07, 0, 0.2, 0.13, 0.17)),
-    [-0.26, -0.1, -0.22], [0.26, 0.48, 0.22], 0.026, tela((p) => smoothstep(p.y, 0.36, 0.385))), pelito);
+    [-0.26, -0.1, -0.22], [0.26, 0.48, 0.22], ligera ? 0.034 : 0.026, tela((p) => smoothstep(p.y, 0.36, 0.385))), pelito);
   raiz.add(tronco);
   for (const [y, z] of [[0.1, 0.19], [0.2, 0.17], [0.3, 0.146]]) poner(new THREE.SphereGeometry(0.017, 14, 10), mat("#ffd36b", { roughness: 0.3 }), raiz, 0, y, z);
 
   // Brazos y piernas cuelgan de su articulación hacia abajo
-  const miembro = (largo, r0, r1) => moldear((p) => palo(p, [0, 0, 0], [0, -largo, 0], r0, r1), [-0.13, -largo - 0.13, -0.13], [0.13, 0.13, 0.13], 0.024, tela((p) => smoothstep(-p.y, largo - 0.035, largo - 0.01)));
+  const miembro = (largo, r0, r1) => moldear((p) => palo(p, [0, 0, 0], [0, -largo, 0], r0, r1), [-0.13, -largo - 0.13, -0.13], [0.13, 0.13, 0.13], ligera ? 0.032 : 0.024, tela((p) => smoothstep(-p.y, largo - 0.035, largo - 0.01)));
   const gBrazo = miembro(0.2, 0.066, 0.06);
-  const gPierna = miembro(0.21, 0.088, 0.075);
+  const gPierna = articulada ? null : miembro(0.21, 0.088, 0.075);
+  const gMuslo = articulada ? miembro(0.12, 0.088, 0.078) : null;
+  const gPantorrilla = articulada ? miembro(0.09, 0.078, 0.075) : null;
   const matCalcetin = mat("#fff6e8", { roughness: 0.9 });
   const matRaya = mat(nombre === "morena" ? "#1f7a4d" : "#d42a3c", { roughness: 0.9 });
   const brazos = [];
   const piernas = [];
+  const rodillas = [];
+  const manos = [];
   for (const l of [-1, 1]) {
     const b = new THREE.Group();
     b.position.set(l * 0.155, 0.32, 0);
@@ -81,11 +86,23 @@ export function crearPersona(nombre) {
     poner(new THREE.SphereGeometry(0.022, 12, 10).scale(1, 1.5, 1), matPiel, b, -l * 0.045, -0.262, 0.026);
     raiz.add(b);
     brazos.push(b);
+    const mano = new THREE.Object3D();
+    mano.position.set(0, -0.275, 0.015);
+    b.add(mano);
+    manos.push(mano);
     const p = new THREE.Group();
     p.position.set(l * 0.1, 0.03, 0.01);
-    p.add(ponerPelo(gPierna, pelito));
-    poner(new THREE.SphereGeometry(0.078, 22, 16).scale(0.95, 0.85, 1.45), matCalcetin, p, 0, -0.29, 0.04);
-    poner(new THREE.TorusGeometry(0.066, 0.014, 8, 24).rotateX(Math.PI / 2), matRaya, p, 0, -0.245, 0);
+    let bajo = p;
+    if (articulada) {
+      p.add(ponerPelo(gMuslo, pelito));
+      bajo = new THREE.Group();
+      bajo.position.y = -0.12;
+      bajo.add(ponerPelo(gPantorrilla, pelito));
+      p.add(bajo);
+      rodillas.push(bajo);
+    } else p.add(ponerPelo(gPierna, pelito));
+    poner(new THREE.SphereGeometry(0.078, 22, 16).scale(0.95, 0.85, 1.45), matCalcetin, bajo, 0, articulada ? -0.17 : -0.29, 0.04);
+    poner(new THREE.TorusGeometry(0.066, 0.014, 8, 24).rotateX(Math.PI / 2), matRaya, bajo, 0, articulada ? -0.125 : -0.245, 0);
     raiz.add(p);
     piernas.push(p);
   }
@@ -95,12 +112,16 @@ export function crearPersona(nombre) {
   const cuello = new THREE.Group();
   cuello.position.y = CUELLO;
   raiz.add(cuello);
-  const gCara = moldear(craneo, [-0.38, -0.02, -0.34], [0.38, 0.72, 0.36], 0.026, (p) => {
+  const gCara = moldear(craneo, [-0.38, -0.02, -0.34], [0.38, 0.72, 0.36], ligera ? 0.032 : 0.026, (p) => {
     const rubor = Math.exp(-(((Math.abs(p.x) - 0.2) / 0.07) ** 2) - (((p.y - CARA + 0.12) / 0.05) ** 2)) * smoothstep(p.z, 0, 0.12);
     return { color: color.copy(C.piel).lerp(C.rubor, rubor * 0.6), largo: 0 };
   });
   poner(gCara, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), cuello).receiveShadow = true;
   poner(new THREE.CylinderGeometry(0.07, 0.085, 0.12, 20), matPiel, cuello, 0, 0.03, 0);
+  const ruborExtra = articulada ? mat(P.rubor, { transparent: true, opacity: 0, depthWrite: false }) : null;
+  if (ruborExtra) for (const l of [-1, 1]) {
+    poner(new THREE.SphereGeometry(0.058, 16, 10).scale(1, 0.6, 0.13), ruborExtra, cuello, l * 0.2, CARA - 0.12, frente(0.2, -0.12) + 0.007).rotation.y = l * 0.4;
+  }
 
   // Melena larga y lisa, con la raya en medio: un casco con la cara recortada, la cortina de atrás y dos mechones delante
   const melena = (p) => {
@@ -113,7 +134,7 @@ export function crearPersona(nombre) {
     const lado = palo(a, [0.28, 0, -0.08], [0.2, -0.46, -0.15], 0.076, 0.04);
     return fundir(0.05, -fundir(0.035, -casco, arco), atras, mechon, lado);
   };
-  const gPelo = moldear(melena, [-0.44, -0.56, -0.42], [0.44, 0.76, 0.4], 0.025, (p) => {
+  const gPelo = moldear(melena, [-0.44, -0.56, -0.42], [0.44, 0.76, 0.4], ligera ? 0.032 : 0.025, (p) => {
     const a = Math.atan2(p.x, p.z + 0.02);
     const hebra = 0.5 + 0.5 * Math.sin(a * 27 + Math.sin(a * 11) * 2);
     const brillo = Math.exp(-(((p.y - CARA - 0.2 + 0.02 * Math.sin(a * 23)) / 0.045) ** 2)); // corona de luz
@@ -204,10 +225,14 @@ export function crearPersona(nombre) {
   const gesto = { ...CARAS.normal };
   let parpadeo = nombre === "clara" ? 1.4 : 2.3;
   let abre = 0;
+  const haciaMano = new THREE.Vector3();
+  const abajoBrazo = new THREE.Vector3(0, -1, 0);
+  const giroBrazo = new THREE.Quaternion();
   return {
     raiz,
+    manos,
     // objetivo: punto del mundo al que mira. habla: de 0 a 1. depie: 0 sentada, 1 de pie. paso: fase de la zancada, o null.
-    pintar(dt, t, { objetivo, habla = 0, cara = "normal", feliz = false, inclina = 0, depie = 0, paso = null, quieto }) {
+    pintar(dt, t, { objetivo, habla = 0, cara = "normal", feliz = false, inclina = 0, depie = 0, paso = null, quieto, arrodilla = 0, manos: metasManos, pesoManos = 1, timida = 0 }) {
       const aire = Math.sin((quieto ? 0 : t) * 1.9 + (P.aro ? 0 : 2));
       tronco.scale.set(1 + aire * 0.008, 1 + aire * 0.01, 1 + aire * 0.014);
       raiz.updateWorldMatrix(true, false);
@@ -241,16 +266,28 @@ export function crearPersona(nombre) {
       boca.visible = abre > 0.05;
       sonrisa.visible = !boca.visible;
       hondo.scale.set(0.72 + abre * 0.2, Math.max(0.05, abre * 0.95), 1);
+      if (ruborExtra) ruborExtra.opacity = timida * 0.3;
 
       // Sentada, las piernas van hacia delante y las manos al regazo; de pie, cuelgan y se balancean al andar.
       const z = paso === null ? 0 : Math.sin(paso);
       piernas.forEach((p, i) => {
         const l = i ? 1 : -1;
         p.rotation.set(lerp(-1.42, 0, depie) + z * l * 0.6 * depie, lerp(l * 0.16, 0, depie), 0);
+        if (articulada) {
+          p.rotation.x = lerp(p.rotation.x, i ? -1.25 : -0.8, arrodilla);
+          rodillas[i].rotation.x = (i ? 1.8 : 2.35) * arrodilla;
+        }
       });
       brazos.forEach((b, i) => {
         const l = i ? 1 : -1;
         b.rotation.set(lerp(-0.75, -0.05, depie) - z * l * 0.7 * depie + aire * 0.015, 0, l * (lerp(0.2, 0.42, depie) + abre * 0.05), "ZXY");
+        b.rotation.x -= timida * 0.35;
+        b.rotation.z *= 1 - timida * 0.6;
+        if (metasManos?.[i]) {
+          raiz.worldToLocal(haciaMano.copy(metasManos[i])).sub(b.position).normalize();
+          giroBrazo.setFromUnitVectors(abajoBrazo, haciaMano);
+          b.quaternion.slerp(giroBrazo, pesoManos);
+        }
       });
     },
   };

@@ -42,6 +42,7 @@ export function crear(lienzo, { vale, decir }) {
   /* ---------- Conversaciones: una lista de frases, y qué pasa al acabar ---------- */
 
   let charla = null; // { lineas, i, dicho, quien, alAcabar }
+  let musicaPedida = false;
   function conversar(lineas, quien, alAcabar) {
     if (!lineas?.length) return alAcabar();
     charla = { lineas, i: -1, dicho: null, quien, alAcabar };
@@ -246,8 +247,14 @@ export function crear(lienzo, { vale, decir }) {
       if (charla) {
         const { dicho, i, lineas } = charla;
         if (dicho.escribiendo) dicho.completar();
-        else if (i < lineas.length - 1) seguir();
-        else if (!lineas[i].opciones) callar();
+        else {
+          if (lineas[i].gesto === "musica" && !musicaPedida) {
+            musicaPedida = true;
+            avisar("musica"); // al pasar esta frase, dentro del toque
+          }
+          if (i < lineas.length - 1) seguir();
+          else if (!lineas[i].opciones) callar();
+        }
       } else if (fase === "maquina" && !tragaperras.girando()) {
         if (!cerca) acercarse();
         else if (conBoton) tirar(false);

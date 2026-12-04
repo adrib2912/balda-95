@@ -51,15 +51,24 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSa
 
   let condicion = false, visible = false, libre = false;
   let accion = null, transcurrido = 0, antes = 0, cuadro = 0;
+  let recorrido = 0, tardaPaseo = 2.4;
   const objetivo = new THREE.Vector3(0, 0.4, 4);
+  const pasear = (salida) => {
+    const x = -salida * recorrido;
+    // Compensa la inclinación del último lomo: las patas siguen sobre la balda.
+    figura.style.translate = `${x}px ${x * Math.tan(Math.PI / 36)}px`;
+  };
   function dibujar(despierto = 0, estira = 0, bostezo = 0, salida = 0) {
-    if (!renderer) { figura.style.translate = `${salida * 70}px 0`; return; }
-    modelo.raiz.position.set(salida * 1.5, Math.sin(salida * Math.PI) * 0.07, 0);
-    modelo.raiz.rotation.y = -0.15 + salida * 0.65;
+    pasear(salida);
+    if (!renderer) return;
+    const camina = salida > 0;
+    modelo.raiz.position.set(0, camina ? Math.abs(Math.sin(transcurrido * 10)) * 0.022 : 0, 0);
+    modelo.raiz.rotation.set(0, camina ? -1.35 : -0.15, camina ? Math.sin(transcurrido * 10) * 0.035 : 0);
     modelo.raiz.scale.set(1.08, 1, 1);
+    objetivo.set(camina ? -2 : 0, 0.4, camina ? 0 : 4);
     modelo.pintar(1, transcurrido, {
       objetivo, habla: bostezo, cara: despierto > 0.45 ? "sospecha" : "dormido",
-      inclina: -despierto * 0.15, rapidez: 8, quieto: true,
+      inclina: -despierto * 0.15, rapidez: 8, quieto: !camina,
       tumbado: 1 - despierto, estira,
     });
     renderer.render(escena, camara);
@@ -91,12 +100,12 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSa
     transcurrido += dt;
     const t = transcurrido;
     if (accion === "salir") {
-      if (t >= 2.8 || reducido.matches) return terminar();
+      if (t >= 1.8 + tardaPaseo || reducido.matches) return terminar();
       const levantado = THREE.MathUtils.smoothstep(t, 0, 0.7);
       const estira = Math.sin(THREE.MathUtils.clamp((t - 0.6) / 1.1, 0, 1) * Math.PI);
-      const sale = THREE.MathUtils.smoothstep(t, 1.8, 2.8);
+      const sale = THREE.MathUtils.smoothstep(t, 1.8, 1.8 + tardaPaseo);
+      if (sale > 0) figura.classList.add("caminando");
       dibujar(levantado, estira, estira * 0.8, sale);
-      figura.style.opacity = String(1 - sale);
     } else {
       if (t >= 1.8 || reducido.matches) {
         accion = null;
@@ -111,6 +120,10 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSa
     cuadro = requestAnimationFrame(pintar);
   }
   function arrancar(tipo) {
+    if (tipo === "salir") {
+      recorrido = figura.getBoundingClientRect().right + 24;
+      tardaPaseo = Math.max(2.4, Math.min(6, recorrido / 140));
+    }
     accion = tipo;
     transcurrido = antes = 0;
     figura.classList.add("despierto");

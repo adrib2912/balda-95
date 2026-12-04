@@ -1,11 +1,13 @@
-// Ramo de margaritas ya preparado: entra suavemente y salen los gatitos a liarla.
+// El ramo se monta, se entrega entre las dos muñecas y después llegan los gatos.
 import * as THREE from "three";
 import { crearAzar, crearEscena } from "./escena3d.js";
 import { crearGato } from "./gatos3d.js";
+import { crearEntrega, SUELO_RAMO } from "./entrega3d.js";
+import { LLEGADA_GATOS } from "./guion-ramo.js";
 
 const { clamp, damp, lerp } = THREE.MathUtils;
 
-const FLORES = 38;
+const FLORES = 28;
 const TANDAS = 6; // grupos de hojas, repartidos alrededor del ramo
 const AUREO = Math.PI * (3 - Math.sqrt(5));
 const ATADO = new THREE.Vector3(0, -0.85, 0); // donde se juntan los tallos
@@ -14,7 +16,11 @@ const azar = crearAzar(7);
 
 export function crear(lienzo, { vale }) {
   const s = crearEscena(lienzo, { encuadre: { ancho: 1.95, alto: 1.8, centro: -0.1 }, giro: -0.25, alPintar });
-  const { grupo: ramo, malla, copias } = s;
+  const { grupo, malla, copias } = s;
+  s.giroMeta = 0;
+  s.ritmo = 0;
+  const ramo = new THREE.Group();
+  grupo.add(ramo);
   const mate = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.65, ...extra });
   const DOBLE = { side: THREE.DoubleSide };
   const M = {
@@ -69,11 +75,13 @@ export function crear(lienzo, { vale }) {
     return new THREE.Vector3(Math.sin(polar) * Math.cos(a), Math.cos(polar), Math.sin(polar) * Math.sin(a));
   };
 
-  // Las flores se presentan juntas, sin crecer por tandas.
+  // Las flores se reúnen sin los rebotes del primer montaje.
+  const piezas = [];
   const nuevaPieza = () => {
     const g = new THREE.Group();
     g.position.copy(ATADO);
     ramo.add(g);
+    piezas.push(g);
     return g;
   };
 
@@ -96,8 +104,8 @@ export function crear(lienzo, { vale }) {
     petalos(17, 0, 0.1, 1);
     petalos(14, 0.5, 0.32, 0.86);
     malla(geoCentro, M.centro, flor).position.y = 0.035;
-    copias(geoGrano, M.grano, 90, flor, (o, k) => {
-      const r = 0.118 * Math.sqrt((k + 0.5) / 90);
+    copias(geoGrano, M.grano, 48, flor, (o, k) => {
+      const r = 0.118 * Math.sqrt((k + 0.5) / 48);
       o.position.set(r * Math.cos(k * AUREO), 0.035 + 0.0625 * Math.sqrt(Math.max(0, 1 - (r / 0.125) ** 2)), r * Math.sin(k * AUREO));
     }, false);
     malla(geoCaliz, M.tallo, flor).position.y = -0.06;
@@ -106,18 +114,18 @@ export function crear(lienzo, { vale }) {
   // Hojas: un colchón verde que rellena los huecos y asoma por el borde
   for (let i = 0; i < TANDAS; i++) {
     const g = nuevaPieza();
-    copias(geoHoja, M.hoja, 26, g, (o, k) => {
+    copias(geoHoja, M.hoja, 20, g, (o, k) => {
       const n = k * TANDAS + i;
-      const d = direccion(n, 26 * TANDAS, 1.22);
+      const d = direccion(n, 20 * TANDAS, 1.22);
       o.position.copy(d).multiplyScalar(azar(0.98, 1.2));
       o.lookAt(o.position.clone().add(d).add(new THREE.Vector3(azar(-0.5, 0.5), azar(-0.2, 0.3), azar(-0.5, 0.5))));
       o.rotateZ(azar(-0.6, 0.6));
       o.scale.setScalar(azar(0.85, 1.2));
     });
   }
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 16; i++) {
     const g = nuevaPieza();
-    const d = direccion(i + 0.5, 24.5, 1.05);
+    const d = direccion(i + 0.5, 16.5, 1.05);
     const fin = d.clone().multiplyScalar(1.96);
     malla(tallo([new THREE.Vector3(), d.clone().multiplyScalar(0.9), fin], 0.008), M.tallo, g);
     copias(geoBolita, M.blanca, 12, g, (o) => {
@@ -128,7 +136,7 @@ export function crear(lienzo, { vale }) {
 
   /* Papel: un cono con vuelo, más alto por detrás, y la falda de abajo */
   function papel(alto, radio, pliegues, vuelo) {
-    const g = new THREE.PlaneGeometry(1, 1, 160, 24);
+    const g = new THREE.PlaneGeometry(1, 1, 80, 16);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const a = (p.getX(i) + 0.5) * Math.PI * 2;
@@ -173,11 +181,12 @@ export function crear(lienzo, { vale }) {
 
   /* ---------- Cartelito y gatos ---------- */
 
-  const SUELO = -1.6;
-  const escena = ramo.parent; // fuera del ramo, para que no giren con él
+  const SUELO = SUELO_RAMO;
+  const escena = grupo;
   ramo.rotation.order = "ZYX";
   const cartel = new THREE.Group();
-  cartel.position.set(0, SUELO, 1.15);
+  cartel.position.set(-0.15, SUELO, 0.85);
+  cartel.scale.setScalar(0.55);
   cartel.visible = false;
   escena.add(cartel);
   {
@@ -206,13 +215,14 @@ export function crear(lienzo, { vale }) {
   }
   const gatos = !vale.cartel ? [] : [["naranja", -1], ["negro", 1]].map(([nombre, lado]) => {
     const gato = crearGato(nombre, lado, true);
-    gato.raiz.scale.setScalar(1.2);
+    gato.raiz.scale.setScalar(0.55);
     gato.raiz.visible = false;
     escena.add(gato.raiz);
     return { gato, nombre, lado, golpe: 9, haPegado: false, cayo: false };
   });
   const meta = new THREE.Vector3();
-  // Guion, en segundos desde que el ramo está completo. Los zarpazos: cuándo y quién.
+  const entrega = crearEntrega(s, ramo);
+  // Guion, en segundos desde que se ha aceptado el ramo.
   const LLEGAN = 1.5;
   const ZARPAZOS = [[4.0, -1], [5.3, 1], [6.5, -1], [6.75, 1]];
   const SE_RINDEN = 8.2;
@@ -225,6 +235,7 @@ export function crear(lienzo, { vale }) {
     T += dt;
     while (!quieto && dados < ZARPAZOS.length && T > ZARPAZOS[dados][0]) {
       const g = gatos.find(({ lado }) => lado === ZARPAZOS[dados][1]);
+      if (!g) { dados = ZARPAZOS.length; break; }
       g.golpe = 0;
       g.haPegado = false;
       dados++;
@@ -234,15 +245,13 @@ export function crear(lienzo, { vale }) {
     if (tc > 0 && !cartel.visible) ruido.cartel();
     cartel.visible = tc > 0;
     const cae = clamp(tc / 0.32, 0, 1);
-    cartel.position.y = SUELO + (quieto ? 0 : 3.4 * (1 - cae * cae));
+    cartel.position.y = SUELO + (quieto ? 0 : 1.5 * (1 - cae * cae));
     cartel.rotation.z = quieto ? 0 : Math.exp(-3.5 * Math.max(0, tc - 0.32)) * 0.2 * Math.cos(Math.max(0, tc - 0.32) * 13);
 
     if (!quieto) for (let i = 0; i < 2; i++) {
       bamboleo.v += (-70 * bamboleo.z - 2.6 * bamboleo.v) * (dt / 2);
       bamboleo.z += bamboleo.v * (dt / 2);
     }
-    ramo.rotation.z = bamboleo.z;
-    ramo.position.set(SUELO * Math.sin(bamboleo.z), SUELO - SUELO * Math.cos(bamboleo.z), 0); // se balancea sobre la base
 
     const rendidos = T > SE_RINDEN;
     for (const g of gatos) {
@@ -265,21 +274,21 @@ export function crear(lienzo, { vale }) {
       const va = Math.sin(salto * Math.PI);
       if (salto > 0.42 && !g.haPegado) {
         g.haPegado = true;
-        bamboleo.v += lado * 2.6; // el de la izquierda lo empuja hacia la derecha
+        bamboleo.v += lado * 1.4;
         ruido.zarpazo();
         navigator.vibrate?.(20);
       }
       const bote = tras > 0 ? Math.exp(-7 * tras) * Math.cos(tras * 20) * 0.2 : 0;
       const cansado = rendidos && !quieto ? Math.abs(Math.sin(T * 4.4 + lado)) * 0.1 : 0;
-      gato.raiz.position.set(lado * (lerp(2.9, 1.18, s) - va * 0.42), SUELO + Math.sin(s * Math.PI) * 0.8 + va * 0.6 + cansado, 0.95);
+      gato.raiz.position.set(0.2 + lado * (lerp(1.9, 0.55, s) - va * 0.15), SUELO + Math.sin(s * Math.PI) * 0.3 + va * 0.32 + cansado * 0.4, 0.55);
       const aplasta = bote + coge * 0.22 - va * 0.1;
-      gato.raiz.scale.set(1.2 * (1 + aplasta * 0.5), 1.2 * (1 - aplasta), 1.2 * (1 + aplasta * 0.5));
+      gato.raiz.scale.set(0.55 * (1 + aplasta * 0.5), 0.55 * (1 - aplasta), 0.55 * (1 + aplasta * 0.5));
       gato.raiz.rotation.set(0, damp(gato.raiz.rotation.y, rendidos ? 0 : -lado * 0.5, 4, dt), lado * va * 0.3);
       // Miran las flores, se miran tramando algo y al final miran a cámara
       const traman = T > 2.9 && T < 3.8;
       if (rendidos) meta.set(0, 0.3, 9);
-      else if (traman) meta.set(-lado * 1.2, SUELO + 0.75, 1.2);
-      else meta.set(Math.sin(T * 1.6) * 0.4, 0.3, 0.6);
+      else if (traman) meta.set(0.2 - lado * 0.55, SUELO + 0.35, 0.55);
+      else meta.set(0.18 + Math.sin(T * 1.6) * 0.05, -0.15, 0.3);
       const cara = u < 1 ? "ilusion" : traman ? "pillo" : T > 7.1 && !rendidos ? "sorpresa" : "ilusion";
       gato.pintar(dt, T, { objetivo: meta, habla: u < 0.8 ? va : 0, cara, feliz: rendidos, quieto, inclina: rendidos ? lado * -0.1 : 0, rapidez: 6 });
     }
@@ -296,18 +305,14 @@ export function crear(lienzo, { vale }) {
   function alPintar(dt) {
     reloj += dt;
     const quieto = dt > 1;
-    if (T < 0) {
-      const u = quieto ? 1 : THREE.MathUtils.smoothstep(reloj, 0, 1.15);
-      ramo.position.y = -0.55 * (1 - u);
-      ramo.scale.setScalar(0.94 + u * 0.06);
-      if (u === 1) {
-        T = 0;
-        if (gatos.length) Object.assign(s.encuadre, { ancho: 1.95, alto: 2.0, centro: -0.2, inclinacion: 0.26 });
-      }
-    }
-    if (T >= 0) {
-      liarla(dt, dt > 1);
-    }
+    if (reloj < 2.2 && !quieto) piezas.forEach((g, i) => {
+      g.scale.setScalar(Math.max(0.001, THREE.MathUtils.smoothstep(reloj, 0.1 + (i % 7) * 0.08, 1.3 + (i % 7) * 0.08)));
+    });
+    else for (const g of piezas) g.scale.setScalar(1);
+    if (T < 0 && (quieto || reloj >= LLEGADA_GATOS)) T = quieto ? SE_RINDEN : 0;
+    if (T >= 0) liarla(dt, quieto);
+    const estado = entrega.pintar(reloj, quieto ? 1 : dt, bamboleo.z, quieto);
+    if (lienzo.dataset.momento !== estado.momento) lienzo.dataset.momento = estado.momento;
   }
 
   return {

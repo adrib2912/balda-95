@@ -485,6 +485,9 @@ h2 {
   display: block;
   width: 100%;
   max-width: 440px;
+  max-height: calc(100svh - 110px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 26px 24px 22px;
   border: 0;
   border-radius: 3px;
@@ -498,6 +501,7 @@ h2 {
   animation: llegar 1s cubic-bezier(.2, .9, .3, 1.1) backwards;
 }
 .misiva-texto { display: grid; gap: .5em; }
+.por-escribir { visibility: hidden; }
 .misiva-firma { margin-top: .1em; font-size: 1.9rem; font-weight: 700; text-align: right; }
 .misiva.doblada { transform: translateY(calc(100% - 46px)) rotate(1deg); }
 .misiva-pista { margin-top: .5em; font: 600 .95rem/1.2 var(--textos, inherit); text-align: center; opacity: .65; }
@@ -510,7 +514,7 @@ h2 {
 .de-viaje .poner, .de-viaje .misiva, .con-cielo .misiva { visibility: hidden; }
 .de-viaje h2 { visibility: hidden; }
 .completo [hidden] { display: none !important; }
-@keyframes llegar { from { transform: translateY(110%) rotate(7deg); } }
+@keyframes llegar { from { opacity: 0; transform: translateY(24px) rotate(0deg); } }
 @keyframes botar { to { transform: translateY(5px); } }
 @keyframes salir { from { opacity: 0; transform: translateY(30px) rotate(-4deg); } }
 
