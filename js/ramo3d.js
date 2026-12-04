@@ -1,15 +1,18 @@
-// Ramo de margaritas en 3D (Three.js). app.js lo carga solo cuando se abre el vale.
+// Ramo de margaritas en 3D (Three.js): se monta solo y luego salen los gatitos a liarla. app.js lo carga cuando se abre el vale.
 import * as THREE from "three";
 import { crearAzar, crearEscena, muelle } from "./escena3d.js";
+import { crearGato } from "./gatos3d.js";
+
+const { clamp, damp, lerp } = THREE.MathUtils;
 
 const FLORES = 38;
-const TANDAS = 6; // toques para completar el ramo
+const TANDAS = 6; // golpes en los que se montan las flores
 const AUREO = Math.PI * (3 - Math.sqrt(5));
 const ATADO = new THREE.Vector3(0, -0.85, 0); // donde se juntan los tallos
 
 const azar = crearAzar(7);
 
-export function crear(lienzo) {
+export function crear(lienzo, { vale }) {
   const s = crearEscena(lienzo, { encuadre: { ancho: 1.95, alto: 1.8, centro: -0.1 }, giro: -0.25, alPintar });
   const { grupo: ramo, malla, copias } = s;
   const mate = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.65, ...extra });
@@ -173,12 +176,145 @@ export function crear(lienzo) {
   const nudo = malla(new THREE.SphereGeometry(0.07, 20, 14), M.lazo, lazo);
   nudo.position.z = 0.22;
 
+  /* ---------- Cartelito y gatos ---------- */
+
+  const SUELO = -1.6;
+  const escena = ramo.parent; // fuera del ramo, para que no giren con él
+  ramo.rotation.order = "ZYX";
+  const cartel = new THREE.Group();
+  cartel.position.set(0, SUELO, 1.15);
+  cartel.visible = false;
+  escena.add(cartel);
+  {
+    const c = Object.assign(document.createElement("canvas"), { width: 900, height: 560 }).getContext("2d");
+    c.fillStyle = "#fffaf0";
+    c.fillRect(0, 0, 900, 560);
+    for (let i = 0; i < 9000; i++) {
+      c.fillStyle = i % 2 ? "rgba(120, 80, 40, 0.06)" : "rgba(255, 255, 255, 0.5)";
+      c.fillRect(Math.random() * 900, Math.random() * 560, 2, 2);
+    }
+    Object.assign(c, { strokeStyle: "#1b1d22", fillStyle: "#1b1d22", lineWidth: 12, textAlign: "center", textBaseline: "middle" });
+    c.strokeRect(28, 28, 844, 504);
+    const lineas = [""];
+    c.font = '800 104px "Cabinet Grotesk", system-ui, sans-serif';
+    for (const p of (vale.cartel || "").split(" ")) {
+      const prueba = `${lineas.at(-1)} ${p}`.trim();
+      if (c.measureText(prueba).width < 760) lineas[lineas.length - 1] = prueba;
+      else lineas.push(p);
+    }
+    lineas.forEach((l, i) => c.fillText(l, 450, 284 + (i - (lineas.length - 1) / 2) * 116, 790));
+    const mapa = new THREE.CanvasTexture(c.canvas);
+    mapa.colorSpace = THREE.SRGBColorSpace;
+    mapa.anisotropy = 8;
+    const tabla = malla(new THREE.BoxGeometry(1.5, 0.93, 0.04), [0, 0, 0, 0, 1, 0].map((cara) => (cara ? mate("#ffffff", { map: mapa }) : mate("#e9dcc0"))), cartel, 0, 0.47, 0);
+    tabla.rotation.x = -0.12;
+  }
+  const gatos = !vale.cartel ? [] : [["naranja", -1], ["negro", 1]].map(([nombre, lado]) => {
+    const gato = crearGato(nombre, lado, true);
+    gato.raiz.scale.setScalar(1.2);
+    gato.raiz.visible = false;
+    escena.add(gato.raiz);
+    return { gato, nombre, lado, golpe: 9, haPegado: false, cayo: false };
+  });
+  const meta = new THREE.Vector3();
+  // Guion, en segundos desde que el ramo está completo. Los zarpazos: cuándo y quién.
+  const LLEGAN = 1.5;
+  const ZARPAZOS = [[4.0, -1], [5.3, 1], [6.5, -1], [6.75, 1]];
+  const SE_RINDEN = 8.2;
+  let T = -1;
+  let dados = 0;
+  let acabado = false;
+  const bamboleo = { z: 0, v: 0 }; // como un tentetieso
+
+  function liarla(dt, quieto) {
+    T += dt;
+    while (!quieto && dados < ZARPAZOS.length && T > ZARPAZOS[dados][0]) {
+      const g = gatos.find(({ lado }) => lado === ZARPAZOS[dados][1]);
+      g.golpe = 0;
+      g.haPegado = false;
+      dados++;
+    }
+    // Cartel: cae de pie y se tambalea
+    const tc = T - 0.5;
+    if (tc > 0 && !cartel.visible) ruido.cartel();
+    cartel.visible = tc > 0;
+    const cae = clamp(tc / 0.32, 0, 1);
+    cartel.position.y = SUELO + (quieto ? 0 : 3.4 * (1 - cae * cae));
+    cartel.rotation.z = quieto ? 0 : Math.exp(-3.5 * Math.max(0, tc - 0.32)) * 0.2 * Math.cos(Math.max(0, tc - 0.32) * 13);
+
+    if (!quieto) for (let i = 0; i < 2; i++) {
+      bamboleo.v += (-70 * bamboleo.z - 2.6 * bamboleo.v) * (dt / 2);
+      bamboleo.z += bamboleo.v * (dt / 2);
+    }
+    ramo.rotation.z = bamboleo.z;
+    ramo.position.set(SUELO * Math.sin(bamboleo.z), SUELO - SUELO * Math.cos(bamboleo.z), 0); // se balancea sobre la base
+
+    const rendidos = T > SE_RINDEN;
+    for (const g of gatos) {
+      const { gato, nombre, lado } = g;
+      const llega = LLEGAN + (lado > 0 ? 0.45 : 0);
+      const s = quieto ? 1 : clamp((T - llega) / 0.55, 0, 1);
+      gato.raiz.visible = T > llega;
+      if (!gato.raiz.visible) continue;
+      const tras = T - llega - 0.55;
+      if (s === 1 && !g.cayo) {
+        g.cayo = true;
+        ruido.patitas();
+        ruido.maullar(nombre, 0.05);
+      }
+      // Zarpazo: se agacha, salta contra el ramo y rebota a su sitio
+      g.golpe += dt;
+      const u = g.golpe;
+      const coge = u < 0.28 ? Math.sin((u / 0.28) * Math.PI * 0.5) : Math.max(0, 1 - (u - 0.28) / 0.08);
+      const salto = clamp((u - 0.28) / 0.55, 0, 1);
+      const va = Math.sin(salto * Math.PI);
+      if (salto > 0.42 && !g.haPegado) {
+        g.haPegado = true;
+        bamboleo.v += lado * 2.6; // el de la izquierda lo empuja hacia la derecha
+        ruido.zarpazo();
+        navigator.vibrate?.(20);
+      }
+      const bote = tras > 0 ? Math.exp(-7 * tras) * Math.cos(tras * 20) * 0.2 : 0;
+      const cansado = rendidos && !quieto ? Math.abs(Math.sin(T * 4.4 + lado)) * 0.1 : 0;
+      gato.raiz.position.set(lado * (lerp(2.9, 1.18, s) - va * 0.42), SUELO + Math.sin(s * Math.PI) * 0.8 + va * 0.6 + cansado, 0.95);
+      const aplasta = bote + coge * 0.22 - va * 0.1;
+      gato.raiz.scale.set(1.2 * (1 + aplasta * 0.5), 1.2 * (1 - aplasta), 1.2 * (1 + aplasta * 0.5));
+      gato.raiz.rotation.set(0, damp(gato.raiz.rotation.y, rendidos ? 0 : -lado * 0.5, 4, dt), lado * va * 0.3);
+      // Miran las flores, se miran tramando algo y al final miran a cámara
+      const traman = T > 2.9 && T < 3.8;
+      if (rendidos) meta.set(0, 0.3, 9);
+      else if (traman) meta.set(-lado * 1.2, SUELO + 0.75, 1.2);
+      else meta.set(Math.sin(T * 1.6) * 0.4, 0.3, 0.6);
+      const cara = u < 1 ? "ilusion" : traman ? "pillo" : T > 7.1 && !rendidos ? "sorpresa" : "ilusion";
+      gato.pintar(dt, T, { objetivo: meta, habla: u < 0.8 ? va : 0, cara, feliz: rendidos, quieto, inclina: rendidos ? lado * -0.1 : 0, rapidez: 6 });
+    }
+    if (!acabado && T > SE_RINDEN + 0.5) {
+      acabado = true;
+      lienzo.dispatchEvent(new Event("fin"));
+    }
+  }
+
   /* ---------- Movimiento ---------- */
 
+  let reloj = 0;
   let puestas = 0;
   let tLazo = -1;
 
   function alPintar(dt) {
+    reloj += dt;
+    while (puestas < TANDAS && reloj > 0.7 + puestas * 0.55) {
+      ruido.flores(puestas);
+      for (const p of piezas) if (p.tanda === puestas) p.t = 0;
+      puestas++;
+      if (puestas === TANDAS) tLazo = 0;
+    }
+    if (tLazo > 1 || T >= 0) {
+      if (T < 0) {
+        T = 0;
+        if (gatos.length) Object.assign(s.encuadre, { ancho: 1.95, alto: 2.0, centro: -0.2, inclinacion: 0.26 });
+      }
+      liarla(dt, dt > 1);
+    }
     for (const p of piezas) {
       if (p.t < 0 || p.t > 3) continue;
       p.t += dt;
@@ -193,13 +329,14 @@ export function crear(lienzo) {
 
   return {
     activar: s.activar,
-    // Pone otra tanda de flores. Devuelve true cuando el ramo está completo.
+    // Al terminar, cada toque es otro intento de los gatos.
     tocar() {
-      if (puestas < TANDAS) ruido.flores(puestas);
-      for (const p of piezas) if (p.tanda === puestas && p.t < 0) p.t = 0;
-      puestas = Math.min(puestas + 1, TANDAS);
-      if (puestas === TANDAS && tLazo < 0) tLazo = 0;
-      return puestas === TANDAS;
+      const g = gatos[dados % 2];
+      if (acabado && g && gatos.every(({ golpe }) => golpe > 0.9)) {
+        Object.assign(g, { golpe: 0, haPegado: false });
+        dados++;
+      }
+      return false; // el vale sale con el aviso "fin"
     },
   };
 }

@@ -52,6 +52,7 @@ function rellenarFicha(cinta) {
   if (datos) tapa.append(crear("p", datos));
   $("dorso").replaceChildren(tapa, ...(cinta.nota ? [crear("p", cinta.nota)] : []));
   $("voltear").hidden = !cinta.album && !cinta.nota;
+  $("ver-vale").hidden = !creadas[cinta.vale?.tipo]; // solo si ya se ha abierto
 
   $("nombre").textContent = cinta.titulo;
   $("detalle").textContent = cinta.detalle || "";
@@ -122,7 +123,8 @@ async function sacar(i) {
   if (C.cintas[i].youtube) caja.classList.add("abierta");
   cuerpo.add("leyendo");
   $("guardar").focus({ preventScroll: true });
-  if (C.cintas[i].vale) caerPapelito(C.cintas[i].vale);
+  const { vale } = C.cintas[i];
+  if (vale && !creadas[vale.tipo]) caerPapelito(vale);
 }
 
 async function guardar(quedaBajada) {
@@ -368,8 +370,11 @@ const SORPRESAS = { ramo: "./ramo3d.js", granada: "./granada3d.js" };
 const creadas = {};
 let sorpresa = null; // la que está a la vista: { vale, completa, modelo }
 
-async function abrirSorpresa() {
-  const { vale } = C.cintas[abierta];
+// Al cerrarla, el papelito ya no vuelve a salir: queda el botón "Ver el vale".
+async function abrirSorpresa(vale) {
+  $("papelito").hidden = true;
+  $("ver-vale").hidden = false;
+  if (vale.tipo === "ramo") ponerJarron(true);
   sorpresa = creadas[vale.tipo] ||= { vale, paso: 0, completa: false, modelo: null, lienzo: crear("canvas") };
   const esta = sorpresa;
   pintarPaso();
@@ -409,6 +414,14 @@ async function abrirSorpresa() {
   } catch {
     if (sorpresa === esta) terminarSorpresa(); // sin 3D, el vale se lee igual
   }
+}
+
+// El ramo se queda en una repisa de la portada, también en las próximas visitas.
+function ponerJarron(nuevo) {
+  if (!$("jarron").hidden) return;
+  $("jarron").hidden = false;
+  $("jarron").classList.toggle("nuevo", nuevo);
+  try { localStorage.setItem("jarron", "si"); } catch { /* navegación privada */ }
 }
 
 function pintarPaso() {
@@ -641,7 +654,10 @@ async function empezar() {
     if (!$("voltear").hidden) enTurno(voltear);
   };
   $("hueco").onclick = meterSola;
-  $("papelito").onclick = abrirSorpresa;
+  $("papelito").onclick = $("ver-vale").onclick = () => abrirSorpresa(C.cintas[abierta].vale);
+  const ramo = C.cintas.find((c) => c.vale?.tipo === "ramo");
+  $("jarron").onclick = () => abrirSorpresa(ramo.vale);
+  try { if (ramo && localStorage.getItem("jarron")) ponerJarron(false); } catch { /* sin memoria, el jarrón dura lo que la visita */ }
   $("sorpresa-tocar").onclick = tocarSorpresa;
   $("dialogo").onclick = tocarSorpresa;
   // La nota se baja para ver la ciudad y se vuelve a subir.

@@ -103,6 +103,8 @@ const ruido = (() => {
       nota({ en: en + 0.12, f: f * 1.25, hasta: f * 0.72, ataque: 0.03, dura: 0.26, vol: 0.14, tipo: "triangle" });
       nota({ en: en + 0.12, f: f * 2.5, hasta: f * 1.44, ataque: 0.03, dura: 0.16, vol: 0.04 });
     },
+    cartel: () => { nota({ en: 0.3, f: 170, hasta: 80, dura: 0.12, vol: 0.4, tipo: "triangle" }); clac(0.3, 0.7, 0.4); clac(0.5, 0.9, 0.15); },
+    zarpazo: () => { roce({ f: 1500, hasta: 3800, q: 0.8, dura: 0.12, ataque: 0.01, vol: 0.22 }); nota({ en: 0.03, f: 240, hasta: 110, dura: 0.1, vol: 0.25, tipo: "triangle" }); },
     patitas: () => { nota({ f: 210, hasta: 90, dura: 0.09, vol: 0.3 }); roce({ f: 700, q: 0.7, dura: 0.06, vol: 0.12, tipo: "lowpass" }); },
     idea: () => { campana(0, 1047, 0.08); campana(0.08, 1568, 0.08); },
     brotar: () => { nota({ f: 180, hasta: 620, dura: 0.16, vol: 0.2, tipo: "triangle" }); clac(0.16, 0.7, 0.3); },
