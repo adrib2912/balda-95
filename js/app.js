@@ -39,7 +39,7 @@ function foto(archivo, alt) {
 
 function rellenarFicha(cinta) {
   colorear($("ficha"), cinta);
-  $("ficha").classList.toggle("con-musica", Boolean(cinta.youtube));
+  $("ficha").classList.toggle("con-musica", tieneMusica(cinta));
   $("canto").replaceChildren(caraLomo(cinta));
   if (cinta.foto) $("frente").replaceChildren(foto(cinta.foto));
   else $("frente").innerHTML = dibujarPortada(cinta.dibujo);
@@ -64,7 +64,8 @@ function rellenarFicha(cinta) {
     figura.append(foto(archivo, pie), ...(pie ? [crear("figcaption", pie)] : []));
     return figura;
   }));
-  $("radio").hidden = $("marco").hidden = !cinta.youtube;
+  $("radio").hidden = !tieneMusica(cinta);
+  $("marco").hidden = Boolean(cinta.audio) || !cinta.youtube;
   pintarRadio();
 }
 
@@ -120,7 +121,7 @@ async function sacar(i) {
   await vuelo.finished;
   vuelo.cancel();
   cuerpo.remove("volando");
-  if (C.cintas[i].youtube) caja.classList.add("abierta");
+  if (tieneMusica(C.cintas[i])) caja.classList.add("abierta");
   cuerpo.add("leyendo");
   $("guardar").focus({ preventScroll: true });
   const { vale } = C.cintas[i];
@@ -191,7 +192,7 @@ async function voltear() {
   }
   cuerpo.add("volteando");
   ruido.girar();
-  if (C.cintas[abierta].youtube) caja.classList.toggle("abierta", !girar);
+  if (tieneMusica(C.cintas[abierta])) caja.classList.toggle("abierta", !girar);
   cuerpo.toggle("volteada", girar);
   $("voltear").textContent = girar ? "Ver portada" : "Ver por detrás";
   await esperar(820);
@@ -232,7 +233,7 @@ const enHueco = (subir = 0) => {
 
 async function meter() {
   // La música se pide ya, dentro del gesto: si no, el móvil puede bloquearla.
-  sonar(C.cintas[abierta].youtube);
+  sonar(C.cintas[abierta]);
   await deslizar([{ transform: suelta.style.transform }, { transform: enHueco(34), offset: 0.65 }, { transform: enHueco() }], 520);
   ruido.meter();
   metida = true;
@@ -262,7 +263,7 @@ async function sacarDelRadio() {
 
 // Sin arrastrar: tocando la cinta, la tapa o la tecla de play.
 const meterSola = () => enTurno(async () => {
-  if (metida || !C.cintas[abierta]?.youtube) return;
+  if (metida || !tieneMusica(C.cintas[abierta])) return;
   const desde = centroDe($("cinta"));
   if (cuerpo.contains("volteada")) return;
   soltar();
@@ -342,7 +343,7 @@ $("cinta").addEventListener("pointerdown", (e) => {
 function pintarRadio() {
   const suena = cuerpo.contains("sonando");
   const cinta = C.cintas[abierta];
-  $("pantalla").textContent = !metida ? "Mete la cinta" : suena ? cinta.titulo : empezada ? "Dale al play" : "Mira el vídeo ↓";
+  $("pantalla").textContent = !metida ? "Mete la cinta" : suena ? cinta.titulo : empezada || cinta.audio ? "Dale al play" : "Mira el vídeo ↓";
   $("play").setAttribute("aria-label", !metida ? "Meter la cinta y reproducir" : suena ? "Pausar" : "Reproducir");
   $("icono").setAttribute("d", suena ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z");
   $("expulsar").disabled = !metida;
@@ -543,7 +544,43 @@ function tocarSorpresa(e) {
   if (sorpresa.modelo?.tocar(e.currentTarget === $("sorpresa-tocar"))) terminarSorpresa();
 }
 
-/* ---------- Música (YouTube) ---------- */
+/* ---------- Música ---------- */
+
+const tieneMusica = (cinta) => Boolean(cinta?.audio || cinta?.youtube);
+
+// Las canciones con archivo propio. Siempre el mismo reproductor: una vez arrancado con un toque, el móvil ya deja cambiarle la canción.
+const disco = new Audio();
+const bajadas = new Map(); // ruta: dirección lista para sonar
+const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+let puesto = null; // { audio, youtube } de lo que hay en el disco
+let deFondo = false; // es la del final, no la de una cinta
+const bajar = (ruta) => abrirArchivo(ruta, "audio/mp4").then((src) => { bajadas.set(ruta, src); return src; });
+
+function ponerDisco(tema, fondo = false) {
+  puesto = tema;
+  deFondo = fondo;
+  disco.loop = fondo;
+  const tocar = (src) => {
+    disco.src = src;
+    disco.play().catch(() => {}); // si el móvil no deja, queda el play
+  };
+  const lista = bajadas.get(tema.audio);
+  tocar(lista || SILENCIO); // si aún se está bajando, se arranca ya dentro del toque
+  if (!lista) bajar(tema.audio).then((src) => { if (puesto === tema) tocar(src); }, falloDisco);
+}
+function quitarDisco() {
+  puesto = null;
+  disco.pause();
+}
+function falloDisco() {
+  if (!puesto || deFondo) return;
+  marcarSonando(false);
+  if (puesto.youtube) avisar("No se ha podido cargar la canción.", codigoYoutube(puesto.youtube));
+}
+const suenaCinta = () => puesto && !deFondo && disco.src !== SILENCIO;
+disco.addEventListener("playing", () => { if (suenaCinta()) marcarSonando(true); });
+for (const e of ["pause", "ended"]) disco.addEventListener(e, () => { if (suenaCinta()) marcarSonando(false); });
+disco.addEventListener("error", () => { if (disco.src !== SILENCIO) falloDisco(); });
 
 const codigoYoutube = (enlace) =>
   (enlace.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || [, enlace.trim()])[1];
@@ -553,12 +590,14 @@ let listo = false;
 let cancion = null; // código de la que debe sonar
 let empezada = false; // false mientras hay anuncio o el móvil ha bloqueado el inicio
 
-function sonar(enlace) {
-  cancion = enlace ? codigoYoutube(enlace) : null;
+function sonar(cinta) {
+  cancion = cinta && !cinta.audio ? codigoYoutube(cinta.youtube) : null;
   $("aviso").hidden = true;
   empezada = false;
   avance = 0;
   marcarSonando(false);
+  if (cinta?.audio) ponerDisco(cinta);
+  else quitarDisco();
   if (!listo) return;
   if (cancion) player.loadVideoById(cancion);
   else player.stopVideo();
@@ -570,10 +609,10 @@ function marcarSonando(si) {
   pintarRadio();
 }
 
-function avisar(texto) {
-  if (!cancion) return;
+function avisar(texto, codigo = cancion) {
+  if (!codigo) return;
   const enlace = crear("a", "Abrirla en YouTube");
-  enlace.href = `https://www.youtube.com/watch?v=${cancion}`;
+  enlace.href = `https://www.youtube.com/watch?v=${codigo}`;
   enlace.target = "_blank";
   enlace.rel = "noopener";
   $("aviso").replaceChildren(`${texto} `, enlace);
@@ -581,7 +620,7 @@ function avisar(texto) {
 }
 
 window.onYouTubeIframeAPIReady = () => {
-  const primera = C.cintas.find((c) => c.youtube);
+  const primera = C.cintas.find((c) => c.youtube && !c.audio);
   if (!primera) return;
   player = new YT.Player("video", {
     width: "100%",
@@ -608,12 +647,12 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
-// La canción del final tiene su propio vídeo, dentro de la pantalla de las sorpresas.
+// La canción del final. Si no tiene archivo, va en su propio vídeo, dentro de la pantalla de las sorpresas.
 let tele = null;
 let teleLista = false;
 let teleEncendida = false;
 function prepararTele() {
-  if (tele || !C.final?.youtube || !window.YT?.Player) return;
+  if (tele || C.final?.audio || !C.final?.youtube || !window.YT?.Player) return;
   const videoId = codigoYoutube(C.final.youtube);
   tele = new YT.Player("tele-video", {
     width: "100%",
@@ -632,19 +671,21 @@ function prepararTele() {
 function encenderTele() {
   teleEncendida = true;
   if (listo && cancion) player.pauseVideo(); // la cinta que estuviera puesta
+  if (C.final?.audio) return ponerDisco(C.final, true);
   prepararTele();
   if (teleLista) tele.playVideo();
 }
 function apagarTele() {
   teleEncendida = false;
+  if (deFondo) quitarDisco();
   if (teleLista) tele.pauseVideo();
 }
 
 let avance = 0; // de 0 a 1, lo que va de canción
 // La cinta pasa de una bobina a la otra según avanza la canción.
 setInterval(() => {
-  if (!listo || !cuerpo.contains("sonando")) return;
-  avance = player.getCurrentTime() / (player.getDuration() || 1);
+  if (!cuerpo.contains("sonando")) return;
+  avance = puesto ? disco.currentTime / (disco.duration || 1) : player.getCurrentTime() / (player.getDuration() || 1);
   $("dentro").querySelector(".rollo-a")?.setAttribute("r", 70 - 34 * avance);
   $("dentro").querySelector(".rollo-b")?.setAttribute("r", 36 + 34 * avance);
 }, 1000);
@@ -753,6 +794,7 @@ async function empezar() {
   addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta !== null && !$("sorpresa").open) elegir(null); });
   $("play").onclick = () => {
     if (!metida) meterSola();
+    else if (puesto) disco.paused ? disco.play().catch(falloDisco) : disco.pause();
     else if (!listo) return;
     else if (cuerpo.contains("sonando")) player.pauseVideo();
     else player.playVideo();
@@ -762,10 +804,13 @@ async function empezar() {
   if (C.intro) abrirEscena(Object.assign(C.intro, { colores: C.cintas.map((c) => c.colores) }));
   else caerCintas();
 
+  // Las canciones se van bajando mientras tanto.
+  for (const { audio } of [...C.cintas, C.final || {}]) if (audio) bajar(audio).catch(() => {});
+
   // Se carga al entrar para que la primera cinta suene nada más meterla.
   const api = crear("script");
   api.src = "https://www.youtube.com/iframe_api";
-  api.onerror = () => { $("marco").remove(); };
+  api.onerror = () => { $("marco").style.display = "none"; };
   document.head.append(api);
 }
 

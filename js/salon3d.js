@@ -129,8 +129,8 @@ export function crear(lienzo, { vale, decir }) {
     const [x, y, z, dx, dy, dz, ancho, alto] = ahora;
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
     const d = Math.max(alto / tan, ancho / (tan * camara.aspect));
-    // El cuadro de diálogo y el botón tapan lo de abajo: se mira un poco más bajo para que ellas queden arriba.
-    baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : fase === "juntas" || fase === "radio" ? 0.28 : 0, 2, 0.016);
+    // El cuadro de diálogo y el botón tapan lo de abajo: se mira un poco más bajo para que ellas queden arriba. Al final, solo si hay vídeo.
+    baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : fase === "juntas" || fase === "radio" ? (vale.audio ? 0.08 : 0.28) : 0, 2, 0.016);
     mirar.set(x, y - baja * d * tan, z);
     dir.set(dx, dy, dz).normalize();
     camara.position.copy(mirar).addScaledVector(dir, d);

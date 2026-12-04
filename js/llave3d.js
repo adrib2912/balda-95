@@ -35,6 +35,7 @@ function lineas(c, texto, ancho) {
 
 /* ---------- La llave ---------- */
 
+const ACOSTADA = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)); // la caña, de colgar a apuntar hacia dentro
 export function crearLlave({ hotel, detalle }) {
   const raiz = new THREE.Group(); // el origen es la argolla de la que cuelga todo
   raiz.visible = false;
@@ -113,9 +114,10 @@ export function crearLlave({ hotel, detalle }) {
 
   return {
     raiz,
-    // t: segundos desde que cae. fuga: de 0 a 1, cuánto se ha ido ya hacia el hotel. vuelta: giro en la cerradura.
-    pintar(t, quieto, { fuga = 0, vuelta = 0, cerradura } = {}) {
-      raiz.visible = t > 0 && fuga < 1;
+    // t: segundos desde que cae. fuga: de 0 a 1, cuánto se ha ido ya hacia la puerta. mete: de 0 a 1, cuánto ha entrado.
+    // vuelta: giro en la cerradura. cerradura y recto: dónde está y hacia dónde mira la puerta, vistas desde la cámara.
+    pintar(t, quieto, { fuga = 0, mete = 0, vuelta = 0, fin, cerradura, recto } = {}) {
+      raiz.visible = t > 0 && !fin;
       if (!raiz.visible) return;
       const cae = quieto ? 1 : rebote(t * 1.15, 5);
       const mece = quieto ? 0 : Math.exp(-t * 0.6) * 0.4 + 0.035;
@@ -130,11 +132,15 @@ export function crearLlave({ hotel, detalle }) {
       etiqueta.scale.setScalar(0.82 * (1 - smoothstep(fuga, 0, 0.35)) + 0.001);
       if (!fuga) return;
       const u = fuga * fuga * (3 - 2 * fuga);
-      raiz.position.lerp(cerradura, u);
-      raiz.rotation.set(0, 0, 0);
-      raiz.scale.setScalar(lerp(1, 0.26, u));
+      // De punta contra la puerta, con los dientes hacia abajo. Entra hasta pasar los dientes y gira sobre la caña.
+      const escala = lerp(1, 0.15, u);
+      const tumbada = recto.clone().multiply(ACOSTADA);
+      raiz.quaternion.slerp(tumbada, smoothstep(fuga, 0.1, 0.9));
+      raiz.scale.setScalar(escala);
+      const punta = new THREE.Vector3(0, -0.463 - 0.22 * (1 - mete) + 0.135 * mete, 0.04).multiplyScalar(escala).applyQuaternion(tumbada);
+      raiz.position.lerp(punta.negate().add(cerradura), u);
       llave.rotation.z = lerp(-0.38, 0, u);
-      cuerpo.rotation.y = vuelta * Math.PI;
+      cuerpo.rotation.y = -Math.PI * (u / 2 + vuelta);
     },
   };
 }
@@ -152,7 +158,9 @@ export function crearHotel({ hotel }, { casas, halo }) {
   const py = (y) => (h - y) * K;
   const VENTANA = { w: 0.22, h: 0.165 };
   const luces = [];
-  const fachada = textura(PW, PH, (c) => {
+  const OJO = { x: 0.013, y: 0.04 }; // de la cerradura
+  const fachada = textura(PW * 2, PH * 2, (c) => {
+    c.scale(2, 2); // la puerta se ve de cerca
     c.fillStyle = "#fff3de";
     c.fillRect(0, 0, PW, PH);
     for (let i = 0; i < 60; i++) {
@@ -199,8 +207,13 @@ export function crearHotel({ hotel }, { casas, halo }) {
     c.lineWidth = 4;
     c.beginPath(); c.moveTo(px(0), py(0.135)); c.lineTo(px(0), PH); c.stroke();
     for (const x of [-0.029, 0.029]) { caja("#4a4655", px(x) - 22, py(0.115), 44, 90, 3); luces.push([px(x) - 22, py(0.115), 44, 90, 1]); }
+    // Tirador y cerradura, con su ojo
     c.fillStyle = "#f2c14e";
-    c.beginPath(); c.arc(px(0.008), py(0.045), 7, 0, 7); c.fill();
+    c.beginPath(); c.arc(px(-0.009), py(OJO.y), 6, 0, 7); c.fill(); c.stroke();
+    c.beginPath(); c.roundRect(px(OJO.x) - 12, py(OJO.y) - 20, 24, 42, 8); c.fill(); c.stroke();
+    c.fillStyle = "#2b1712";
+    c.beginPath(); c.arc(px(OJO.x), py(OJO.y), 5, 0, 7); c.fill();
+    c.fillRect(px(OJO.x) - 2.5, py(OJO.y), 5, 14);
     for (let i = 0; i < 8; i++) {
       c.fillStyle = i % 2 ? "#fff3de" : "#8f1230";
       c.beginPath();
@@ -235,7 +248,7 @@ export function crearHotel({ hotel }, { casas, halo }) {
     padre.add(p);
     return p;
   };
-  const cajas = poner(new Recortable().caja(w, h, d, { frente: "cal" }).caja(w + 0.04, 0.025, d + 0.04, { frente: "cal", y: h, dv: 0.1 }).hacer(), casas, 0, 0, 0);
+  const cajas = poner(new Recortable().caja(w, h, d, { frente: "cal" }).caja(w + 0.04, 0.025, d + 0.04, { frente: "cal", y: h, dv: 0.1 }).caja(w + 0.1, 0.016, 0.14, { frente: "piedra", techo: "empedrado", y: -0.008, z: d / 2 + 0.06, dv: 0.1 }).hacer(), casas, 0, 0, 0);
   // El material de las casas espera el turno de encendido de cada copia.
   cajas.geometry.setAttribute("turno", new THREE.Float32BufferAttribute(new Float32Array(cajas.geometry.attributes.position.count), 1));
   cajas.castShadow = cajas.receiveShadow = true;
@@ -392,7 +405,7 @@ export function crearHotel({ hotel }, { casas, halo }) {
   const corazones = Array.from({ length: 7 }, (_, i) => poner(new THREE.PlaneGeometry(0.04, 0.04), matCorazon, 0, 0, F + 0.03 + i * 0.001));
 
   const [apagado, encendido] = [new THREE.Color("#34304c"), new THREE.Color("#ffffff")];
-  const cerradura = new THREE.Vector3(0, 0.115, F + 0.05);
+  const cerradura = new THREE.Vector3(OJO.x, OJO.y, F + 0.002);
   return {
     raiz,
     cerradura: (v) => raiz.localToWorld(v.copy(cerradura)),

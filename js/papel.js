@@ -13,7 +13,8 @@ const CASILLAS = {
   casa0: 0, casa1: 1, casa2: 2, casa3: 3, casa4: 4, casa5: 5, lado0: 6, lado1: 7,
   teja: 8, cal: 9, adoquin: 10, piedra: 11, tapial: 12, torre: 13, comares: 14, carlos: 15,
   partal: 16, campanario: 17, alcazaba: 18, palacio: 19, arbol0: 20, arbol1: 21, arbol2: 22, cipres: 23,
-  rio: 24, farol: 25, madera: 26, hiedra: 27, nube: 28, luna: 29, sol: 30, estrella: 31,
+  rio: 24, farol: 25, madera: 26, nube: 28, luna: 29, sol: 30, estrella: 31,
+  clara: 32, tajo: 33, empedrado: 34, letrero: 35, fajalauza: 36, sanpedro: 37, geranio: 38,
 };
 // Esquinas de un dibujo en la textura: [u0, v0, u1, v1], de abajo a la izquierda a arriba a la derecha.
 export function casilla(nombre) {
@@ -246,20 +247,20 @@ export function dibujarLamina() {
     manchas(44, tonos, 26);
     for (let y = 22; y < CELDA; y += 22) raya(0, y, CELDA, y + azar(-1, 1), 1, "#8a4d31");
   };
-  const ROJIZO = ["#a3674a", "#dfae88", "#b97c5c", "#e9c3a0"];
-  dibujo("tapial", () => { ladrillo("#c98a68", ROJIZO); borde(); });
+  const ROJIZO = ["#b07f62", "#e3bd9c", "#bd8d6f", "#ecd0b2"];
+  dibujo("tapial", () => { ladrillo("#cd9d7c", ROJIZO); borde(); });
   dibujo("torre", () => {
-    ladrillo("#c98a68", ROJIZO);
+    ladrillo("#d0a282", ROJIZO);
     for (const [x, y] of [[112, 60], [112, 136]]) ventana(x, y, 30, 46, { arco: true, cruz: false, marco: "#e9b487" });
     borde();
   });
   dibujo("alcazaba", () => {
-    ladrillo("#bf7f5e", ROJIZO);
+    ladrillo("#c99a7a", ROJIZO);
     for (const [x, y] of [[70, 62], [160, 62], [115, 140]]) ventana(x, y, 22, 36, { arco: true, cruz: false, marco: "#e2a677", brilla: 0.8 });
     borde();
   });
   dibujo("comares", () => {
-    ladrillo("#d09370", ROJIZO);
+    ladrillo("#d6a988", ROJIZO);
     for (const x of [44, 108, 172]) {
       ventana(x - 2, 112, 18, 52, { arco: true, cruz: false, marco: "#f0c69c" });
       ventana(x + 22, 112, 18, 52, { arco: true, cruz: false, marco: "#f0c69c" });
@@ -295,7 +296,7 @@ export function dibujarLamina() {
     borde();
   });
   dibujo("campanario", () => {
-    ladrillo("#d99a6c", ROJIZO);
+    ladrillo("#e2c39c", ["#f2dcbc", "#c9a57e"]);
     for (const y of [24, 92]) for (const x of [46, 144]) ventana(x, y, 64, 54, { arco: true, cruz: false, marco: "#f2d3ab" });
     for (const y of [12, 84, 158]) caja("#efcfa5", 0, y, CELDA, 7, 1.5);
     ventana(112, 186, 30, 40, { brilla: 0 });
@@ -358,8 +359,8 @@ export function dibujarLamina() {
     hojas(95, tonos, (x, y) => [128 + x * 104, 104 + y * 90]);
     for (const [x, y] of [[84, 76], [172, 82], [128, 44]]) raya(128, 190, x, y, 4, "#7a5238");
   });
-  arbol("arbol0", "#7c8f56", ["#94a56a", "#65794a", "#a9b67c", "#5a6c43"]);
-  arbol("arbol1", "#a29a5c", ["#bbaf6c", "#878a52", "#c9a35c", "#737d4c"]);
+  arbol("arbol0", "#5d7a49", ["#759159", "#4b673e", "#86a066", "#405a38"]);
+  arbol("arbol1", "#728a4d", ["#8ba25e", "#5c7642", "#9eb06c", "#50693c"]);
   arbol("arbol2", "#b98548", ["#cfa055", "#a56d3f", "#d8b56a", "#94803f"]);
   dibujo("cipres", () => {
     recorte("#7a5238", () => { c.moveTo(118, 254); c.lineTo(120, 220); c.lineTo(136, 220); c.lineTo(138, 254); });
@@ -370,7 +371,96 @@ export function dibujarLamina() {
       raya(x, y, x + azar(-3, 3), y - 20, 4, ["#567d53", "#2f5038", "#6b8f5c"][i % 3]);
     }
   });
-  dibujo("hiedra", () => { fondo("#6d8c47"); hojas(150, ["#88a854", "#587a39", "#a3bd63"], (x, y) => [128 + x * 150, 128 + y * 150]); });
+  // Las torres más claras: la Vela y el Homenaje
+  dibujo("clara", () => {
+    ladrillo("#e6cba9", ["#f5e2c6", "#cfa983", "#d9b892"]);
+    for (const [x, y, w] of [[70, 70, 24], [162, 70, 24], [116, 150, 24]]) ventana(x, y, w, 40, { arco: true, cruz: false, marco: "#f5e0c2", brilla: 0.8 });
+    borde();
+  });
+  // El corte de tierra que baja de la Alcazaba al Darro
+  dibujo("tajo", () => {
+    recorte("#cf9b6d", () => { for (const [x, y] of [[92, 16], [128, 8], [164, 20], [178, 70], [206, 120], [214, 180], [244, 250], [12, 250], [34, 196], [58, 150], [64, 90], [84, 56]]) c.lineTo(x, y); });
+    for (let i = 0; i < 34; i++) {
+      const u = azar(-1, 1);
+      const y = azar(30, 190);
+      raya(128 + u * (26 + y * 0.22), y, 128 + u * (40 + y * 0.36) + azar(-4, 4), y + azar(24, 56), azar(1.5, 5), ["#b07a50", "#e2b88c", "#a06c46", "#ecc9a2"][i % 4]);
+    }
+    for (const [x, y, r] of [[72, 226, 17], [186, 214, 15], [130, 238, 19], [108, 120, 9]]) { c.fillStyle = "#6f8a4e"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.lineWidth = 1.5; c.strokeStyle = TINTA; c.stroke(); }
+  });
+  // Campanario mudéjar del barrio
+  dibujo("sanpedro", () => {
+    ladrillo("#c98b66", ["#b37552", "#dfae88"]);
+    for (const y of [26, 112]) ventana(86, y, 84, 66, { arco: true, cruz: false, marco: "#f0d5b0", brilla: 0.8 });
+    for (const y of [12, 100, 190]) caja("#f0dcbb", 0, y, CELDA, 8, 1.5);
+    borde();
+  });
+  // Empedrado granadino: cantos blancos y negros que dibujan una flor de granado
+  dibujo("empedrado", () => {
+    fondo("#8d8577");
+    const negro = (x, y) => {
+      const [px, py] = [x - 128, y - 128];
+      const r = Math.hypot(px, py);
+      const a = Math.atan2(py, px);
+      const petalo = 62 + 26 * Math.cos(a * 4);
+      const esquina = Math.hypot(Math.abs(px) - 128, Math.abs(py) - 128);
+      return Math.abs(r - petalo) < 7 || r < 17 || Math.abs(Math.abs(px) + Math.abs(py) - 124) < 7 || Math.abs(esquina - 34) < 6;
+    };
+    for (let y = 4; y < CELDA; y += 8) for (let x = (y % 16 < 8 ? 4 : 0); x < CELDA + 4; x += 8.2) {
+      c.fillStyle = negro(x, y) ? ["#3f3d42", "#4d4a4e", "#35343a"][Math.floor(azar(0, 2.99))] : ["#f0e7d5", "#e2d7c1", "#f8f1e3", "#d8ccb5"][Math.floor(azar(0, 3.99))];
+      c.beginPath();
+      c.ellipse(x + azar(-0.8, 0.8), y + azar(-0.8, 0.8), 3.9, 3.2, azar(0, 3), 0, 7);
+      c.fill();
+    }
+  });
+  // Cerámica de Fajalauza: azul y verde sobre blanco, con su granada
+  const granadita = (x, y, r, color) => {
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = r * 0.16;
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(x - r * 0.4, y - r * 1.5); c.lineTo(x - r * 0.2, y - r * 0.9); c.lineTo(x + r * 0.2, y - r * 0.9); c.lineTo(x + r * 0.4, y - r * 1.5); c.lineTo(x, y - r * 1.15); c.closePath(); c.fill();
+    for (const [dx, dy] of [[-0.35, -0.2], [0.35, -0.2], [0, 0.1], [-0.3, 0.45], [0.3, 0.45]]) { c.beginPath(); c.arc(x + dx * r, y + dy * r, r * 0.15, 0, 7); c.fill(); }
+  };
+  const AZUL = "#2f5da8";
+  const VERDOSO = "#3f8a5f";
+  dibujo("fajalauza", () => {
+    fondo("#fbf7ea");
+    for (const y of [16, 232]) raya(0, y, CELDA, y, 12, AZUL);
+    for (const [x, y] of [[64, 140], [192, 140]]) granadita(x, y, 36, AZUL);
+    for (const x of [0, 128, 256]) for (const l of [-1, 1]) for (const y of [70, 120, 170]) { c.fillStyle = VERDOSO; c.beginPath(); c.ellipse(x + l * 15, y, 15, 6, l * 0.7, 0, 7); c.fill(); }
+    for (const x of [0, 128, 256]) raya(x, 50, x, 200, 4, VERDOSO);
+  });
+  // Placa de azulejos del mirador. Se estira al doble de ancho.
+  dibujo("letrero", () => {
+    fondo("#fbf7ea");
+    c.strokeStyle = AZUL;
+    c.lineWidth = 9;
+    c.strokeRect(12, 14, 232, 228);
+    c.lineWidth = 3;
+    c.strokeRect(23, 28, 210, 200);
+    c.save();
+    c.scale(0.5, 1);
+    granadita(256, 70, 20, VERDOSO);
+    c.fillStyle = AZUL;
+    c.textAlign = "center";
+    c.font = '800 48px "Cabinet Grotesk", Georgia, serif';
+    c.fillText("MIRADOR DE", 256, 146);
+    c.fillText("SAN NICOLÁS", 256, 202);
+    c.restore();
+    for (const x of [64, 128, 192]) raya(x, 0, x, CELDA, 1, "#c9c2b0");
+    raya(0, 128, CELDA, 128, 1, "#c9c2b0");
+    c.strokeStyle = TINTA;
+    c.lineWidth = 3;
+    c.strokeRect(1.5, 1.5, 253, 253);
+  });
+  dibujo("geranio", () => {
+    recorte("#5c8446", () => ondas(128, 150, 112, 92, 9, 0.16));
+    hojas(40, ["#78a05a", "#4b6f39"], (x, y) => [128 + x * 96, 156 + y * 76]);
+    for (let i = 0; i < 17; i++) {
+      const [x, y] = [azar(36, 220), azar(62, 190)];
+      for (let k = 0; k < 6; k++) { c.fillStyle = ["#e2304f", "#f0506c", "#c81e40"][k % 3]; c.beginPath(); c.arc(x + Math.cos(k * 1.05) * 10, y + Math.sin(k * 1.05) * 9, 8, 0, 7); c.fill(); }
+    }
+  });
   dibujo("nube", () => recorte("#fffaf0", () => {
     c.moveTo(30, 170);
     c.arc(58, 142, 32, Math.PI * 0.6, Math.PI * 1.6);
@@ -451,19 +541,19 @@ export class Recortable {
     return this;
   }
   // Tejado a dos aguas (cima de lado a lado) o a cuatro.
-  tejado(w, h, d, { x = 0, y = 0, z = 0, vuelo = 0.05, aguas = 2, pared = "cal" }) {
+  tejado(w, h, d, { x = 0, y = 0, z = 0, vuelo = 0.05, aguas = 2, pared = "cal", tela = "teja" }) {
     const [a, b, g, k] = [x - w / 2 - vuelo, x + w / 2 + vuelo, z - d / 2 - vuelo, z + d / 2 + vuelo];
     const r = aguas === 2 ? 0 : Math.min(w, d) / 2 + vuelo * 0.9;
     const [l, m] = [[a + r, y + h, z], [b - r, y + h, z]];
-    this.cara("teja", [a, y, k], [b, y, k], m, l);
-    this.cara("teja", [b, y, g], [a, y, g], l, m);
+    this.cara(tela, [a, y, k], [b, y, k], m, l);
+    this.cara(tela, [b, y, g], [a, y, g], l, m);
     if (aguas === 2) {
       const q = vuelo;
       this.cara(pared, [b - q, y, k - q], [b - q, y, g + q], [b - q, y + h * 0.95, z], [b - q, y + h * 0.95, z]);
       this.cara(pared, [a + q, y, g + q], [a + q, y, k - q], [a + q, y + h * 0.95, z], [a + q, y + h * 0.95, z]);
     } else {
-      this.cara("teja", [b, y, k], [b, y, g], m, m);
-      this.cara("teja", [a, y, g], [a, y, k], l, l);
+      this.cara(tela, [b, y, k], [b, y, g], m, m);
+      this.cara(tela, [a, y, g], [a, y, k], l, l);
     }
     return this;
   }
