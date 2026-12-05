@@ -182,7 +182,8 @@ export function crearGranada(abierta = false) {
 
 const CUANTAS = 150;
 const MEDIAS = 42; // muchas abiertas, para que se vean los granos y se entienda que son granadas
-const CHORRO = 26; // las que escupe la bandeja antes de que empiece a llover
+const CHORRO = 34; // las que escupe la bandeja antes de que empiece a llover
+const SEMILLAS = 320; // los granos que saltan cuando una se revienta al caer
 export function crearAvalancha({ grupo, camara }) {
   const P = piezas();
   const malla = (g, m, n) => {
@@ -198,6 +199,45 @@ export function crearAvalancha({ grupo, camara }) {
   const enteras = malla(P.entera, P.matFruta, CUANTAS - MEDIAS);
   const medias = malla(P.media, P.matFruta, MEDIAS);
   const granos = malla(P.granos, P.matGrano, MEDIAS);
+  // Al chocar, algunas se abren y les saltan los granos: así se ve que son granadas.
+  const geoSemilla = new THREE.IcosahedronGeometry(1, 1).scale(0.75, 1, 0.75);
+  const sueltas = malla(geoSemilla, P.matGrano, SEMILLAS);
+  sueltas.castShadow = false;
+  const semillas = [];
+  let abiertas = 0;
+  let siguiente = 0;
+  function reventar(b) {
+    b.abierta = true;
+    abiertas++;
+    ruido.granada();
+    for (let k = 0; k < 14; k++) {
+      const s = semillas[siguiente] || (semillas[siguiente] = { p: new THREE.Vector3(), v: new THREE.Vector3(), vida: 0, r: 0, giro: 0 });
+      siguiente = (siguiente + 1) % SEMILLAS;
+      const a = Math.random() * Math.PI * 2;
+      const fuerza = 1.2 + Math.random() * 2.2;
+      s.p.copy(b.p);
+      s.v.set(Math.cos(a) * fuerza * 0.8, 2 + Math.random() * 3, 0.6 + Math.random() * 1.6);
+      s.vida = 1.1 + Math.random() * 0.5;
+      s.r = b.r * (0.09 + Math.random() * 0.05);
+      s.giro = Math.random() * 6;
+    }
+  }
+  function moverSemillas(dt) {
+    let n = 0;
+    for (const s of semillas) {
+      if (!s || s.vida <= 0) continue;
+      s.vida -= dt;
+      s.v.y -= 11 * dt;
+      s.p.addScaledVector(s.v, dt);
+      ficha.position.copy(s.p);
+      ficha.rotation.set(s.giro + s.vida * 4, s.giro, 0);
+      ficha.scale.setScalar(s.r * Math.min(1, s.vida * 4));
+      ficha.updateMatrix();
+      sueltas.setMatrixAt(n++, ficha.matrix);
+    }
+    sueltas.count = n;
+    sueltas.instanceMatrix.needsUpdate = true;
+  }
   const bolas = [];
   let t = -1;
   let abierto = false; // sin suelo
@@ -223,7 +263,7 @@ export function crearAvalancha({ grupo, camara }) {
     if (i < CHORRO) {
       b.p.copy(boca);
       b.p.x += (Math.random() - 0.5) * 0.5;
-      b.v.set((Math.random() - 0.5) * 3.4, 1.6 + Math.random() * 2.4, 2 + Math.random() * 1.4);
+      b.v.set((Math.random() - 0.5) * 4, 2.6 + Math.random() * 3, 2.4 + Math.random() * 1.6);
       b.nace = 0;
     } else {
       b.p.set((Math.random() * 2 - 1) * (caja.ancho - r), caja.arriba + r + Math.random() * 0.8, lerp(caja.z0 + r, caja.z1 - r, Math.random()));
@@ -266,6 +306,9 @@ export function crearAvalancha({ grupo, camara }) {
             b.p.y = caja.abajo + b.r;
             if (!b.toco) {
               b.toco = true;
+              b.v.y = Math.abs(b.v.y) * 0.45; // un bote
+              // Una de cada tres se revienta al caer (las del chorro, casi todas)
+              if (abiertas < MEDIAS && (b.nace === 0 ? Math.random() < 0.6 : Math.random() < 0.33)) reventar(b);
               const ahora = performance.now();
               if (ahora - golpeAntes > 55) { golpeAntes = ahora; ruido.granada(); }
             }
@@ -292,22 +335,23 @@ export function crearAvalancha({ grupo, camara }) {
     llena: () => t > 4.9,
     vaciar() { abierto = true; },
     vacia: () => abierto && bolas.every((b) => b.p.y < caja.abajo - b.r * 2),
-    quitar() { enteras.visible = medias.visible = granos.visible = false; t = -1; bolas.length = 0; },
+    quitar() { enteras.visible = medias.visible = granos.visible = sueltas.visible = false; t = -1; bolas.length = 0; semillas.length = 0; abiertas = 0; },
     pintar(dt) {
       if (t < 0) return;
       t += dt;
       if (t < 0.55) return;
       caja = medir();
-      enteras.visible = medias.visible = granos.visible = true;
+      enteras.visible = medias.visible = granos.visible = sueltas.visible = true;
       const tocan = t < 1.5 ? ((t - 0.55) / 0.95) * CHORRO : CHORRO + ((t - 1.5) / 2.3) * (CUANTAS - CHORRO);
       while (bolas.length < Math.min(CUANTAS, tocan)) soltar(bolas.length);
       mover(dt);
+      moverSemillas(dt);
       let [e, m] = [0, 0];
       bolas.forEach((b, i) => {
         ficha.position.copy(b.p);
         ficha.quaternion.copy(b.q);
         ficha.scale.setScalar(b.r * 0.93);
-        const abierta = i % 9 === 4 && m < MEDIAS;
+        const abierta = b.abierta && m < MEDIAS;
         if (abierta) { // la cara abierta, siempre hacia quien mira
           ficha.rotation.set(Math.sin(i) * 0.5, Math.cos(i * 2) * 0.5, i + b.p.x * 2);
           ficha.translateZ(-b.r * 0.35);

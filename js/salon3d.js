@@ -234,6 +234,14 @@ export function crear(lienzo, { vale, decir }) {
     grupo.add(cajaCinta);
   }
   const [manoC, manoM, metaM] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const [izqC, derC, izqM, derM, ladoM] = Array.from({ length: 5 }, () => new THREE.Vector3());
+  const ANCHO_CAJA = 0.1; // de cada mano al centro de la caja: la sujetan por los cantos, sin atravesarla
+  // Punto medio entre las dos manos de verdad, un poco hacia delante
+  const entreManos = (p, v) => {
+    p.manos[0].getWorldPosition(v);
+    p.manos[1].getWorldPosition(manoM);
+    return v.add(manoM).multiplyScalar(0.5).add(ladoM.set(Math.sin(p.raiz.rotation.y), 0, Math.cos(p.raiz.rotation.y)).multiplyScalar(0.025));
+  };
   const tramo = ([a, b]) => smoothstep(reloj, a, b);
 
   // Cabeza con cabeza, meciéndose con la música.
@@ -251,11 +259,15 @@ export function crear(lienzo, { vale, decir }) {
     morena.raiz.rotation.set(0, lerp(0.3, 0.12, sienta), (-0.07 + vaiven) * sienta);
     // María alarga las manos hacia la caja, la coge y se la queda en el regazo, mirándola
     metaM.copy(coge > 0 ? REGAZO : cajaCinta.position);
+    const yM = morena.raiz.rotation.y;
+    ladoM.set(Math.cos(yM), 0, -Math.sin(yM)).multiplyScalar(ANCHO_CAJA);
+    izqM.copy(metaM).sub(ladoM);
+    derM.copy(metaM).add(ladoM);
     morena.pintar(dt, reloj, {
       objetivo: llegando ? (coge > 0 ? cajaCinta.position : cC) : rato > 0.45 && rato < 0.6 ? cajaCinta.position : TELE,
       inclina: -0.17 * sienta, feliz: !llegando && rato < 0.72 && !(rato > 0.45 && rato < 0.6),
       cara: coge > 0 && sienta < 0.5 ? "sorpresa" : "ilusion", quieto,
-      manos: [metaM, metaM], pesoManos: Math.max(da * 0.9, coge),
+      manos: [izqM, derM], pesoManos: Math.max(da * 0.9, coge),
     });
     if (llegando) {
       // Viene andando con la caja en las manos, se la da y se sienta a su lado
@@ -268,11 +280,13 @@ export function crear(lienzo, { vale, decir }) {
       p.lerp(sentada, sienta);
       p.y += Math.sin(sienta * Math.PI) * 0.22;
       r.rotation.set(0, anda <= 0 ? -0.6 : anda < 1 ? -1.25 : lerp(lerp(-1.25, -0.75, da), -0.12, sienta), 0);
-      clara.raiz.localToWorld(manoC.set(lerp(0, -0.05, da), lerp(0.2, 0.26, da), lerp(0.22, 0.32, da)));
+      const x0 = lerp(0, -0.05, da), y0 = lerp(0.2, 0.26, da), z0 = lerp(0.22, 0.32, da);
+      clara.raiz.localToWorld(izqC.set(x0 - ANCHO_CAJA, y0, z0));
+      clara.raiz.localToWorld(derC.set(x0 + ANCHO_CAJA, y0, z0));
       clara.pintar(dt, reloj, {
         objetivo: coge > 0.5 ? cM : da > 0 ? cM : cajaCinta.position, inclina: -0.06, cara: "ilusion", feliz: coge > 0.6, quieto,
         depie: 1 - smoothstep(sienta, 0.2, 0.8), paso: andando ? reloj * 12 : null,
-        manos: [manoC, manoC], pesoManos: 1 - coge,
+        manos: [izqC, derC], pesoManos: 1 - coge,
       });
     } else {
       clara.raiz.position.set(0.4, SOFA.asiento, SOFA.z);
@@ -280,9 +294,9 @@ export function crear(lienzo, { vale, decir }) {
       clara.pintar(dt, reloj, { objetivo: rato > 0.3 && rato < 0.5 ? cM : TELE, inclina: 0.17, feliz: rato < 0.26 || rato > 0.55, cara: "ilusion", quieto });
     }
     // La caja va de las manos de Adri a las de María
-    clara.manos[0].getWorldPosition(manoC);
-    morena.manos[1].getWorldPosition(manoM);
-    cajaCinta.position.copy(manoC).lerp(manoM, coge);
+    entreManos(clara, manoC);
+    entreManos(morena, metaM);
+    cajaCinta.position.copy(manoC).lerp(metaM, coge);
     cajaCinta.rotation.set(lerp(-0.2, -0.55, coge), lerp(clara.raiz.rotation.y, 0.35, coge), 0);
     naranja.pintar(dt, reloj, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato < 0.8, inclina: -0.12 + vaiven * 2, rapidez: 4, quieto });
     negro.pintar(dt, reloj + 3, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato > 0.4 && rato < 0.9, inclina: 0.1 - vaiven * 2, rapidez: 4, quieto });

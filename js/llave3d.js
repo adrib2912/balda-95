@@ -160,15 +160,20 @@ export function crearHotel({ hotel }, { casas, halo }) {
   const VENTANA = { w: 0.22, h: 0.165 };
   const luces = [];
   const OJO = { x: 0.013, y: 0.04 }; // de la cerradura
+  // Como el de verdad: placas de color terracota, el ala izquierda con ventanitas detrás de una retícula blanca,
+  // la torre de la derecha con sus letreros, columnas granates y entrada de cristal abajo.
   const fachada = textura(PW * 2, PH * 2, (c) => {
     c.scale(2, 2); // la puerta se ve de cerca
-    c.fillStyle = "#fff3de";
+    c.fillStyle = "#cf7140";
     c.fillRect(0, 0, PW, PH);
-    for (let i = 0; i < 60; i++) {
-      c.fillStyle = `rgba(${i % 2 ? "200, 150, 100" : "255, 255, 255"}, 0.1)`;
-      c.beginPath();
-      c.ellipse(Math.random() * PW, Math.random() * PH, 30 + Math.random() * 70, 14 + Math.random() * 30, Math.random() * 3, 0, 7);
-      c.fill();
+    // Placas grandes, con sus juntas
+    c.strokeStyle = "#b45c30";
+    c.lineWidth = 2;
+    for (let x = 0; x <= PW; x += 0.06 * K) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, PH); c.stroke(); }
+    for (let y = 0; y <= PH; y += 0.05 * K) { c.beginPath(); c.moveTo(0, y); c.lineTo(PW, y); c.stroke(); }
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = `rgba(${i % 2 ? "255, 190, 140" : "150, 70, 30"}, 0.08)`;
+      c.fillRect(Math.floor(Math.random() * 11) * 0.06 * K, Math.floor(Math.random() * 11) * 0.05 * K, 0.06 * K, 0.05 * K);
     }
     c.strokeStyle = TINTA;
     const caja = (color, x, y, an, al, l = 5) => {
@@ -177,37 +182,42 @@ export function crearHotel({ hotel }, { casas, halo }) {
       c.lineWidth = l;
       c.strokeRect(x, y, an, al);
     };
-    caja("#c9785a", 0, py(0.03), PW, 0.03 * K);
-    for (const y of [0.185, 0.315]) caja("#eec79a", 0, py(y) - 10, PW, 18, 4);
-    const balcon = (x, y, an) => {
-      c.lineWidth = 4;
-      for (let k = x; k <= x + an + 1; k += an / Math.round(an / 18)) { c.beginPath(); c.moveTo(k, y); c.lineTo(k, y + 52); c.stroke(); }
-      c.lineWidth = 8;
-      for (const q of [y, y + 52]) { c.beginPath(); c.moveTo(x - 4, q); c.lineTo(x + an + 4, q); c.stroke(); }
-      for (let k = x + 14; k < x + an; k += 26) {
-        c.fillStyle = "#4f7d3c";
-        c.beginPath(); c.arc(k, y + 2, 13, 0, 7); c.fill();
-        for (let i = 0; i < 5; i++) { c.fillStyle = ["#e2395a", "#ffd21f", "#f58aa5"][i % 3]; c.beginPath(); c.arc(k + Math.cos(i * 2.2) * 10, y - 2 + Math.sin(i * 2.2) * 9, 5, 0, 7); c.fill(); }
-      }
-    };
     const ventana = (x, y, an, al, brilla) => {
-      caja("#b5633f", px(x - an / 2) - 9, py(y + al) - 9, an * K + 18, al * K + 18);
-      caja("#4a4655", px(x - an / 2), py(y + al), an * K, al * K, 4);
+      caja("#2f4560", px(x - an / 2), py(y + al), an * K, al * K, 3);
+      c.fillStyle = "#8fb3cf55";
+      c.fillRect(px(x - an / 2) + 3, py(y + al) + 3, an * K * 0.35, al * K - 6);
       if (brilla) luces.push([px(x - an / 2), py(y + al), an * K, al * K, brilla]);
-      c.fillStyle = "#fff3de";
-      c.fillRect(px(x) - 3, py(y + al), 6, al * K);
     };
-    for (const x of [-0.275, -0.185, 0.185, 0.275]) {
-      ventana(x, 0.36, 0.056, 0.105, x === 0.275 || x === -0.185 ? 0.75 : 0);
-      ventana(x, 0.215, 0.056, 0.075, x === 0.185 ? 0.6 : x === -0.275 ? 0.8 : 0);
-      ventana(x, 0.06, 0.056, 0.085, 1);
-      balcon(px(x) - 52, py(0.36) - 26, 104);
-    }
-    // Puerta con toldo
-    caja("#7a3f2c", px(-0.055), py(0.135), 0.11 * K, 0.135 * K);
+    // Ala izquierda: ventanas cuadradas y, delante, la retícula de tubos blancos
+    const filas = [0.13, 0.2, 0.27, 0.34, 0.41, 0.48];
+    const cols = [-0.31, -0.262, -0.214, -0.166];
+    filas.forEach((y, j) => cols.forEach((x, i) => ventana(x, y, 0.024, 0.028, (i * 3 + j) % 5 === 1 ? 0.8 : (i + j) % 4 === 0 ? 0.5 : 0)));
+    c.strokeStyle = "#f6f3ec";
+    c.lineWidth = 6;
+    for (const x of [-0.335, -0.286, -0.238, -0.19, -0.142]) { c.beginPath(); c.moveTo(px(x), py(0.53)); c.lineTo(px(x), py(0.1)); c.stroke(); }
+    for (const y of [...filas.map((y) => y - 0.012), 0.53]) { c.beginPath(); c.moveTo(px(-0.335), py(y)); c.lineTo(px(-0.142), py(y)); c.stroke(); }
+    c.strokeStyle = TINTA;
+    // Torre derecha: ventanas altas y estrechas, y sus letreros
+    for (const [x, y] of [[0.16, 0.42], [0.16, 0.3], [0.3, 0.42], [0.3, 0.3], [0.23, 0.48]]) ventana(x, y, 0.022, 0.05, x === 0.3 && y === 0.42 ? 0.9 : x === 0.16 && y === 0.3 ? 0.6 : 0);
+    c.fillStyle = "#3a1d14";
+    c.textAlign = "left";
+    c.font = '800 15px "Cabinet Grotesk", system-ui, sans-serif';
+    ["BAÑOS ÁRABES", "SALUD Y BELLEZA", "PISCINA"].forEach((l, i) => c.fillText(l, px(0.135), py(0.235) + i * 19));
+    ["CONGRESOS", "CONVENCIONES"].forEach((l, i) => c.fillText(l, px(0.245), py(0.235) + i * 19));
+    // Planta baja: cristal oscuro con reflejos, columnas granates y la puerta con su cerradura
+    caja("#33505f", 0, py(0.1), PW, 0.1 * K, 4);
+    const brillo = c.createLinearGradient(0, py(0.1), PW, PH);
+    brillo.addColorStop(0, "#9fd0e033");
+    brillo.addColorStop(0.5, "#ffffff00");
+    brillo.addColorStop(1, "#9fd0e044");
+    c.fillStyle = brillo;
+    c.fillRect(0, py(0.1), PW, 0.1 * K);
+    for (const x of [-0.3, -0.2, -0.1, 0.1, 0.2, 0.3]) caja("#6e2a22", px(x) - 11, py(0.1), 22, 0.1 * K, 3);
+    caja("#5c2a20", 0, py(0.112), PW, 0.012 * K, 3); // la marquesina
+    caja("#d8c7ae", px(-0.06), py(0.1), 0.12 * K, 0.1 * K, 4); // el marco de piedra clara
+    for (const x of [-0.029, 0.029]) { caja("#3f5a6a", px(x) - 22, py(0.092), 44, 0.092 * K, 3); luces.push([px(x) - 22, py(0.092), 44, 0.092 * K, 1]); }
     c.lineWidth = 4;
-    c.beginPath(); c.moveTo(px(0), py(0.135)); c.lineTo(px(0), PH); c.stroke();
-    for (const x of [-0.029, 0.029]) { caja("#4a4655", px(x) - 22, py(0.115), 44, 90, 3); luces.push([px(x) - 22, py(0.115), 44, 90, 1]); }
+    c.beginPath(); c.moveTo(px(0), py(0.092)); c.lineTo(px(0), PH); c.stroke();
     // Tirador y cerradura, con su ojo
     c.fillStyle = "#f2c14e";
     c.beginPath(); c.arc(px(-0.009), py(OJO.y), 6, 0, 7); c.fill(); c.stroke();
@@ -215,20 +225,14 @@ export function crearHotel({ hotel }, { casas, halo }) {
     c.fillStyle = "#2b1712";
     c.beginPath(); c.arc(px(OJO.x), py(OJO.y), 5, 0, 7); c.fill();
     c.fillRect(px(OJO.x) - 2.5, py(OJO.y), 5, 14);
-    for (let i = 0; i < 8; i++) {
-      c.fillStyle = i % 2 ? "#fff3de" : "#8f1230";
-      c.beginPath();
-      c.moveTo(px(-0.075) + i * 28.1, py(0.172));
-      c.lineTo(px(-0.075) + (i + 1) * 28.1, py(0.172));
-      c.lineTo(px(-0.075) + (i + 1) * 28.1, py(0.14));
-      c.arc(px(-0.075) + (i + 0.5) * 28.1, py(0.14), 14, 0, Math.PI);
-      c.closePath();
-      c.fill();
-      c.lineWidth = 3;
-      c.stroke();
-    }
-    // Marco de la ventana grande, que va aparte
-    caja("#b5633f", px(-VENTANA.w / 2) - 14, py(suite + VENTANA.h / 2) - 14, VENTANA.w * K + 28, VENTANA.h * K + 28);
+    // El cartelito azul de la H junto a la puerta
+    caja("#1f5aa8", px(0.072), py(0.075), 26, 30, 2);
+    c.fillStyle = "#fff";
+    c.font = '800 20px system-ui, sans-serif';
+    c.textAlign = "center";
+    c.fillText("H", px(0.072) + 13, py(0.075) + 23);
+    // Marco de la ventana grande: una de las cajas grises que sobresalen
+    caja("#8f9298", px(-VENTANA.w / 2) - 18, py(suite + VENTANA.h / 2) - 18, VENTANA.w * K + 36, VENTANA.h * K + 36);
     c.strokeStyle = "#fbf1dc";
     c.lineWidth = 22;
     c.strokeRect(0, 0, PW, PH);
@@ -249,7 +253,7 @@ export function crearHotel({ hotel }, { casas, halo }) {
     padre.add(p);
     return p;
   };
-  const cajas = poner(new Recortable().caja(w, h, d, { frente: "cal" }).caja(w + 0.04, 0.025, d + 0.04, { frente: "cal", y: h, dv: 0.1 }).caja(w + 0.1, 0.016, 0.14, { frente: "piedra", techo: "empedrado", y: -0.008, z: d / 2 + 0.06, dv: 0.1 }).hacer(), casas, 0, 0, 0);
+  const cajas = poner(new Recortable().caja(w, h, d, { frente: "tapial" }).caja(w + 0.04, 0.025, d + 0.04, { frente: "tapial", y: h, dv: 0.1 }).caja(w + 0.1, 0.016, 0.14, { frente: "piedra", techo: "empedrado", y: -0.008, z: d / 2 + 0.06, dv: 0.1 }).hacer(), casas, 0, 0, 0);
   // El material de las casas espera el turno de encendido de cada copia.
   cajas.geometry.setAttribute("turno", new THREE.Float32BufferAttribute(new Float32Array(cajas.geometry.attributes.position.count), 1));
   cajas.castShadow = cajas.receiveShadow = true;
@@ -258,24 +262,33 @@ export function crearHotel({ hotel }, { casas, halo }) {
 
   // Rótulo en la azotea
   const rotulo = textura(1200, 300, (c) => {
-    c.fillStyle = "#8f1230";
+    c.fillStyle = "#6e1f22";
     c.strokeStyle = "#fbf1dc";
-    c.lineWidth = 20;
+    c.lineWidth = 14;
     c.beginPath();
-    c.roundRect(12, 12, 1176, 276, 46);
+    c.roundRect(10, 40, 1180, 220, 18);
     c.fill();
     c.stroke();
-    c.fillStyle = "#ffdf9a";
+    c.fillStyle = "#fff6e6";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    const [primera, ...resto] = hotel.split(" ");
-    c.font = '800 92px "Cabinet Grotesk", system-ui, sans-serif';
-    c.fillText(primera.toUpperCase(), 600, 88);
-    c.font = '800 100px "Cabinet Grotesk", system-ui, sans-serif';
-    c.fillText(resto.join(" "), 600, 198, 1080);
+    c.font = 'italic 400 118px Georgia, "Times New Roman", serif';
+    c.fillText(hotel.replace(/^Hotel Maci[aà]\s+/i, "Hotel "), 600, 154, 1120);
   });
   const matRotulo = new THREE.MeshLambertMaterial({ map: rotulo, alphaTest: 0.5, emissive: "#ffffff", emissiveMap: rotulo, emissiveIntensity: 0, side: THREE.DoubleSide });
   const letrero = poner(new THREE.PlaneGeometry(0.46, 0.115).translate(0, 0.0575, 0), matRotulo, 0, h + 0.035, F - 0.04);
+  const cubo = textura(128, 128, (c) => {
+    c.fillStyle = "#f7f5f0";
+    c.fillRect(0, 0, 128, 128);
+    c.fillStyle = "#1f5aa8";
+    c.font = '800 70px system-ui, sans-serif';
+    c.textAlign = "center";
+    c.fillText("H", 64, 88);
+    c.strokeStyle = TINTA;
+    c.lineWidth = 6;
+    c.strokeRect(3, 3, 122, 122);
+  });
+  poner(new THREE.BoxGeometry(0.06, 0.06, 0.06), new THREE.MeshLambertMaterial({ map: cubo }), w / 2 - 0.07, h + 0.055, 0);
 
   // La habitación: luz cálida, cortinas, ellas dos y una botella de cava
   const cuarto = textura(660, 495, (c) => {
@@ -298,25 +311,36 @@ export function crearHotel({ hotel }, { casas, halo }) {
       c.restore();
     }
   });
-  // Ellas dos, de papel: melena larga, pijama y una copa en la mano. "abre" dibuja la boca abierta.
-  const persona = ({ piel, rubor, pelo, reflejo, pijama, aro }, lado, abre) => textura(360, 440, (c) => {
+  // Ellas dos, de papel, como las muñequitas en 3D (personas3d.js): cabezona, melena lisa con la raya en medio,
+  // ojazos de color con sus brillos, colorete y pijama de borreguito con lunares. "abre" dibuja la boca abierta.
+  const persona = ({ piel, rubor, pelo, reflejo, pijama, iris, aro }, lado, abre) => textura(360, 440, (c) => {
     if (lado > 0) { c.translate(360, 0); c.scale(-1, 1); } // la copa, siempre hacia el centro
     const forma = (color, pintar, l = 6) => {
       c.beginPath();
       pintar();
       c.fillStyle = color;
       c.fill();
-      c.strokeStyle = "#2b1712";
-      c.lineWidth = l;
-      c.stroke();
+      if (l) {
+        c.strokeStyle = "#2b1712";
+        c.lineWidth = l;
+        c.stroke();
+      }
     };
-    forma(pelo, () => { c.moveTo(24, 400); c.bezierCurveTo(14, 260, 22, 210, 24, 150); c.bezierCurveTo(30, -26, 280, -26, 286, 150); c.bezierCurveTo(288, 210, 296, 300, 280, 400); c.closePath(); });
-    forma(pijama, () => { c.moveTo(62, 440); c.bezierCurveTo(60, 330, 90, 282, 155, 282); c.bezierCurveTo(220, 282, 250, 330, 248, 440); c.closePath(); });
+    // Melena de atrás, larga y lisa
+    forma(pelo, () => { c.moveTo(30, 420); c.bezierCurveTo(14, 300, 18, 220, 26, 150); c.bezierCurveTo(30, -30, 280, -30, 284, 150); c.bezierCurveTo(292, 220, 296, 300, 280, 420); c.closePath(); });
+    // Pijama con lunares crema, botones y el cuello de borreguito
+    forma(pijama, () => { c.moveTo(66, 440); c.bezierCurveTo(62, 340, 92, 296, 155, 296); c.bezierCurveTo(218, 296, 248, 340, 244, 440); c.closePath(); });
     c.fillStyle = "#fff6e8";
-    for (const [x, y] of [[98, 350], [140, 335], [186, 352], [120, 392], [164, 388], [210, 396]]) { c.beginPath(); c.ellipse(x, y, 7, 9, 0.3, 0, 7); c.fill(); }
-    // Copa y brazo levantado
+    for (const [x, y] of [[96, 366], [138, 350], [184, 368], [118, 408], [164, 402], [212, 410], [230, 360]]) { c.beginPath(); c.ellipse(x, y, 7, 9, 0.3, 0, 7); c.fill(); }
+    for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(104 + i * 13, 300 + Math.sin(i * 1.7) * 3, 11, 0, 7); c.fill(); }
+    c.fillStyle = "#ffd36b";
+    for (const y of [342, 378, 414]) { c.beginPath(); c.arc(155, y, 5.5, 0, 7); c.fill(); }
+    // Copa y brazo levantado, con el puño de borreguito
     c.lineCap = "round";
-    for (const [color, l] of [["#2b1712", 50], [pijama, 39]]) { c.strokeStyle = color; c.lineWidth = l; c.beginPath(); c.moveTo(222, 376); c.lineTo(290, 258); c.stroke(); }
+    for (const [color, l] of [["#2b1712", 52], [pijama, 41]]) { c.strokeStyle = color; c.lineWidth = l; c.beginPath(); c.moveTo(222, 392); c.lineTo(290, 262); c.stroke(); }
+    c.strokeStyle = "#fff6e8";
+    c.lineWidth = 16;
+    c.beginPath(); c.moveTo(280, 280); c.lineTo(298, 248); c.stroke();
     c.save();
     c.translate(0, -96);
     c.strokeStyle = "#fffbe8";
@@ -327,33 +351,62 @@ export function crearHotel({ hotel }, { casas, halo }) {
     for (const [x, y] of [[316, 236], [330, 252], [314, 266], [324, 280]]) { c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); }
     forma(piel, () => c.ellipse(304, 320, 21, 19, 0, 0, 7), 5);
     c.restore();
-    // Cara
-    forma(piel, () => { c.moveTo(52, 158); c.bezierCurveTo(52, 60, 258, 60, 258, 158); c.bezierCurveTo(258, 250, 205, 276, 155, 276); c.bezierCurveTo(105, 276, 52, 250, 52, 158); }, 4);
+    // Cara grande y redonda, con la barbilla suave
+    forma(piel, () => { c.moveTo(46, 168); c.bezierCurveTo(46, 52, 264, 52, 264, 168); c.bezierCurveTo(264, 262, 210, 292, 155, 292); c.bezierCurveTo(100, 292, 46, 262, 46, 168); }, 4);
     c.fillStyle = rubor;
-    for (const x of [84, 226]) { c.beginPath(); c.ellipse(x, 210, 23, 14, 0, 0, 7); c.fill(); }
-    c.strokeStyle = "#21110e";
-    c.lineWidth = 9;
-    for (const x of [106, 204]) { c.beginPath(); c.arc(x, 184, 25, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); }
-    c.lineWidth = 8;
-    for (const l of [-1, 1]) { c.beginPath(); c.moveTo(155 + l * 32, 134); c.quadraticCurveTo(155 + l * 56, 122, 155 + l * 76, 138); c.stroke(); }
-    c.lineWidth = 5;
-    c.beginPath(); c.arc(155, 202, 8, 0.3, Math.PI - 0.3); c.stroke();
-    if (aro) { c.strokeStyle = "#ffffff"; c.lineWidth = 4; c.beginPath(); c.arc(166, 209, 6, -0.6, 3.4); c.stroke(); }
-    if (abre) forma("#8c2233", () => { c.moveTo(130, 224); c.quadraticCurveTo(155, 230, 180, 224); c.bezierCurveTo(180, 262, 130, 262, 130, 224); }, 5);
-    else { c.strokeStyle = "#8c2f33"; c.lineWidth = 7; c.beginPath(); c.arc(155, 214, 24, 0.5, Math.PI - 0.5); c.stroke(); }
-    // Flequillo con la raya en medio y mechones por delante
+    for (const x of [78, 232]) { c.beginPath(); c.ellipse(x, 222, 24, 14, 0, 0, 7); c.fill(); }
+    // Ojazos: blanco, iris de su color, pupila, dos brillos y las pestañas de arriba con su rabillo
     for (const l of [-1, 1]) {
-      forma(pelo, () => { c.moveTo(155, 24); c.bezierCurveTo(155 + l * 20, 100, 155 + l * 96, 110, 155 + l * 100, 190); c.bezierCurveTo(155 + l * 102, 260, 155 + l * 84, 330, 155 + l * 96, 376); c.bezierCurveTo(155 + l * 136, 330, 155 + l * 134, 220, 155 + l * 130, 150); c.bezierCurveTo(155 + l * 124, 60, 155 + l * 60, 22, 155, 24); }, 4);
+      const x = 155 + l * 50;
+      const y = 186;
+      forma("#fffdf9", () => c.ellipse(x, y, 27, 31, 0, 0, 7), 0);
+      const g = c.createRadialGradient(x, y + 10, 3, x, y, 24);
+      g.addColorStop(0, iris[0]);
+      g.addColorStop(1, iris[1]);
+      forma(g, () => c.ellipse(x, y + 2, 21, 25, 0, 0, 7), 0);
+      c.strokeStyle = "#1a1210";
+      c.lineWidth = 3;
+      c.beginPath(); c.ellipse(x, y + 2, 21, 25, 0, 0, 7); c.stroke();
+      forma("#120c0c", () => c.ellipse(x, y + 1, 10.5, 13, 0, 0, 7), 0);
+      forma("#ffffff", () => c.ellipse(x - 8, y - 9, 7, 8, 0, 0, 7), 0);
+      forma("#ffffff", () => c.arc(x + 8, y + 12, 3.5, 0, 7), 0);
+      c.strokeStyle = "#17100f";
+      c.lineWidth = 7;
+      c.lineCap = "round";
+      c.beginPath(); c.ellipse(x, y + 2, 28, 31, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+      c.beginPath(); c.moveTo(x + l * 26, y - 10); c.quadraticCurveTo(x + l * 36, y - 16, x + l * 40, y - 24); c.stroke();
+      // Ceja gruesa que se afina hacia fuera
+      c.lineWidth = 8;
+      c.beginPath(); c.moveTo(x - l * 22, y - 40); c.quadraticCurveTo(x, y - 52, x + l * 26, y - 42); c.stroke();
+    }
+    // Nariz de botón, el arito y la boca
+    forma(piel, () => c.ellipse(155, 230, 9, 7, 0, 0, 7), 0);
+    c.strokeStyle = "#00000022";
+    c.lineWidth = 3;
+    c.beginPath(); c.arc(155, 231, 8, 0.2, Math.PI - 0.2); c.stroke();
+    if (aro) { c.strokeStyle = "#f2f4f8"; c.lineWidth = 4; c.beginPath(); c.arc(163, 236, 5, -0.6, 3.4); c.stroke(); }
+    if (abre) forma("#8c2233", () => { c.moveTo(136, 250); c.quadraticCurveTo(155, 255, 174, 250); c.bezierCurveTo(174, 282, 136, 282, 136, 250); }, 4);
+    else { c.strokeStyle = "#b8564f"; c.lineWidth = 6; c.lineCap = "round"; c.beginPath(); c.arc(155, 240, 17, 0.55, Math.PI - 0.55); c.stroke(); }
+    // Flequillo con la raya en medio: dos cortinas que enmarcan la cara y bajan por delante
+    for (const l of [-1, 1]) {
+      forma(pelo, () => { c.moveTo(155 + l * 4, 30); c.bezierCurveTo(155 + l * 30, 70, 155 + l * 90, 86, 155 + l * 104, 170); c.bezierCurveTo(155 + l * 108, 250, 155 + l * 92, 340, 155 + l * 100, 392); c.bezierCurveTo(155 + l * 140, 340, 155 + l * 138, 220, 155 + l * 134, 150); c.bezierCurveTo(155 + l * 128, 56, 155 + l * 60, 18, 155 + l * 4, 30); }, 4);
       c.strokeStyle = reflejo;
-      c.lineWidth = 6;
-      c.beginPath(); c.arc(155, 150, 104, Math.PI * (l < 0 ? 1.2 : 1.66), Math.PI * (l < 0 ? 1.34 : 1.8)); c.stroke();
+      c.lineWidth = 7;
+      c.beginPath(); c.arc(155, 160, 112, Math.PI * (l < 0 ? 1.2 : 1.66), Math.PI * (l < 0 ? 1.34 : 1.8)); c.stroke();
     }
   });
   const matCuarto = new THREE.MeshBasicMaterial({ map: cuarto, color: "#34304c" });
   poner(new THREE.PlaneGeometry(VENTANA.w, VENTANA.h), matCuarto, 0, suite, F + 0.004);
+  // La caja gris que sobresale alrededor de la ventana, como las del hotel de verdad
+  const gris = new THREE.MeshLambertMaterial({ color: "#9a9da3" });
+  const [an, al, g] = [VENTANA.w + 0.036, VENTANA.h + 0.036, 0.018];
+  for (const [x, y, bw, bh] of [[0, al / 2 - g / 2, an, g], [-an / 2 + g / 2, 0, g, al], [an / 2 - g / 2, 0, g, al]]) {
+    poner(new THREE.BoxGeometry(bw, bh, 0.045), gris, x, suite + y, F + 0.02).castShadow = true;
+  }
   const ASPECTO = [
-    { nombre: "morena", piel: "#d99a6e", rubor: "#d4694f99", pelo: "#231512", reflejo: "#59392d", pijama: "#d42a3c", aro: true },
-    { nombre: "clara", piel: "#f9d0b5", rubor: "#f0857b99", pelo: "#18151c", reflejo: "#4d4655", pijama: "#1f7a4d" },
+    // Los mismos colores que en personas3d.js
+    { nombre: "morena", piel: "#d9986c", rubor: "#d9694f80", pelo: "#18161c", reflejo: "#4a4450", pijama: "#d42a3c", iris: ["#8a5a35", "#3b2115"], aro: true },
+    { nombre: "clara", piel: "#f5c8ac", rubor: "#f08a8080", pelo: "#18161c", reflejo: "#4a4450", pijama: "#1f7a4d", iris: ["#a9b777", "#57683f"] },
   ];
   const ellas = [-1, 1].map((l, i) => {
     const mapas = [false, true].map((abre) => persona(ASPECTO[i], l, abre));
@@ -383,21 +436,16 @@ export function crearHotel({ hotel }, { casas, halo }) {
   }) }), 0, suite - 0.062, F + 0.009);
   // Lo que asoma por debajo de la ventana queda detrás de este antepecho.
   const antepecho = textura(440, 200, (c) => {
-    c.fillStyle = "#fff3de";
+    c.fillStyle = "#8f9298"; // la caja gris
     c.fillRect(0, 0, 440, 200);
-    c.fillStyle = "#b5633f";
-    c.fillRect(0, 0, 440, 26);
+    c.fillStyle = "#b9d4e2aa"; // barandilla de cristal
+    c.fillRect(10, 8, 420, 120);
+    c.strokeStyle = "#eef2f6";
+    c.lineWidth = 8;
+    c.strokeRect(10, 8, 420, 120);
     c.strokeStyle = TINTA;
-    c.lineWidth = 7;
-    c.strokeRect(3, 3, 434, 22);
-    for (let x = 14; x < 440; x += 27.5) { c.beginPath(); c.moveTo(x, 40); c.lineTo(x, 150); c.stroke(); }
-    c.lineWidth = 11;
-    for (const y of [40, 150]) { c.beginPath(); c.moveTo(6, y); c.lineTo(434, y); c.stroke(); }
-    for (let k = 34; k < 430; k += 46) {
-      c.fillStyle = "#4f7d3c";
-      c.beginPath(); c.arc(k, 44, 19, 0, 7); c.fill();
-      for (let i = 0; i < 6; i++) { c.fillStyle = ["#ffd21f", "#ffb81f", "#fff0a0"][i % 3]; c.beginPath(); c.arc(k + Math.cos(i * 1.9) * 15, 38 + Math.sin(i * 1.9) * 13, 7, 0, 7); c.fill(); }
-    }
+    c.lineWidth = 5;
+    c.strokeRect(4, 4, 432, 192);
   });
   poner(new THREE.PlaneGeometry(VENTANA.w + 0.03, 0.1), new THREE.MeshLambertMaterial({ map: antepecho }), 0, suite - VENTANA.h / 2 - 0.045, F + 0.014);
   const matHalo = new THREE.MeshBasicMaterial({ map: halo, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 });
