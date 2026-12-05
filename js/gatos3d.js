@@ -1,7 +1,7 @@
 // Dos gatitos de peluche, uno naranja y blanco y otro blanco y negro (copiados de los de verdad), que charlan en una isla flotante y acaban mirando a cámara.
 import * as THREE from "three";
 import { crearAzar, muelle } from "./escena3d.js";
-import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
+import { corazon, elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
 import { crearGranada } from "./fruta3d.js";
 import { textura } from "./tragaperras3d.js";
 
@@ -28,9 +28,10 @@ const PELAJES = {
 
 // Párpado de arriba (uno, o izquierdo y derecho) y de abajo, de 0 a 1; ceño: enfadado si es positivo, triste si es negativo.
 const CARAS = {
-  normal: { arriba: 0.06, abajo: 0, ceño: 0, pupila: 1 },
+  normal: { arriba: 0.06, abajo: 0, ceño: 0, pupila: 1, ojos: 1, amor: 0 },
   ilusion: { arriba: 0, abajo: 0, ceño: -0.05, pupila: 1.2 },
-  sorpresa: { arriba: 0, abajo: 0, ceño: 0, pupila: 0.6 },
+  sorpresa: { arriba: -0.04, abajo: 0, ceño: -0.12, pupila: 0.6, ojos: 1.13 },
+  amor: { arriba: 0.2, abajo: 0.28, ceño: -0.2, pupila: 1.35, amor: 1 }, // corazoncitos en las pupilas
   duda: { arriba: [0.1, 0.36], abajo: 0.06, ceño: 0.08, pupila: 0.85 },
   sospecha: { arriba: 0.38, abajo: 0.2, ceño: 0.2, pupila: 0.72 },
   pillo: { arriba: 0.26, abajo: 0.26, ceño: 0.08, pupila: 1.05 },
@@ -168,6 +169,8 @@ export function crearGato(nombre, lado, lejos = false) {
   const matOjo = new THREE.MeshStandardMaterial({ map: iris, roughness: 0.12, envMapIntensity: 0.5, emissive: "#ffffff", emissiveMap: iris, emissiveIntensity: 0.25 });
   const brillo = new THREE.MeshBasicMaterial({ color: "#ffffff" });
   const contento = mat(P.contento, { roughness: 0.6 });
+  const gCorazon = corazon();
+  const matCorazon = new THREE.MeshBasicMaterial({ color: "#ff3d7f" });
   const zOjo = frente(OJO.x, OJO.y);
   // Párpados: media cáscara por arriba y otra por abajo, que giran sobre el ojo
   const matParpado = new THREE.MeshLambertMaterial({ color: P.base, side: THREE.DoubleSide });
@@ -197,9 +200,12 @@ export function crearGato(nombre, lado, lejos = false) {
     brillos[1] = poner(new THREE.SphereGeometry(0.011, 12, 8), brillo, 0.028, -0.03, 0.038, abierto);
     for (const b of brillos) b.scale.z = 0.4;
     // Ojos cerrados de contento: ^ ^
+    const latido = poner(gCorazon, matCorazon, 0, -0.01, 0.046, cuenca);
+    latido.castShadow = false;
+    latido.visible = false;
     const cerrado = poner(new THREE.TorusGeometry(0.06, 0.0115, 10, 24, Math.PI), contento, 0, -0.02, 0.032, cuenca);
     cerrado.visible = false;
-    return { abierto, cerrado, parpados, brillos, l };
+    return { abierto, cerrado, parpados, brillos, latido, l };
   });
 
   /* Nariz, boca y bigotes */
@@ -328,14 +334,17 @@ export function crearGato(nombre, lado, lejos = false) {
       const cierre = parpadeo < 0 && !quieto ? Math.sin((-parpadeo / 0.2) * Math.PI) : 0;
       const C = CARAS[cara] || CARAS.normal;
       const [izq, der] = [].concat(C.arriba, C.arriba);
-      for (const [k, v] of [["izq", izq], ["der", der], ["abajo", C.abajo], ["ceño", C.ceño], ["pupila", C.pupila]]) gesto[k] = damp(gesto[k], v, 9, dt);
+      for (const [k, v] of [["izq", izq], ["der", der], ["abajo", C.abajo], ["ceño", C.ceño], ["pupila", C.pupila], ["ojos", C.ojos ?? 1], ["amor", C.amor ?? 0]]) gesto[k] = damp(gesto[k], v, 9, dt);
       if (Math.abs(gesto.pupila - pupilaPintada) > 0.025) {
         pupilaPintada = gesto.pupila;
         pintarIris(pupilaPintada);
         iris.needsUpdate = true;
       }
-      for (const { abierto, cerrado, parpados: [arriba, abajo], brillos, l } of ojos) {
+      for (const { abierto, cerrado, parpados: [arriba, abajo], brillos, latido, l } of ojos) {
         abierto.visible = !feliz;
+        abierto.scale.set(gesto.ojos, gesto.ojos, 1);
+        latido.visible = !feliz && gesto.amor > 0.3;
+        latido.scale.setScalar(0.12 * gesto.amor * (1 + (quieto ? 0 : Math.max(0, Math.sin(reloj * 7)) * 0.12)));
         cerrado.visible = feliz;
         // 0: el borde del párpado queda arriba del todo; 1: abajo del todo.
         const tapa = lerp(l < 0 ? gesto.izq : gesto.der, 0.84, cierre);

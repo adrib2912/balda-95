@@ -13,6 +13,59 @@ export function crearAzar(semilla) {
 // Crece, se pasa un poco y vuelve.
 export const muelle = (t) => (t <= 0 ? 0.001 : t >= 1.4 ? 1 : 1 - Math.exp(-5.5 * t) * Math.cos(8.5 * t));
 
+// Lo que no se mueve por dentro se dibuja de una vez: sus piezas se funden en una por material.
+// hondo: también las de dentro de los grupos. salvo: grupos que se mueven y se dejan tal cual.
+// Quedan aparte las transparentes, las que llevan algo colgado y las que no tienen lo que pide su material.
+export function juntar(padre, { hondo = false, salvo = [] } = {}) {
+  padre.updateMatrixWorld(true);
+  const deVuelta = padre.matrixWorld.clone().invert();
+  const juntas = new Map();
+  const quitar = [];
+  const m = new THREE.Matrix4();
+  const copia = new THREE.Matrix4();
+  const mirar = (o) => {
+    if (salvo.includes(o)) return;
+    if (o.isMesh && !o.children.length && !Array.isArray(o.material) && !o.material.transparent && o.visible) {
+      const material = o.material;
+      const nombres = ["position", "normal", ...(material.map ? ["uv"] : []), ...(material.vertexColors ? ["color"] : [])];
+      if (nombres.every((k) => o.geometry.attributes[k])) {
+        const clave = material.uuid + o.castShadow + o.receiveShadow;
+        if (!juntas.has(clave)) juntas.set(clave, { material, nombres, sombra: o.castShadow, recibe: o.receiveShadow, piezas: [] });
+        const base = new THREE.Matrix4().multiplyMatrices(deVuelta, o.matrixWorld);
+        for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) {
+          if (o.isInstancedMesh) m.multiplyMatrices(base, (o.getMatrixAt(i, copia), copia));
+          else m.copy(base);
+          juntas.get(clave).piezas.push(o.geometry.clone().applyMatrix4(m));
+        }
+        quitar.push(o);
+        return;
+      }
+    }
+    if (o === padre || hondo) for (const h of o.children) mirar(h);
+  };
+  mirar(padre);
+  for (const o of quitar) o.removeFromParent();
+  for (const { material, nombres, sombra, recibe, piezas } of juntas.values()) {
+    const datos = Object.fromEntries(nombres.map((k) => [k, []]));
+    const indices = [];
+    let base = 0;
+    for (const g of piezas) {
+      for (const k of nombres) for (const v of g.attributes[k].array) datos[k].push(v);
+      const n = g.attributes.position.count;
+      if (g.index) for (const i of g.index.array) indices.push(base + i);
+      else for (let i = 0; i < n; i++) indices.push(base + i);
+      base += n;
+      g.dispose();
+    }
+    const g = new THREE.BufferGeometry();
+    for (const k of nombres) g.setAttribute(k, new THREE.Float32BufferAttribute(datos[k], k === "uv" ? 2 : 3));
+    g.setIndex(indices);
+    const malla = new THREE.Mesh(g, material);
+    Object.assign(malla, { castShadow: sombra, receiveShadow: recibe, matrixAutoUpdate: false });
+    padre.add(malla);
+  }
+}
+
 // Calidad: 0 la mejor. Baja sola si los fotogramas llegan tarde, y vale para todas las escenas.
 const NIVELES = [{ puntos: 2, pelo: 1 }, { puntos: 1.5, pelo: 0.8 }, { puntos: 1.2, pelo: 0.65 }, { puntos: 1, pelo: 0.5 }];
 let nivel = matchMedia("(pointer: coarse)").matches ? 1 : 0;

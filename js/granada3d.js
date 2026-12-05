@@ -279,6 +279,8 @@ export function crear(lienzo, { vale, decir }) {
         if (!cerca) acercarse();
         else if (conBoton) tirar(false);
       } else if (fase === "tarde") {
+        // «Otra noche en Granada» empieza con el anochecer, dentro de este toque para que el móvil la deje sonar.
+        if (!musicaPedida) { musicaPedida = true; avisar("musica"); }
         pasar("noche");
         maqueta.anochecer();
         avisar("paso", 5);

@@ -1,6 +1,6 @@
 // Dos muñequitas cabezonas en pijama, hermanas de los gatitos de peluche. El origen es la cadera; miran hacia +Z.
 import * as THREE from "three";
-import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
+import { corazon, elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const ASPECTO = {
@@ -8,8 +8,11 @@ const ASPECTO = {
   clara: { piel: "#f5c8ac", rubor: "#f08a80", pelo: "#18161c", reflejo: "#4a4450", iris: ["#a9b777", "#57683f"], ceja: "#241c1e", labio: "#cf6a6c", pijama: "#1f7a4d", aro: false, raya: -0.01 },
 };
 // arriba y abajo: párpados, de 0 a 1. ceja: cuánto sube, y pena: cuánto se inclina hacia fuera.
+// ojos: tamaño (sorpresa, los abre de par en par). amor: corazoncitos en las pupilas.
 const CARAS = {
-  normal: { arriba: 0.14, abajo: 0, ceja: 0, pena: 0.02 },
+  normal: { arriba: 0.14, abajo: 0, ceja: 0, pena: 0.02, ojos: 1, amor: 0 },
+  sorpresa: { arriba: -0.04, abajo: 0, ceja: 0.055, pena: -0.06, ojos: 1.15 },
+  amor: { arriba: 0.2, abajo: 0.26, ceja: 0.026, pena: 0.14, amor: 1 },
   ilusion: { arriba: 0.04, abajo: 0, ceja: 0.022, pena: 0.06 },
   cansada: { arriba: 0.3, abajo: 0.03, ceja: 0.012, pena: 0.3 },
   pillo: { arriba: 0.24, abajo: 0.2, ceja: 0.01, pena: -0.1 },
@@ -170,6 +173,8 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   const R = OJO.r * 1.07;
   const cascaras = [new THREE.SphereGeometry(R, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.SphereGeometry(R, 24, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)];
   const yCeja = 0.098;
+  const gCorazon = corazon();
+  const matCorazon = new THREE.MeshBasicMaterial({ color: "#ff3d7f" });
   const sinSombra = (o) => { o.castShadow = false; return o; };
   const ojos = [-1, 1].map((l) => {
     const cuenca = new THREE.Group();
@@ -189,6 +194,8 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
       return p;
     });
     const brillos = [[-0.024, 0.036, 0.021], [0.026, -0.034, 0.01]].map(([x, y, r]) => sinSombra(poner(new THREE.SphereGeometry(r, 14, 10).scale(1, 1, 0.15), matBrillo, cuenca, x, y, 0.034)));
+    const latido = sinSombra(poner(gCorazon, matCorazon, cuenca, 0, -0.01, 0.04));
+    latido.visible = false;
     const cerrado = sinSombra(poner(new THREE.TorusGeometry(0.056, 0.0105, 10, 24, Math.PI), matPestana, cuenca, 0, -0.02, 0.03));
     cerrado.visible = false;
     // Ceja: un tubo que se afina hacia fuera
@@ -204,7 +211,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     }
     const ceja = sinSombra(poner(gCeja, mat(P.ceja, { roughness: 0.8 }), cuello, l * OJO.x, CARA + yCeja, frente(OJO.x, yCeja) + 0.004));
     ceja.rotation.set(0, l * 0.3, 0, "YXZ");
-    return { abierto, cerrado, parpados, brillos, ceja, l };
+    return { abierto, cerrado, parpados, brillos, ceja, latido, l };
   });
 
   /* Nariz, boca y el arito */
@@ -251,8 +258,11 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
       if (parpadeo < -0.18) parpadeo = Math.random() < 0.2 ? 0.07 : 1.6 + Math.random() * 2.8;
       const cierre = parpadeo < 0 && !quieto ? Math.sin((-parpadeo / 0.18) * Math.PI) : 0;
       const K = CARAS[cara] || CARAS.normal;
-      for (const k in gesto) gesto[k] = damp(gesto[k], K[k], 8, dt);
-      for (const { abierto, cerrado, parpados: [arriba, abajo], brillos, ceja, l } of ojos) {
+      for (const k in gesto) gesto[k] = damp(gesto[k], K[k] ?? CARAS.normal[k], 8, dt);
+      for (const { abierto, cerrado, parpados: [arriba, abajo], brillos, ceja, latido, l } of ojos) {
+        abierto.scale.set(0.86 * gesto.ojos, 1.04 * gesto.ojos, 0.42);
+        latido.visible = !feliz && gesto.amor > 0.3;
+        latido.scale.setScalar(0.125 * gesto.amor * (1 + (quieto ? 0 : Math.max(0, Math.sin(t * 7)) * 0.12)));
         abierto.visible = !feliz;
         cerrado.visible = feliz;
         const tapa = lerp(gesto.arriba, 0.86, cierre);

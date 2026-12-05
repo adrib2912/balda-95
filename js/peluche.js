@@ -92,6 +92,19 @@ export function moldear(distancia, min, max, paso, pintar) {
 
 /* ---------- Pelo: la misma piel repetida en capas cada vez más altas, recortadas en mechones ---------- */
 
+// Corazoncito plano de 1 de ancho, centrado: para los ojitos de amor.
+export function corazon() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.42);
+  s.bezierCurveTo(-0.12, -0.28, -0.5, -0.08, -0.5, 0.15);
+  s.bezierCurveTo(-0.5, 0.36, -0.3, 0.46, -0.16, 0.44);
+  s.bezierCurveTo(-0.07, 0.43, -0.02, 0.37, 0, 0.3);
+  s.bezierCurveTo(0.02, 0.37, 0.07, 0.43, 0.16, 0.44);
+  s.bezierCurveTo(0.3, 0.46, 0.5, 0.36, 0.5, 0.15);
+  s.bezierCurveTo(0.5, -0.08, 0.12, -0.28, 0, -0.42);
+  return new THREE.ShapeGeometry(s, 10);
+}
+
 export const relleno = { value: 0.52 }; // luz que llega de todas partes
 function materialPelo(densidad, raiz, cuantas) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });

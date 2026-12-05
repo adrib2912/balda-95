@@ -204,7 +204,7 @@ export function crear(lienzo, { vale, decir }) {
     morena.raiz.rotation.set(0, 0.12, -0.07 + vaiven);
     clara.raiz.rotation.set(0, -0.12, 0.07 + vaiven);
     morena.pintar(dt, reloj, { objetivo: TELE, inclina: -0.17, feliz: rato < 0.72, cara: "ilusion", quieto });
-    clara.pintar(dt, reloj, { objetivo: rato > 0.3 && rato < 0.5 ? cM : TELE, inclina: 0.17, feliz: rato < 0.26 || rato > 0.55, cara: "ilusion", quieto });
+    clara.pintar(dt, reloj, { objetivo: rato > 0.3 && rato < 0.5 ? cM : TELE, inclina: 0.17, feliz: rato < 0.26 || rato > 0.55, cara: rato > 0.28 && rato < 0.55 ? "amor" : "ilusion", quieto }); // la mira con ojitos de amor
     naranja.pintar(dt, reloj, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato < 0.8, inclina: -0.12 + vaiven * 2, rapidez: 4, quieto });
     negro.pintar(dt, reloj + 3, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato > 0.4 && rato < 0.9, inclina: 0.1 - vaiven * 2, rapidez: 4, quieto });
   }

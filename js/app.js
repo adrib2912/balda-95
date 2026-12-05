@@ -63,14 +63,29 @@ function rellenarDorso(cinta) {
     disco.append("Del disco ", crear("b", cinta.album), cinta.anio ? ` (${cinta.anio})` : "");
     partes.push(disco);
   }
-  if (cinta.curiosidad) {
+  if (cinta.curiosidad || cinta.dijo) {
     const papel = crear("section", "", "curiosidad");
-    papel.append(crear("h4", "¿Sabías que…?"), crear("p", cinta.curiosidad));
+    papel.append(crear("h4", cinta.curiosidad ? "¿Sabías que…?" : "Lo dijo él"));
+    if (cinta.curiosidad) papel.append(crear("p", cinta.curiosidad));
+    // Una frase suya, tal cual, con dónde la dijo
+    if (cinta.dijo) {
+      const cita = crear("blockquote", `«${cinta.dijo.texto}»`, "dijo");
+      cita.append(crear("cite", `Dellafuente, ${cinta.dijo.cuando}`));
+      papel.append(cita);
+    }
     partes.push(papel);
   }
   if (cinta.nota) partes.push(crear("p", cinta.nota, "a-mano"));
   partes.push(crear("div", "", "cenefa"));
   $("dorso").replaceChildren(...partes);
+  encajarDorso(cinta);
+}
+
+// Si lo de detrás lleva mucho (una nota larga, una frase suya), la letra encoge un poco para que quepa entero.
+// Se calcula por lo que hay escrito: medirlo a mitad del giro no es fiable.
+function encajarDorso(cinta) {
+  const peso = (cinta.curiosidad?.length || 0) + (cinta.dijo ? cinta.dijo.texto.length + 40 : 0) + (cinta.nota?.length || 0) * 1.6;
+  $("dorso").style.setProperty("--letra", peso > 420 ? 0.72 : peso > 330 ? 0.8 : peso > 260 ? 0.88 : peso > 200 ? 0.94 : 1);
 }
 
 function rellenarFicha(cinta) {
@@ -85,7 +100,7 @@ function rellenarFicha(cinta) {
   $("dentro").innerHTML = dibujarCasete(false, cinta.titulo);
 
   rellenarDorso(cinta);
-  $("voltear").hidden = !cinta.album && !cinta.nota && !cinta.curiosidad;
+  $("voltear").hidden = !cinta.album && !cinta.nota && !cinta.curiosidad && !cinta.dijo;
   $("ver-vale").hidden = !creadas.get(cinta.vale)?.abierta; // solo si ya se ha abierto
 
   $("nombre").textContent = cinta.titulo;
@@ -693,6 +708,7 @@ function pintarFinal() {
   $("ramo-nota").onclick = () => empezarMusicaRamo(vale);
   $("ramo-cartel").hidden = vale.tipo !== "ramo" || !sorpresa.cartelVisible || !vale.cartel;
   $("ramo-cartel").textContent = vale.tipo === "ramo" ? vale.cartel : "";
+  $("sorpresa-volver").hidden = !(completa && vale.tipo === "ramo"); // que se vea claro cómo seguir
   $("sorpresa").classList.toggle("completo", completa);
   $("sorpresa-vale").textContent = completa && !vale.carta ? vale.texto : "";
   $("sorpresa-vale").hidden = Boolean(vale.carta) || !vale.texto;
@@ -755,7 +771,7 @@ const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+
 let puesto = null; // { audio, youtube } de lo que hay en el disco
 let deFondo = false; // es la del final, no la de una cinta
 let esperandoNota = null;
-const bajar = (ruta) => abrirArchivo(ruta, "audio/mp4").then((src) => { bajadas.set(ruta, src); return src; });
+const bajar = (ruta) => abrirArchivo(ruta, ruta.endsWith(".mp3") ? "audio/mpeg" : "audio/mp4").then((src) => { bajadas.set(ruta, src); return src; });
 
 function ponerDisco(tema, fondo = false) {
   puesto = tema;
@@ -986,6 +1002,7 @@ async function empezar() {
 
   if (C.titulo) document.title = C.titulo.replace(/\s+/g, " ");
   C.cintas = C.cintas.filter((cinta) => cinta.activa !== false);
+  document.documentElement.style.setProperty("--n", C.cintas.length);
   $("titulo").textContent = C.titulo;
   $("pista").textContent = C.pista;
 
@@ -1033,7 +1050,7 @@ async function empezar() {
     // Al bajarla puede caer la llave del hotel, y vuelve a haber botón.
     $("sorpresa").classList.toggle("con-llave", Boolean(doblada && sorpresa.modelo?.bajarNota?.()));
   };
-  $("sorpresa-cerrar").onclick = () => $("sorpresa").close();
+  $("sorpresa-cerrar").onclick = $("sorpresa-volver").onclick = () => $("sorpresa").close();
   $("sorpresa").addEventListener("close", () => {
     const { vale, modelo } = sorpresa;
     apagarTele();

@@ -1,6 +1,6 @@
 // El salón navideño de la intro: paredes, sofá, ventanas (ventana3d.js), árbol, tele y la estantería de las cintas.
 import * as THREE from "three";
-import { crearAzar } from "./escena3d.js";
+import { crearAzar, juntar } from "./escena3d.js";
 import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
 
 import { crearVentanas, hueco, VENTANA } from "./ventana3d.js";
@@ -371,6 +371,64 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     }
   }, [2, 2]) });
 
+  /* ---------- Lámpara de donut y «Rip Dreams» ---------- */
+
+  // Aplique de pared: un donut naranja que brilla, con su agujerito oscuro, y el halo que deja en la pared.
+  const LAMPARA = { x: -1.17, y: 1.72 };
+  const donut = malla(new THREE.TorusGeometry(0.085, 0.062, 20, 40).scale(1, 1, 0.62), mate("#ffb21f", { emissive: "#ff8a12", emissiveIntensity: 1.1, roughness: 0.35 }), fondo, LAMPARA.x, LAMPARA.y, PARED + 0.06);
+  donut.castShadow = false;
+  malla(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 20).rotateX(Math.PI / 2), mate("#2a2522", { metalness: 0.6, roughness: 0.35 }), fondo, LAMPARA.x, LAMPARA.y, PARED + 0.04);
+  malla(new THREE.SphereGeometry(0.012, 10, 8), mate("#d9d4cc", { metalness: 0.9, roughness: 0.2 }), fondo, LAMPARA.x, LAMPARA.y, PARED + 0.068);
+  const halo = lienzoDe(256, 256, (c) => {
+    const g = c.createRadialGradient(128, 128, 10, 128, 128, 128);
+    g.addColorStop(0, "rgba(255,170,60,.9)");
+    g.addColorStop(0.35, "rgba(255,130,30,.38)");
+    g.addColorStop(1, "rgba(255,110,20,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 256, 256);
+  });
+  const luz = lamina(0.78, 0.78, new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), PARED + 0.012, fondo);
+  luz.position.set(LAMPARA.x, LAMPARA.y, PARED + 0.012);
+
+  // «Rip Dreams», el fotolibro de sus dos noches en el Metropolitano, apoyado a la derecha del radiocasete.
+  // La portada de verdad no la conocemos: esta es nuestra, con la estrella de ocho puntas de aquel escenario.
+  const portadaLibro = lienzoDe(256, 336, (c) => {
+    c.fillStyle = "#111216";
+    c.fillRect(0, 0, 256, 336);
+    c.save();
+    c.translate(128, 132);
+    c.strokeStyle = "#f4eedf";
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const r = i % 2 ? 26 : 64;
+      const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
+    c.stroke();
+    c.restore();
+    c.fillStyle = "#f4eedf";
+    c.textAlign = "center";
+    c.font = '800 40px "Cabinet Grotesk", system-ui, sans-serif';
+    c.fillText("RIP DREAMS", 128, 252, 220);
+    c.font = '700 15px Satoshi, system-ui, sans-serif';
+    c.fillText("DELLAFUENTE", 128, 40);
+    c.fillStyle = "#b8b2a6";
+    c.font = '700 11px Satoshi, system-ui, sans-serif';
+    c.fillText("METROPOLITANO", 128, 300);
+  });
+  const libro = new THREE.Group();
+  libro.position.set(E.x + 0.25, 0.78, -0.84);
+  libro.rotation.set(-0.16, -0.14, 0);
+  fondo.add(libro);
+  caja(0.2, 0.262, 0.03, 0.006, mate("#111216", { roughness: 0.7 }), 0, 0.131, 0, libro);
+  caja(0.19, 0.252, 0.026, 0.004, mate("#f2ede2"), 0.006, 0.131, 0, libro); // las hojas, asomando por el canto
+  lamina(0.2, 0.262, mate("#ffffff", { map: portadaLibro, roughness: 0.6 }), 0.0155, libro).position.y = 0.131;
+
+  // Todo lo quieto, de una vez (eran cientos de dibujos por fotograma). El aviso salta, así que va aparte.
+  for (const g of [fondo, delante, arbol]) juntar(g, { hondo: true, salvo: [aviso] });
+  juntar(grupo);
   let cuadro = 0;
   return {
     cuadros, // tela de la mantita
@@ -381,7 +439,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       ventanas.pintar(t);
       if (haciaTele && cuadro++ % 4 === 0) pintarTele(t);
       aviso.visible = hay;
-      aviso.position.set(E.x - 0.5, 1.86 + Math.abs(Math.sin(t * 3.4)) * 0.08, -0.62);
+      aviso.position.set(cabe - 0.075, 1.86 + Math.abs(Math.sin(t * 3.4)) * 0.08, -0.62);
     },
   };
 }

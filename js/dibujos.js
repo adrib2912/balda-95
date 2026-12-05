@@ -36,6 +36,33 @@ const PORTADAS = {
       <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
     </g>
     <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#f4eedf" stroke-width=".25" opacity=".11"/>`,
+  // Una gota cae y el agua baila: ondas, gotitas que saltan y el título debajo.
+  agua: ({ portada = {}, titulo = "" } = {}) => `
+    <g font-family="Satoshi, system-ui, sans-serif">
+      ${(portada.autores || []).slice(0, 2).map((t, i) => `<text x="8" y="${11 + i * 5}" font-size="3.4" font-weight="700" letter-spacing=".45">${textoSVG(t)}</text>`).join("")}
+      <path d="M50 18c6 9 9.5 14 9.5 19a9.5 9.5 0 0 1 -19 0c0 -5 3.5 -10 9.5 -19z" fill="#f4fbff"/>
+      <path d="M46 31a5 5 0 0 0 1.5 7" fill="none" stroke="var(--c1)" stroke-width="1.6" stroke-linecap="round"/>
+      <g fill="none" stroke="var(--c2)">${repetir(6, (i) => `<ellipse cx="50" cy="80" rx="${8 + i * 9}" ry="${2.6 + i * 2.9}" stroke-width="${2.4 - i * 0.3}" opacity="${1 - i * 0.13}"/>`)}</g>
+      <ellipse cx="50" cy="80" rx="5" ry="1.6" fill="#f4fbff"/>
+      <path d="M50 77c-1 -6 0 -10 0 -12M50 77c-4 -4 -7 -6 -9 -6M50 77c4 -4 7 -6 9 -6" fill="none" stroke="#f4fbff" stroke-width="1.4" stroke-linecap="round"/>
+      ${[[37, 61, 2.2], [63, 60, 2], [31, 67, 1.4], [70, 66, 1.5], [44, 55, 1.3], [57, 54, 1.4], [25, 74, 1], [76, 73, 1.1]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f4fbff"/>`).join("")}
+      ${(portada.lineas || [titulo]).slice(0, 3).map((t, i) => `<text x="8" y="${113 + i * 14}" font-family="${i === 1 ? "Georgia, serif" : "Cabinet Grotesk, system-ui, sans-serif"}" font-size="${i === 1 ? 15 : 20}" font-style="${i === 1 ? "italic" : "normal"}" font-weight="${i === 1 ? 400 : 800}" letter-spacing="-.6">${textoSVG(t)}</text>`).join("")}
+      <text x="8" y="151" font-size="2.7" font-weight="700" letter-spacing=".25">CARA A</text>
+      <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
+    </g>
+    <path d="${repetir(90, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#0b2d6b" stroke-width=".25" opacity=".14"/>`,
+  // Colores que se van quedando en gris y un «3» enorme, como el de su título.
+  tres: ({ portada = {}, titulo = "" } = {}) => `
+    <defs>${["#ff4f7b", "#ffd21f", "#4fc3ff", "#6be08a", "#b9a5ff"].map((c, i) => `<linearGradient id="gris${i}"><stop offset=".25" stop-color="${c}"/><stop offset=".85" stop-color="#3b3b3f"/></linearGradient>`).join("")}</defs>
+    <text x="96" y="104" font-family="Cabinet Grotesk, system-ui, sans-serif" font-size="118" font-weight="800" text-anchor="end" letter-spacing="-4" opacity=".95" transform="rotate(-7 70 70)">3</text>
+    ${repetir(5, (i) => `<rect x="${8 + (i % 2) * 6}" y="${28 + i * 10}" width="${72 - (i % 3) * 8}" height="6" rx="3" fill="url(#gris${i})"/>`)}
+    <g fill="#f4eedf" font-family="Satoshi, system-ui, sans-serif">
+      ${(portada.autores || []).slice(0, 2).map((t, i) => `<text x="8" y="${11 + i * 5}" font-size="3.4" font-weight="700" letter-spacing=".45">${textoSVG(t)}</text>`).join("")}
+      ${(portada.lineas || [titulo]).slice(0, 3).map((t, i) => `<text x="8" y="${110 + i * 15}" font-family="${i === 1 ? "Georgia, serif" : "Cabinet Grotesk, system-ui, sans-serif"}" font-size="${i === 1 ? 15 : 20}" font-style="${i === 1 ? "italic" : "normal"}" font-weight="${i === 1 ? 400 : 800}" letter-spacing="-.6">${textoSVG(t).replace(/3/g, '<tspan fill="var(--c2)">3</tspan>')}</text>`).join("")}
+      <text x="8" y="151" font-size="2.7" font-weight="700" letter-spacing=".25">CARA A</text>
+      <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
+    </g>
+    <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#f4eedf" stroke-width=".25" opacity=".1"/>`,
 };
 
 const dibujarPortada = (nombre, cinta) =>
