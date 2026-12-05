@@ -42,11 +42,6 @@
       <div>
         <h2 id="nombre"></h2>
         <p class="detalle" id="detalle"></p>
-        <button class="pildora ver-vale" id="ver-vale" type="button" hidden>Ver el vale</button>
-      </div>
-      <div class="acciones">
-        <button class="pildora" id="guardar" type="button">Guardar cinta</button>
-        <button class="pildora" id="voltear" type="button">Ver por detrás</button>
       </div>
     </div>
 
@@ -84,6 +79,11 @@
       <div class="video" id="marco"><div id="video"></div></div>
       <div class="nota" id="nota"></div>
       <div class="fotos" id="fotos"></div>
+    </div>
+    <div class="acciones">
+      <button class="accion principal" id="voltear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4.6L20 8.5M20 4v4.5h-4.5M20 13a8 8 0 0 1-14 4.6L4 15.5M4 20v-4.5h4.5"/></svg><span>Por detrás</span></button>
+      <button class="accion" id="ver-vale" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v3.5a1.8 1.8 0 0 0 0 3.5V17.5H3V14a1.8 1.8 0 0 0 0-3.5zM14.5 7v10.5"/></svg><span>Ver el vale</span></button>
+      <button class="accion" id="guardar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16V6M12 16V6M16.5 16l2.5-10"/></svg><span>Guardar</span></button>
     </div>
     <div class="suelta" id="suelta" hidden></div>
     <button class="papelito" id="papelito" type="button" hidden></button>

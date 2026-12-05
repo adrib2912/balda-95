@@ -52,6 +52,10 @@ export function crear(lienzo, { vale, decir }) {
   }
   function seguir() {
     const linea = charla.lineas[++charla.i];
+    if (linea.gesto === "musica" && !musicaPedida) {
+      musicaPedida = true;
+      avisar("musica");
+    }
     charla.dicho = decir(linea);
     charla.quien.hablar(linea, charla.dicho);
   }
@@ -264,13 +268,10 @@ export function crear(lienzo, { vale, decir }) {
     // conBoton: ha sido el botón y no un toque en la escena. De cerca, la palanca se arrastra; el botón la baja solo.
     tocar(conBoton) {
       if (charla) {
+        if (musicaPedida) avisar("musica"); // si el móvil no la dejó arrancar sola, con este toque sí
         const { dicho, i, lineas } = charla;
         if (dicho.escribiendo) dicho.completar();
         else {
-          if (lineas[i].gesto === "musica" && !musicaPedida) {
-            musicaPedida = true;
-            avisar("musica"); // al pasar esta frase, dentro del toque
-          }
           if (i < lineas.length - 1) seguir();
           else if (!lineas[i].opciones) callar();
         }

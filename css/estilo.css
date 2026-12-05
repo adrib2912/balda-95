@@ -12,6 +12,7 @@
   --alto-caja: min(210px, 28svh);
   --ancho-caja: calc(var(--alto-caja) * .644);
   --fondo-caja: calc(var(--alto-caja) / 6.4);
+  --amplia: 2.65;                   /* cuánto crece la caja al darle la vuelta */
   --asoma: min(112px, 17svh);       /* lo que se ve de la estantería con una cinta abierta */
   --bajo-balda: calc(44px + env(safe-area-inset-bottom));
 }
@@ -176,14 +177,20 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   visibility: hidden;
   max-width: 480px;
   margin: auto;
-  padding: max(14px, env(safe-area-inset-top)) 18px calc(var(--asoma) + 34px); /* app.js lee este 34 */
+  padding: max(14px, env(safe-area-inset-top)) 18px calc(var(--asoma) + 26px); /* app.js lee este 26 */
 }
 body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
 .con-cinta .ficha { visibility: visible; }
 .cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; min-height: 94px; }
 .cabecera > div:first-child { min-width: 0; padding-top: 6px; }
-.ver-vale { margin-top: 8px; }
-.acciones { flex: none; display: grid; gap: 6px; }
+/* Los botones de la cinta, grandes y abajo, donde llega el pulgar */
+.acciones { grid-area: acciones; position: relative; z-index: 3; display: flex; gap: 10px; opacity: 0; transform: translateY(14px); transition: opacity .25s, transform .4s cubic-bezier(.2, .8, .2, 1); }
+.leyendo .acciones { opacity: 1; transform: none; }
+.accion { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; min-height: 56px; padding: 6px 8px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px #2a314826, 0 6px 14px #2a31481f; font-weight: 700; font-size: 1.05rem; line-height: 1.1; transition: transform .15s; }
+.accion:active { transform: scale(.96); }
+.accion.principal { flex-grow: 1.45; background: var(--c1); color: var(--sobre); }
+.accion svg { flex: none; width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.acciones:has(#ver-vale:not([hidden])) .accion { flex: 1 1 0; flex-direction: column; gap: 3px; min-height: 60px; font-size: .92rem; white-space: nowrap; }
 .pildora {
   min-height: 44px;
   padding: 0 15px;
@@ -208,7 +215,7 @@ body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
 .con-musica .caja { --desvio: calc(var(--ancho-caja) * .316); }
 .caja.visible { visibility: visible; }
 .volteando .caja { transition: transform .8s cubic-bezier(.4, .1, .2, 1); }
-.volteada .caja { transform: translate(var(--desvio), var(--baja, 0px)) perspective(1200px) rotateY(180deg) scale3d(2, 2, 2); }
+.volteada .caja { transform: translate(var(--desvio), var(--baja, 0px)) perspective(1200px) rotateY(180deg) scale3d(var(--amplia), var(--amplia), var(--amplia)); }
 .caja > div { position: absolute; }
 .fondo { inset: 0; border-radius: 3px; background: #dfe3ea; transform: translateZ(calc(var(--fondo-caja) / -2)); box-shadow: 10px 22px 34px #2a314859; }
 .canto {
@@ -236,24 +243,34 @@ body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
   background: linear-gradient(115deg, #ffffff4d, #fff0 32%, #fff0 70%, #ffffff26);
   box-shadow: inset 0 0 0 1px #ffffff66, inset 0 0 0 2px #00000012;
 }
-/* El dorso se maqueta al doble y se encoge: al girar la caja se amplía y el texto queda nítido. */
+/* El dorso se maqueta ya ampliado y se encoge: al girar la caja se amplía y el texto queda nítido. */
 .dorso {
-  inset: -50%;
+  inset: calc((1 - var(--amplia)) * 50%);
   display: flex;
   flex-direction: column;
   overflow: hidden auto;
-  border-radius: 6px;
-  background: #fff;
-  transform: translateZ(calc(var(--fondo-caja) / -2 - 1px)) rotateY(180deg) scale(.5);
+  border-radius: 7px;
+  font-size: calc(var(--alto-caja) * var(--amplia) * .04);
+  background: #fbf5e8 repeating-linear-gradient(#0000 0 25px, #7d8db02e 25px 26px);
+  color: var(--tinta);
+  scrollbar-width: none;
+  transform: translateZ(calc(var(--fondo-caja) / -2 - 1px)) rotateY(180deg) scale(calc(1 / var(--amplia)));
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   cursor: pointer;
 }
-.dorso header { flex: none; padding: 18px; background: var(--c1); color: var(--sobre); border-bottom: 8px solid var(--c2); }
-.dorso h3 { margin: 0; font-size: 1.45rem; font-family: var(--titulos);
+.dorso header { position: relative; flex: none; padding: 0.938em 3.875em 0.813em 1em; background: var(--c1); color: var(--sobre); border-bottom: 0.438em solid var(--c2); }
+.dorso header::after { content: "B"; position: absolute; top: 0.739em; right: 0.795em; display: grid; place-items: center; width: 1.932em; height: 1.932em; border: 3px solid var(--c2); border-radius: 50%; font: 800 1.1em/1 var(--titulos); }
+.dorso h3 { margin: 0; font-size: 1.5em; font-family: var(--titulos);
   font-weight: 800; line-height: 1; letter-spacing: -.03em; overflow-wrap: break-word; }
-.dorso header p { margin-top: 8px; font-size: .95rem; }
-.dorso > p { padding: 18px; font-size: 1.12rem; line-height: 1.4; overflow-wrap: break-word; }
+.dorso header p { margin-top: 0.355em; font-size: .88em; line-height: 1.25; }
+.del-disco { flex: none; padding: 0.799em 1.163em 0; font-size: .86em; line-height: 1.3; }
+.curiosidad { position: relative; flex: none; margin: 1.25em 0.938em 0 0.875em; padding: 0.938em 0.875em 0.813em; background: #fff; box-shadow: 0 1px 2px #3a302630, 0 5px 0.75em #3a302624; transform: rotate(-1.2deg); }
+.curiosidad::before { content: ""; position: absolute; top: -0.625em; left: calc(50% - 2.25em); width: 4.5em; height: 1.25em; background: var(--c2); opacity: .8; transform: rotate(2deg); }
+.curiosidad h4 { margin: 0 0 0.245em; font: 800 1.02em/1.1 var(--titulos); letter-spacing: -.02em; }
+.curiosidad p { font-size: .94em; line-height: 1.34; overflow-wrap: break-word; }
+.a-mano { flex: none; padding: 0.603em 0.776em 0.517em; color: #26346e; font: 700 1.45em/1.12 "Caveat", cursive; overflow-wrap: break-word; }
+.cenefa { flex: none; height: 14px; margin-top: auto; background: repeating-conic-gradient(var(--c1) 0 25%, var(--c2) 0 50%) 0 0 / 14px 14px; }
 .cinta { inset: 3% 4%; touch-action: none; cursor: grab; transition: transform .6s cubic-bezier(.3, .9, .3, 1); }
 .abierta .cinta { transform: translateX(72%); }
 .sin-cinta .cinta { opacity: 0; pointer-events: none; transition: none; }
@@ -362,7 +379,7 @@ h2 {
   --w: min(290px, 78vw);
   position: fixed;
   z-index: 4;
-  bottom: calc(var(--asoma) + 12px); /* por encima de las cintas */
+  bottom: calc(var(--asoma) + 92px); /* por encima de los botones */
   left: calc(50% - var(--w) / 2);
   width: var(--w);
   height: calc(var(--w) / 2);
@@ -393,7 +410,7 @@ h2 {
   text-align: center;
   text-wrap: balance;
 }
-.ficha:not(.con-musica) .papelito { bottom: calc(var(--asoma) + 70px); }
+.ficha:not(.con-musica) .papelito { bottom: calc(var(--asoma) + 110px); }
 .sorpresa { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--pared); color: inherit; }
 .sorpresa:focus { outline: none; }
 /* Del salón a la estantería de verdad: se funden, que está todo en el mismo sitio */
@@ -541,7 +558,7 @@ h2 {
 }
 /* Móviles bajitos: que quepan la caja y las teclas del radiocasete */
 @media (max-height: 620px) {
-  :root { --alto-caja: 22svh; --asoma: 76px; }
+  :root { --alto-caja: 22svh; --asoma: 76px; --amplia: 2.55; }
   .aparato { grid-template-columns: 1fr 120px 1fr; }
   .hueco { height: 76px; }
 }
@@ -563,12 +580,13 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .ficha, body:not(.con-cinta) .ficha {
   height: 100svh;
   display: grid;
-  grid-template-areas: "cabecera" "caja" "radio" "texto";
-  grid-template-rows: auto var(--alto-caja) auto minmax(0, 1fr);
+  grid-template-areas: "cabecera" "caja" "radio" "texto" "acciones";
+  grid-template-rows: auto var(--alto-caja) auto minmax(0, 1fr) auto;
   gap: 10px;
   overflow: visible;
 }
-.ficha > .cabecera { grid-area: cabecera; min-height: 88px; }
+.ficha > .cabecera { grid-area: cabecera; min-height: 62px; }
+.ficha:has(.video:not([hidden])) > .radio { width: min(100%, 34svh); } /* con vídeo, que se vea */
 .ficha > .escenario { grid-area: caja; margin: 0; }
 .ficha > .radio { grid-area: radio; width: min(100%, 41svh); margin: 0 auto; }
 .ficha > .texto { grid-area: texto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 0 12px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }

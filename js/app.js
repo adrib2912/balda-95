@@ -51,6 +51,28 @@ function foto(archivo, alt) {
   return img;
 }
 
+const artistas = (cinta) => (cinta.detalle || "").replace(/ : /g, "\u00a0:\u00a0"); // «Pepe : Vizio» no se parte
+
+// Por detrás, la cara B: la canción y su disco, una curiosidad pegada con cinta adhesiva y, a mano, por qué está aquí.
+function rellenarDorso(cinta) {
+  const tapa = crear("header");
+  tapa.append(crear("h3", cinta.titulo), crear("p", artistas(cinta)));
+  const partes = [tapa];
+  if (cinta.album) {
+    const disco = crear("p", "", "del-disco");
+    disco.append("Del disco ", crear("b", cinta.album), cinta.anio ? ` (${cinta.anio})` : "");
+    partes.push(disco);
+  }
+  if (cinta.curiosidad) {
+    const papel = crear("section", "", "curiosidad");
+    papel.append(crear("h4", "¿Sabías que…?"), crear("p", cinta.curiosidad));
+    partes.push(papel);
+  }
+  if (cinta.nota) partes.push(crear("p", cinta.nota, "a-mano"));
+  partes.push(crear("div", "", "cenefa"));
+  $("dorso").replaceChildren(...partes);
+}
+
 function rellenarFicha(cinta) {
   colorear($("ficha"), cinta);
   $("ficha").classList.toggle("con-musica", tieneCasete(cinta));
@@ -62,16 +84,12 @@ function rellenarFicha(cinta) {
   $("cinta").innerHTML = $("suelta").innerHTML = dibujarCasete(true, cinta.titulo);
   $("dentro").innerHTML = dibujarCasete(false, cinta.titulo);
 
-  const tapa = crear("header");
-  tapa.append(crear("h3", cinta.album || cinta.titulo));
-  const datos = [cinta.detalle, cinta.anio].filter(Boolean).join(", ");
-  if (datos) tapa.append(crear("p", datos));
-  $("dorso").replaceChildren(tapa, ...(cinta.nota ? [crear("p", cinta.nota)] : []));
-  $("voltear").hidden = !cinta.album && !cinta.nota;
+  rellenarDorso(cinta);
+  $("voltear").hidden = !cinta.album && !cinta.nota && !cinta.curiosidad;
   $("ver-vale").hidden = !creadas.get(cinta.vale)?.abierta; // solo si ya se ha abierto
 
   $("nombre").textContent = cinta.titulo;
-  $("detalle").textContent = (cinta.detalle || "").replace(/ : /g, "\u00a0:\u00a0"); // «Pepe : Vizio» no se parte
+  $("detalle").textContent = artistas(cinta);
   $("nota").replaceChildren(
     ...(cinta.parrafos || []).map((t) => crear("p", t)),
     ...(cinta.firma ? [crear("p", cinta.firma, "firma")] : []));
@@ -97,7 +115,7 @@ const postura = (x, y, giro, escala) =>
 const REPOSO = postura(0, 0, 16, 1);
 
 // Lo que asoma la estantería bajada, en píxeles (sale del relleno inferior de la ficha).
-const asoma = () => parseFloat(getComputedStyle($("ficha")).paddingBottom) - 34;
+const asoma = () => parseFloat(getComputedStyle($("ficha")).paddingBottom) - 26;
 
 // Postura de la caja para coincidir con su hueco, con la estantería arriba o bajada.
 function posturaHueco(lomo, bajada, subir = 0) {
@@ -208,14 +226,15 @@ async function voltear() {
   const girar = !cuerpo.contains("volteada");
   if (girar) {
     const sitio = $("escenario").getBoundingClientRect();
-    const centro = Math.max(116 + sitio.height, (innerHeight - asoma()) / 2);
+    // Centrada entre el título y los botones
+    const centro = ($("detalle").getBoundingClientRect().bottom + $("voltear").getBoundingClientRect().top) / 2;
     caja.style.setProperty("--baja", `${centro - sitio.top - sitio.height / 2}px`);
   }
   cuerpo.add("volteando");
   ruido.girar();
   if (tieneCasete(C.cintas[abierta])) caja.classList.toggle("abierta", !girar);
   cuerpo.toggle("volteada", girar);
-  $("voltear").textContent = girar ? "Ver portada" : "Ver por detrás";
+  $("voltear").lastElementChild.textContent = girar ? "Portada" : "Por detrás";
   await esperar(820);
   if (!girar) cuerpo.remove("volteando");
 }
@@ -421,6 +440,12 @@ async function abrirSorpresa(vale) {
   if (vale.tipo === "granada" && !ultimaLibre) return;
   if (vale.musicaEnNota && !creadas.get(vale)?.notaVisible && puesto?.vale !== vale) {
     sonar(C.cintas.find((cinta) => cinta.vale === vale));
+  }
+  // La canción de los gatitos arranca sola más tarde: el reproductor se desbloquea ahora, dentro del toque.
+  if (vale.tipo === "granada" && !puesto) {
+    disco.muted = false;
+    disco.src = SILENCIO;
+    disco.play().catch(() => {});
   }
   $("papelito").hidden = true;
   $("ver-vale").hidden = false;
@@ -759,6 +784,7 @@ function falloDisco() {
 }
 const suenaCinta = () => puesto && !deFondo && !esperandoNota && disco.src !== SILENCIO;
 disco.addEventListener("playing", () => {
+  if (disco.src === SILENCIO) return;
   document.body.dataset.audio = esperandoNota ? "preparada" : deFondo ? "final" : "cinta";
   if (suenaCinta()) marcarSonando(true);
 });
@@ -873,7 +899,10 @@ function prepararTele() {
   });
 }
 function encenderTele() {
-  if (teleEncendida) return; // la canción que empezó con los gatos continúa, sin reiniciarse
+  if (teleEncendida) { // la canción que empezó con los gatos continúa, sin reiniciarse
+    if (deFondo && disco.paused) disco.play().catch(() => {});
+    return;
+  }
   teleEncendida = true;
   if (listo && cancion) player.pauseVideo(); // la cinta que estuviera puesta
   if (C.final?.audio) return ponerDisco(C.final, true);

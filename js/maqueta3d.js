@@ -9,6 +9,10 @@ import { casilla, dibujarLamina, Recortable } from "./papel.js";
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PISO = 0.135; // grosor de cada lámina del terreno
 const FIN_VUELO = 11;
+const EMPIEZA = 0.45; // la primera pieza
+const [SUBE, CADA] = [0, 0.6]; // cuándo empieza a subir el terreno y cuánto tarda más cada altura
+// La ciudad despierta en onda, desde el puente del Darro hacia fuera.
+const onda2 = (x, z) => Math.hypot(x - 0.34, (z + 1.1) * 1.15);
 
 // llave: { hotel, detalle } de contenido.js, si la hay.
 export function crearMaqueta(s, llave) {
@@ -23,19 +27,21 @@ export function crearMaqueta(s, llave) {
   const uLuz = { value: 0 }; // ventanas encendidas, de 0 a 1
   const uFoco = { value: 0 }; // focos a los pies de la Alhambra
   const uT = { value: 0 }; // segundos de despliegue
-  const uTerreno = { value: 0 }; // cuánto ha subido el suelo
   const papel = (foco, extra = {}) => {
     const m = new THREE.MeshLambertMaterial({ map: mapa, emissiveMap: luces, emissive: "#ffffff", side: THREE.DoubleSide, alphaTest: 0.5, ...extra });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uLuz, uFoco, uT, uTerreno });
+      Object.assign(s.uniforms, { uLuz, uFoco, uT });
       // Las piezas están guardadas ya de pie. La tarjeta gráfica las tumba y las levanta: es igual de fluido con una que con mil.
       s.vertexShader = s.vertexShader
         .replace("#include <common>", `#include <common>
           attribute float turno; attribute vec4 sitio; attribute vec3 pliego; varying float vTurno; varying float vAlto;
-          uniform float uT; uniform float uTerreno;
+          uniform float uT;
+          const float SUBE = ${SUBE.toFixed(2)}; const float CADA = ${CADA.toFixed(2)};
           float resorte(float t) { return t <= 0.0 ? 0.0 : t > 2.0 ? 1.0 : 1.0 - exp(-4.2 * t) * cos(6.5 * t); }`)
         .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
-          float dePie = pliego.z > 0.5 ? resorte((uT - 1.0 - pliego.x) * 0.95) : 1.0;
+          float edad = uT - ${EMPIEZA.toFixed(2)} - pliego.x;
+          float dePie = pliego.z > 0.5 ? resorte(edad * 0.95) : 1.0;
+          float nace = pliego.z > 0.5 ? smoothstep(0.0, 0.26, edad) : 1.0; // brota de la mesa y luego se levanta
           float fondo = mix(0.03, 1.0, clamp(dePie, 0.0, 1.0));
           float tumba = -(1.0 - dePie) * 1.54;
           mat2 gira = mat2(cos(sitio.w), -sin(sitio.w), sin(sitio.w), cos(sitio.w)); // de la pieza a la mesa, en XZ
@@ -49,12 +55,12 @@ export function crearMaqueta(s, llave) {
         .replace("#include <begin_vertex>", `#include <begin_vertex>
           vTurno = turno; vAlto = position.y - sitio.y * step(0.5, pliego.z);
           if (pliego.z > 0.5) {
-            transformed -= sitio.xyz;
+            transformed = (transformed - sitio.xyz) * nace;
             transformed.xz = transformed.xz * gira;
             transformed.z *= fondo;
             transformed.yz = vuelca * transformed.yz;
             transformed.xz = gira * transformed.xz;
-            transformed += vec3(sitio.x, mix(pliego.y * uTerreno + 0.04 + pliego.z * 0.0004, sitio.y * uTerreno, clamp(dePie * 1.6, 0.0, 1.0)), sitio.z);
+            transformed += vec3(sitio.x, mix(pliego.y + 0.02 + pliego.z * 0.0004, sitio.y, clamp(dePie * 1.6, 0.0, 1.0)) * resorte((uT - SUBE - sitio.y * CADA) * 0.95), sitio.z);
           }`);
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", "#include <common>\nuniform float uLuz; uniform float uFoco; varying float vTurno; varying float vAlto;")
@@ -163,12 +169,14 @@ export function crearMaqueta(s, llave) {
   /* ---------- Río, calle y puente ---------- */
 
   const RIO = (x) => -1.14 + 0.07 * Math.sin(x * 1.3);
+  const corrientes = []; // el río y su calle se van dibujando de lado a lado
   function cinta(nombre, z, ancho, y) {
     const r = new Recortable();
     for (let x = -6; x < 6; x += 0.3) r.cara(nombre, [x, y, z(x) + ancho / 2], [x + 0.3, y, z(x + 0.3) + ancho / 2], [x + 0.3, y, z(x + 0.3) - ancho / 2], [x, y, z(x) - ancho / 2], [1, 0.8]);
     const m = new THREE.Mesh(r.hacer(), M.casas);
     m.receiveShadow = true;
     raiz.add(m);
+    corrientes.push(m.geometry);
   }
   cinta("rio", RIO, 0.24, 0.012);
   cinta("adoquin", (x) => RIO(x) + 0.28, 0.3, 0.02);
@@ -181,7 +189,7 @@ export function crearMaqueta(s, llave) {
     const uv = g.attributes.uv;
     const [u0, v0, u1, v1] = casilla("piedra");
     for (let i = 0; i < uv.count; i++) uv.setXY(i, lerp(u0, u1, clamp(uv.getX(i) * 1.6 + 0.5, 0, 1)), lerp(v0, v1, clamp(uv.getY(i) * 2.5, 0, 1)));
-    levantar(g, M.casas, [{ x: 0.34, y: 0.02, z: RIO(0.34), hora: 1.5 }, { x: -1.9, y: 0.02, z: RIO(-1.9), hora: 1.4 }]);
+    levantar(g, M.casas, [{ x: 0.34, y: 0.02, z: RIO(0.34), hora: 0 }, { x: -1.9, y: 0.02, z: RIO(-1.9), hora: 1.5 }]);
   }
 
   /* ---------- Albaicín ---------- */
@@ -218,7 +226,7 @@ export function crearMaqueta(s, llave) {
       if (!hueco) {
         const t = tipos[Math.floor(azar(0, 5.99))];
         const giro = azar(-0.16, 0.16) + (azar(0, 1) < 0.5 ? Math.PI : 0); // unas miran al río y otras al mirador
-        if (!llave || k > 1 || Math.abs(x - HOTEL.x) > 0.36) t.sitios.push({ x, y: (k + 1) * PISO, z, giro, talla, hora: 0.5 + (z + 0.6) * 0.55 + Math.abs(x) * 0.16 + azar(0, 0.25) });
+        if (!llave || k > 1 || Math.abs(x - HOTEL.x) > 0.36) t.sitios.push({ x, y: (k + 1) * PISO, z, giro, talla, hora: 0.15 + onda2(x, z) * 0.72 + azar(0, 0.12) });
         reservar(x, z, talla * 0.52);
       }
       x += talla * azar(1.12, 1.3);
@@ -227,7 +235,7 @@ export function crearMaqueta(s, llave) {
   // Las de la Carrera del Darro, al pie de la colina
   for (let x = -3.2; x < 3.3; x += azar(0.36, 0.52)) {
     if (Math.abs(x - 0.34) < 0.3 || (llave && Math.abs(x - HOTEL.x) < HOTEL.w / 2 + 0.17)) continue;
-    tipos[Math.floor(azar(0, 5.99))].sitios.push({ x, y: altura(x, -1.5), z: -1.46, giro: azar(-0.08, 0.08), talla: azar(0.24, 0.29), hora: 1.1 + Math.abs(x) * 0.15 });
+    tipos[Math.floor(azar(0, 5.99))].sitios.push({ x, y: altura(x, -1.5), z: -1.46, giro: azar(-0.08, 0.08), talla: azar(0.24, 0.29), hora: 0.1 + onda2(x, -1.46) * 0.72 });
   }
   for (const t of tipos) {
     const g = new Recortable().caja(t.w, t.h, t.d, { frente: t.frente, lado: t.lado, techo: null }).tejado(t.w, 0.34, t.d, { y: t.h, vuelo: 0.07, aguas: t.aguas });
@@ -238,7 +246,7 @@ export function crearMaqueta(s, llave) {
   /* ---------- Alhambra y Generalife ---------- */
 
   // Vista desde San Nicolás, de izquierda a derecha: Partal, Comares, palacios, Carlos V detrás y la Alcazaba con la Vela al final.
-  const alhambra = (x, z, hora, hacer, y = CIMA + 0.01) => levantar(hacer(new Recortable()).hacer(), M.alhambra, [{ x, y, z, hora: 2.5 + hora, turno: azar(0.2, 0.9) }]);
+  const alhambra = (x, z, hora, hacer, y = CIMA + 0.01) => levantar(hacer(new Recortable()).hacer(), M.alhambra, [{ x, y, z, hora: 2.1 + hora * 1.3, turno: azar(0.2, 0.9) }]);
   const torre = (w, h, d, frente, lado = "tapial") => (r) => r.caja(w, h, d, { frente, lado }).almenas(w, d, h, { t: 0.034, tela: frente === "clara" ? "clara" : "tapial" });
   const torrecilla = (w, h) => (r) => r.caja(w, h, w, { frente: "torre" }).tejado(w, 0.07, w, { y: h, vuelo: 0.018, aguas: 4 });
   const sala = (w, h, d, frente, aguas = 4, alto = 0.1) => (r) => r.caja(w, h, d, { frente, lado: "tapial", techo: null, dv: 0.9 }).tejado(w, alto, d, { y: h, vuelo: 0.022, aguas });
@@ -296,7 +304,7 @@ export function crearMaqueta(s, llave) {
     const y = altura(x, z);
     if (y < PISO || y >= CIMA || enTajo(x, z) || !cabe(x, z, 0.037)) continue;
     reservar(x, z, 0.037);
-    plantar(azar(0, 1) < 0.1 ? "cipres" : azar(0, 1) < 0.05 ? "arbol2" : azar(0, 1) < 0.65 ? "arbol0" : "arbol1", x, z, azar(0.2, 0.29), 1.7 + y * 0.7 + azar(0, 0.4), y);
+    plantar(azar(0, 1) < 0.1 ? "cipres" : azar(0, 1) < 0.05 ? "arbol2" : azar(0, 1) < 0.65 ? "arbol0" : "arbol1", x, z, azar(0.2, 0.29), 0.35 + onda2(x, z) * 0.85 + azar(0, 0.22), y);
   }
   for (const [x, z] of [[-1.75, -3.2], [-1.62, -3.3], [-1.95, -3.25], [-2.2, -3.2], [-1.4, -3.5], [-1.22, -3.45], [-1.05, -3.6], [-0.9, -3.45], [-0.75, -3.6], [0.74, -3.5], [0.63, -3.4], [0.9, -3.6], [1.06, -3.5], [1.14, -3.6], [1.7, -3.3], [1.8, -3.5], [-0.62, -3.75], [0.55, -3.15]]) plantar("cipres", x, z, azar(0.36, 0.5), 3 + azar(0, 0.4));
   for (let i = 0; i < 700; i++) { // patios del Albaicín
@@ -304,7 +312,7 @@ export function crearMaqueta(s, llave) {
     const z = azar(-0.5, 1.6);
     if (!cabe(x, z, 0.1)) continue;
     reservar(x, z, 0.09);
-    plantar(azar(0, 1) < 0.55 ? "cipres" : ["arbol0", "arbol1"][i % 2], x, z, azar(0.24, 0.36), 1 + (z + 0.6) * 0.5 + azar(0, 0.4));
+    plantar(azar(0, 1) < 0.55 ? "cipres" : ["arbol0", "arbol1"][i % 2], x, z, azar(0.24, 0.36), 0.35 + onda2(x, z) * 0.72 + azar(0, 0.2));
   }
 
   /* ---------- Mirador de San Nicolás ---------- */
@@ -333,7 +341,7 @@ export function crearMaqueta(s, llave) {
 
   // Farolas, con su halo y su charco de luz
   const farolas = [];
-  for (let x = -2.6; x < 2.8; x += 0.62) if (!llave || Math.abs(x - HOTEL.x) > 0.25) farolas.push({ x, y: 0.02, z: RIO(x) + 0.15, talla: 0.3, hora: 1.8 + Math.abs(x) * 0.15, turno: 0 });
+  for (let x = -2.6; x < 2.8; x += 0.62) if (!llave || Math.abs(x - HOTEL.x) > 0.25) farolas.push({ x, y: 0.02, z: RIO(x) + 0.15, talla: 0.3, hora: 0.5 + onda2(x, -1) * 0.72, turno: 0 });
   for (const [x, k] of [[-1.1, 2], [0.15, 1], [0.95, 3], [-0.35, 4], [1.6, 2], [-1.9, 3]]) farolas.push({ x, y: (k + 1) * PISO, z: bordeBarrio(x, k) + 0.04, talla: 0.3, hora: 2 + k * 0.2, turno: 0 });
   farolas.push({ x: -0.53, y: SUELO, z: 2.14, talla: 0.62, hora: 4.1, turno: 0 }, { x: 0.53, y: SUELO, z: 2.14, talla: 0.62, hora: 4.2, turno: 0 });
   levantar(new Recortable().caja(0.035, 0.74, 0.035, { frente: "madera" }).caja(0.1, 0.02, 0.1, { frente: "madera", y: 0.73 }).caja(0.13, 0.17, 0.13, { frente: "farol", y: 0.75, techo: "madera" }).caja(0.155, 0.018, 0.155, { frente: "madera", y: 0.92 }).tejado(0.13, 0.08, 0.13, { y: 0.938, vuelo: 0.005, aguas: 4, tela: "madera" }).caja(0.02, 0.05, 0.02, { frente: "madera", y: 1.0 }).hacer(), M.casas, farolas);
@@ -506,10 +514,9 @@ export function crearMaqueta(s, llave) {
   /* ---------- Cámara: vuelo de presentación y después el dedo ---------- */
 
   const VUELO = [
-    { t: 0, de: [0.3, 8.2, 2.2], a: [0, 0, -1.6] },
-    { t: 1.2, de: [0.3, 7.6, 2.6], a: [0, 0, -1.6] },
-    { t: 4.6, de: [2.1, 3.5, 2.6], a: [0, 0.6, -2.1] },
-    { t: 7.4, de: [-1.5, 2.15, 0.4], a: [0.1, 1.35, -3.1] },
+    { t: 0, de: [0.9, 4.1, 4.3], a: [0.25, 0.1, -1.1] },
+    { t: 3.4, de: [1.7, 3.1, 3.3], a: [0.1, 0.5, -1.9] },
+    { t: 6.8, de: [-1.1, 2.15, 1.5], a: [0.05, 1.25, -3.1] },
     { t: FIN_VUELO, de: [0, 2.42, 5.6], a: [0, 1.36, -3] },
   ];
   // Curva que pasa por todos los puntos sin cambios bruscos de velocidad: en cada uno lleva la media de antes y después.
@@ -545,7 +552,7 @@ export function crearMaqueta(s, llave) {
   sol.shadow.normalBias = 0.015;
   const cielo2 = new THREE.HemisphereLight("#e9ecff", "#f0cfa4", 1.5);
   escena.add(cielo2);
-  const [luzDia, luzNoche] = [new THREE.Color("#ffd3a0"), new THREE.Color("#8fa4ff")];
+  const [luzDia, luzNoche, luzAlba] = ["#ffd3a0", "#8fa4ff", "#b9b6ff"].map((c) => new THREE.Color(c));
 
   const [luzTarde, techoTarde] = [new THREE.Color("#ff8448"), new THREE.Color("#ffb0a0")];
   const [techoDia, techoNoche, sueloDia, sueloNoche] = ["#e9ecff", "#8b95ff", "#f0cfa4", "#6b5470"].map((c) => new THREE.Color(c));
@@ -599,8 +606,7 @@ export function crearMaqueta(s, llave) {
     // Dibuja una vez las sombras con todo en su sitio, detrás del telón.
     hornear() {
       uT.value = 99;
-      uTerreno.value = 1;
-      for (const { m, y, grosor } of laminas) { m.position.y = y; if (grosor) m.scale.z = 1; }
+      for (const { m, y, grosor } of laminas) { m.visible = true; m.position.y = y; if (grosor) m.scale.z = 1; }
       for (const { bisagra } of sierras) { bisagra.rotation.x = 0; bisagra.visible = true; }
       for (const { gato } of gatos) { gato.raiz.scale.setScalar(0.34); gato.raiz.visible = true; }
       if (elHotel) { elHotel.raiz.scale.y = 1; elHotel.raiz.visible = true; }
@@ -631,23 +637,23 @@ export function crearMaqueta(s, llave) {
       }
       baja = damp(baja, bajaMeta, 2.2, dt);
       const reloj = quieto ? 0 : t;
-      if (sonado < 5 && t > 1 + sonado * 0.75) ruido.desplegar(sonado++);
+      if (sonado < 5 && t > 0.4 + sonado * 0.85) ruido.desplegar(sonado++);
       if (sonado === 5 && t > 7.2) { sonado++; ruido.guitarra(); }
 
       if (!desplegada) {
-        const terreno = clamp(resorte((t - 0.85) * 0.9), 0, 2); // las piezas tumbadas suben con él
-        uT.value = t;
-        uTerreno.value = terreno;
+        uT.value = quieto ? 99 : t;
+        corrientes.forEach((g, i) => g.setDrawRange(0, quieto ? Infinity : 6 * Math.round(40 * smoothstep(t, -0.5 + i * 0.25, 1.1 + i * 0.25))));
         // Las sombras son las de la ciudad ya levantada y van apareciendo con ella: no hay que rehacerlas.
-        sol.shadow.intensity = quieto ? 1 : smoothstep(t, 2.6, 7);
+        sol.shadow.intensity = quieto ? 1 : smoothstep(t, 1.6, 6);
         laminas.forEach(({ m, y, grosor }, i) => {
-          const p = Math.max(0.01, terreno);
+          const p = quieto ? 1 : Math.max(0.01, resorte((t - SUBE - y * CADA) * 0.95)); // cada lámina, después de la de abajo
+          if (!grosor) m.visible = quieto || t > 2.6; // el suelo del mirador queda detrás de la cámara
           m.position.y = y * p + 0.001 * i * (1 - Math.min(1, p));
           if (grosor) m.scale.z = Math.min(1, p);
         });
         for (const { bisagra, hora } of sierras) {
-          bisagra.rotation.x = -(1 - resorte((t - 1 - hora) * 0.7)) * 1.55;
-          bisagra.visible = t > 1;
+          bisagra.rotation.x = -(1 - resorte((t - EMPIEZA - hora) * 0.7)) * 1.55;
+          bisagra.visible = t > EMPIEZA + hora;
         }
         desplegada = quieto || t >= 9;
       }
@@ -655,18 +661,21 @@ export function crearMaqueta(s, llave) {
       const n = smoothstep(tNoche, 1, 3.6);
       const tarde = smoothstep(tNoche, 0, 1.1) * (1 - smoothstep(tNoche, 1.8, 3.6));
       if (llave) pintarHotel(dt, n, quieto);
-      uNoche.value = n;
+      // Al levantarse está a punto de amanecer, con alguna luz encendida; el sol sale mientras la ciudad termina de ponerse en pie.
+      const alba = quieto || noche ? 0 : 1 - smoothstep(t, 1.2, 5.4);
+      uNoche.value = Math.max(n, alba * 0.55);
       uTarde.value = tarde;
-      uLuz.value = clamp((tNoche - 1.7) / 3, 0, 1);
+      uLuz.value = Math.max(clamp((tNoche - 1.7) / 3, 0, 1), alba * 0.6);
       uFoco.value = smoothstep(tNoche, 2.8, 4.6);
       matHalo.opacity = smoothstep(tNoche, 2, 3) * 0.95;
       matCharco.opacity = matHalo.opacity * 0.55;
       halos.visible = charcos.visible = matHalo.opacity > 0;
       sol.color.lerpColors(luzDia, luzNoche, n).lerp(luzTarde, tarde);
-      sol.intensity = lerp(3, 0.75, n);
+      sol.color.lerp(luzAlba, alba * 0.6);
+      sol.intensity = lerp(lerp(3, 0.75, n), 1.9, alba);
       relleno.value = lerp(0.08, 0.4, n); // que el gatito negro no se pierda de noche
-      cielo2.intensity = lerp(1.5, 0.75, n);
-      cielo2.color.lerpColors(techoDia, techoNoche, n).lerp(techoTarde, tarde * 0.7);
+      cielo2.intensity = lerp(lerp(1.5, 0.75, n), 1.35, alba);
+      cielo2.color.lerpColors(techoDia, techoNoche, n).lerp(techoTarde, tarde * 0.7).lerp(techoNoche, alba * 0.4);
       cielo2.groundColor.lerpColors(sueloDia, sueloNoche, n);
       for (const c of colgantes) {
         // Lo del día sube por el hilo y lo de la noche baja. El sol se pone detrás de la sierra.

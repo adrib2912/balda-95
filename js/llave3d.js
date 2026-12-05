@@ -46,7 +46,6 @@ export function crearLlave({ hotel, detalle }) {
     padre.add(p);
     return p;
   };
-  poner(new THREE.TorusGeometry(0.032, 0.005, 10, 36), laton, raiz);
 
   // Llave antigua: cabeza de trébol, caña con anillos y paletón con dientes
   const llave = new THREE.Group();
@@ -54,6 +53,7 @@ export function crearLlave({ hotel, detalle }) {
   const cuerpo = new THREE.Group();
   cuerpo.position.y = -0.066;
   llave.add(cuerpo);
+  const argolla = poner(new THREE.TorusGeometry(0.0267, 0.0042, 10, 36), laton, cuerpo, 0, 0.066, -0.033); // va con la llave: gira con ella
   for (const [x, y] of [[0, 0], [-0.037, -0.05], [0.037, -0.05]]) poner(new THREE.TorusGeometry(0.031, 0.0085, 12, 36), laton, cuerpo, x, y);
   poner(new THREE.SphereGeometry(0.014, 20, 14), laton, cuerpo, 0, -0.034);
   poner(new THREE.CylinderGeometry(0.0115, 0.0105, 0.23, 20), laton, cuerpo, 0, -0.19);
@@ -130,6 +130,7 @@ export function crearLlave({ hotel, detalle }) {
       etiqueta.visible = fuga < 0.35;
       cuerda.visible = !fuga;
       etiqueta.scale.setScalar(0.82 * (1 - smoothstep(fuga, 0, 0.35)) + 0.001);
+      argolla.position.z = -0.033 * (1 - fuga);
       if (!fuga) return;
       const u = fuga * fuga * (3 - 2 * fuga);
       // De punta contra la puerta, con los dientes hacia abajo. Entra hasta pasar los dientes y gira sobre la caña.
