@@ -445,13 +445,28 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
   });
 
   // Corazones del final
+  // Primero estallan entre los dos gatos y luego siguen subiendo poco a poco, gorditos y brillantes.
   const corazon = new THREE.Shape();
-  corazon.moveTo(0, -0.07).bezierCurveTo(-0.13, 0.02, -0.07, 0.11, 0, 0.05).bezierCurveTo(0.07, 0.11, 0.13, 0.02, 0, -0.07);
-  const geoCorazon = new THREE.ExtrudeGeometry(corazon, { depth: 0.02, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3 });
-  const corazones = Array.from({ length: 12 }, (_, i) => {
-    const m = malla(geoCorazon, mate(i % 3 ? "#ff4d6d" : "#ffd21f", { roughness: 0.3 }), isla);
+  corazon.moveTo(0, -0.1)
+    .bezierCurveTo(-0.05, -0.055, -0.125, -0.015, -0.125, 0.04)
+    .bezierCurveTo(-0.125, 0.09, -0.08, 0.115, -0.05, 0.115)
+    .bezierCurveTo(-0.025, 0.115, -0.006, 0.1, 0, 0.08)
+    .bezierCurveTo(0.006, 0.1, 0.025, 0.115, 0.05, 0.115)
+    .bezierCurveTo(0.08, 0.115, 0.125, 0.09, 0.125, 0.04)
+    .bezierCurveTo(0.125, -0.015, 0.05, -0.055, 0, -0.1);
+  const geoCorazon = new THREE.ExtrudeGeometry(corazon, { depth: 0.03, bevelSize: 0.022, bevelThickness: 0.024, bevelSegments: 5, curveSegments: 16 }).center();
+  const rosas = ["#ff3d6e", "#ff8fb0", "#e3182d", "#ff5f9e"].map((c) => mate(c, { roughness: 0.22, emissive: c, emissiveIntensity: 0.25 }));
+  const corazones = Array.from({ length: 26 }, (_, i) => {
+    const m = malla(geoCorazon, rosas[i % rosas.length], isla);
+    m.castShadow = false;
     m.visible = false;
-    return { m, x: azar(-0.75, 0.75), z: azar(0, 0.4), espera: azar(0, 0.6), v: azar(0.7, 1.1), fase: azar(0, 6) };
+    const rafaga = i < 14;
+    return {
+      m, rafaga, fase: azar(0, 6), tam: azar(0.75, 1.35),
+      espera: rafaga ? azar(0, 0.18) : azar(0.5, 2.6),
+      ang: (i / 14) * Math.PI * 2 + azar(-0.2, 0.2), vel: azar(0.45, 0.8), // la ráfaga
+      x: azar(-0.8, 0.8), z: azar(0, 0.45), v: azar(0.45, 0.75), // los que suben después
+    };
   });
 
   const gatos = { naranja: crearGato("naranja", -1), negro: crearGato("negro", 1) };
@@ -566,10 +581,16 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
       if (!quieto) idea.position.y = 1.24 + Math.sin(t * 2) * 0.015;
       for (const c of corazones) {
         const v = tFin - c.espera;
-        c.m.visible = tFin >= 0 && v > 0 && !quieto;
-        c.m.position.set(c.x + Math.sin(v * 3 + c.fase) * 0.07, 0.75 + v * c.v, c.z);
-        c.m.rotation.y = Math.sin(v * 2.5 + c.fase) * 0.7;
-        c.m.scale.setScalar(Math.max(0.001, Math.min(1, v * 5, (1.7 - v) * 2.5)));
+        const vida = c.rafaga ? 1.9 : 2.4;
+        c.m.visible = tFin >= 0 && v > 0 && v < vida && !quieto;
+        if (!c.m.visible) continue;
+        if (c.rafaga) {
+          const sale = 1 - Math.exp(-4.5 * v); // salen disparados y se frenan
+          c.m.position.set(Math.cos(c.ang) * c.vel * sale, 0.9 + Math.sin(c.ang) * c.vel * 0.75 * sale + v * 0.22, 0.25 + Math.sin(c.ang * 2) * 0.1);
+        } else c.m.position.set(c.x + Math.sin(v * 3 + c.fase) * 0.08, 0.7 + v * c.v, c.z);
+        c.m.rotation.set(0, Math.sin(v * 2.5 + c.fase) * 0.6, Math.sin(v * 4 + c.fase) * 0.25);
+        const late = 1 + Math.max(0, Math.sin(v * 9 + c.fase)) * 0.08;
+        c.m.scale.setScalar(Math.max(0.001, muelle(v * 1.6) * c.tam * late * Math.min(1, (vida - v) * 3)));
       }
     },
   };

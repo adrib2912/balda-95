@@ -85,7 +85,7 @@ function piezas() {
     const r = 1 + 0.045 * Math.cos(6 * a) * Math.sin(polar) ** 2; // seis costados, como las de verdad
     const rho = r * Math.sin(polar);
     const arriba = polar < Math.PI / 2;
-    const y = r * Math.cos(polar) * 0.93 + (arriba ? 0.17 * Math.exp(-((rho / 0.22) ** 2)) : -0.03 * Math.exp(-((rho / 0.15) ** 2)));
+    const y = r * Math.cos(polar) * 0.93 + (arriba ? 0.06 * Math.exp(-((rho / 0.2) ** 2)) : -0.03 * Math.exp(-((rho / 0.15) ** 2)));
     return [rho * Math.cos(a), y, rho * Math.sin(a)];
   };
   function fruta(desde, vuelta, gajos, corte) {
@@ -105,7 +105,7 @@ function piezas() {
     for (let s = 0; s < sepalos; s++) {
       const a = desde + ((s + 0.5) / sepalos) * vuelta;
       let antes = null;
-      for (const [r, y, w, luz] of [[0.16, 0.98, 0.14, 0.7], [0.2, 1.17, 0.14, 0.85], [0.27, 1.36, 0.1, 1.05], [0.42, 1.5, 0.004, 1.3]]) {
+      for (const [r, y, w, luz] of [[0.17, 0.9, 0.15, 0.6], [0.21, 1.06, 0.15, 0.75], [0.33, 1.22, 0.1, 0.95], [0.52, 1.3, 0.004, 1.2]]) {
         const centro = [Math.cos(a) * r, y, Math.sin(a) * r];
         const [dx, dz] = [-Math.sin(a) * w, Math.cos(a) * w];
         const k = [luz, luz * 0.92, luz * 0.75];

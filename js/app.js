@@ -40,6 +40,7 @@ function colorear(el, { colores: [c1, c2] }) {
 
 function caraLomo(cinta) {
   const cara = crear("div", "", "cara-lomo");
+  cara.dataset.dibujo = cinta.dibujo || "";
   cara.append(crear("span", cinta.lomoVacio ? "" : cinta.titulo));
   return cara;
 }
@@ -101,7 +102,8 @@ function rellenarFicha(cinta) {
 
   rellenarDorso(cinta);
   $("voltear").hidden = !cinta.album && !cinta.nota && !cinta.curiosidad && !cinta.dijo;
-  $("ver-vale").hidden = !creadas.get(cinta.vale)?.abierta; // solo si ya se ha abierto
+  // Solo si ya se ha abierto. El de las flores no: se vuelve a ver desde el jarrón.
+  $("ver-vale").hidden = !creadas.get(cinta.vale)?.abierta || cinta.vale.tipo === "ramo";
 
   $("nombre").textContent = cinta.titulo;
   $("detalle").textContent = artistas(cinta);
@@ -151,6 +153,7 @@ function volar(pasos, duracion) {
 }
 
 async function sacar(i) {
+  $("fondo").hidden = true;
   // Segunda comprobación, también al atender peticiones encoladas.
   if (esUltima(i) && !ultimaLibre) { pedida = null; guardian?.reaccionar(); return; }
   const lomo = $("lomos").children[i];
@@ -225,6 +228,73 @@ async function enTurno(accion) {
   } finally {
     moviendo = false;
   }
+}
+
+// Tras el viaje, la cinta secreta enseña lo que era (su "descubierta" en contenido.js): título, colores y portada.
+function descubrirSecreta() {
+  const i = C.cintas.findIndex((c) => c.descubierta);
+  if (i < 0) return;
+  const cinta = Object.assign(C.cintas[i], C.cintas[i].descubierta);
+  delete cinta.descubierta;
+  const lomo = $("lomos").children[i];
+  colorear(lomo, cinta);
+  lomo.setAttribute("aria-label", [cinta.titulo, cinta.detalle].filter(Boolean).join(", "));
+  lomo.querySelector(".cara-lomo").replaceWith(caraLomo(cinta));
+  if (abierta === i) rellenarFicha(cinta);
+}
+
+// Volver a las cintas sin parar la música: deslizando la cinta abierta hacia abajo o la estantería que asoma hacia arriba.
+// La canción sigue sonando (arriba sale un reproductor pequeño para pausarla) hasta que se elige otra cinta.
+function volverConMusica() {
+  if (moviendo || abierta === null) return;
+  if (metida) {
+    metida = false;
+    $("radio").classList.remove("cargada");
+    caja.classList.remove("sin-cinta");
+    suelta.hidden = true;
+    ruido.soplo(false);
+  }
+  pedida = null;
+  enTurno().then(pintarFondo);
+}
+function pintarFondo() {
+  const b = $("fondo");
+  const hay = abierta === null && puesto && !deFondo && !esperandoNota && disco.src !== SILENCIO;
+  b.hidden = !hay;
+  if (!hay) return;
+  b.querySelector("span").textContent = puesto.titulo;
+  b.classList.toggle("pausada", disco.paused);
+  b.setAttribute("aria-label", disco.paused ? `Seguir con «${puesto.titulo}»` : `Pausar «${puesto.titulo}»`);
+}
+function prepararTirones() {
+  let tiron = null;
+  const empezarTiron = (x, y, objetivo, haciaArriba) => {
+    if (abierta === null || moviendo) return;
+    if (!haciaArriba && objetivo.closest("button, .cinta, .suelta, .radio, .papelito, .dorso, .lomo")) return;
+    const texto = objetivo.closest(".texto");
+    if (texto && texto.scrollTop > 0) return; // está leyendo algo largo: primero que suba
+    tiron = { x, y, haciaArriba };
+  };
+  const moverTiron = (x, y) => {
+    if (!tiron) return;
+    const dy = (y - tiron.y) * (tiron.haciaArriba ? -1 : 1);
+    const dx = Math.abs(x - tiron.x);
+    if (dy > 70 && dy > dx * 1.4) { tiron = null; volverConMusica(); }
+    else if (dx > 60 || dy < -30) tiron = null;
+  };
+  for (const [sitio, haciaArriba] of [[$("ficha"), false], [$("estanteria"), true]]) {
+    sitio.addEventListener("touchstart", (e) => {
+      if (haciaArriba && !cuerpo.contains("con-cinta")) return;
+      empezarTiron(e.touches[0].clientX, e.touches[0].clientY, e.target, haciaArriba);
+    }, { passive: true });
+    sitio.addEventListener("mousedown", (e) => {
+      if (haciaArriba && !cuerpo.contains("con-cinta")) return;
+      empezarTiron(e.clientX, e.clientY, e.target, haciaArriba);
+    });
+  }
+  addEventListener("touchmove", (e) => moverTiron(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  addEventListener("mousemove", (e) => moverTiron(e.clientX, e.clientY));
+  for (const fin of ["touchend", "touchcancel", "mouseup"]) addEventListener(fin, () => { tiron = null; });
 }
 
 // i = número de cinta, o null para dejar todo en la estantería.
@@ -463,7 +533,7 @@ async function abrirSorpresa(vale) {
     disco.play().catch(() => {});
   }
   $("papelito").hidden = true;
-  $("ver-vale").hidden = false;
+  $("ver-vale").hidden = vale.tipo === "ramo";
   if (vale.tipo === "ramo") { ramoAbierto = true; ponerJarron(true); }
   return abrirEscena(vale);
 }
@@ -515,6 +585,7 @@ function prepararEscena(esta) {
     esta.lienzo.addEventListener("salon", () => {
       if (sorpresa !== esta) return;
       viajeDescubierto = true;
+      descubrirSecreta();
       if (!C.final) return $("sorpresa").close();
       esta.modelo.activar(false);
       abrirEscena(Object.assign(C.final, { final: true, cintas: C.cintas, flores: !$("jarron").hidden }));
@@ -556,6 +627,15 @@ function ponerJarron(nuevo) {
 
 function pintarPaso() {
   const { titulo, boton, pista } = sorpresa.vale.pasos[sorpresa.paso];
+  // En la tragaperras, cada resultado sale también grande en medio de la pantalla
+  if (sorpresa.vale.tipo === "granada" && sorpresa.paso >= 1 && sorpresa.paso <= 3 && sorpresa.letrero !== sorpresa.paso) {
+    sorpresa.letrero = sorpresa.paso;
+    const l = $("letrero");
+    l.textContent = titulo;
+    l.classList.remove("ver");
+    void l.offsetWidth;
+    l.classList.add("ver");
+  }
   $("sorpresa-titulo").textContent = titulo;
   // La pista parece texto, pero también se puede pulsar.
   const texto = (sorpresa.pista && pista) || boton;
@@ -800,11 +880,13 @@ function falloDisco() {
 }
 const suenaCinta = () => puesto && !deFondo && !esperandoNota && disco.src !== SILENCIO;
 disco.addEventListener("playing", () => {
+  pintarFondo();
   if (disco.src === SILENCIO) return;
   document.body.dataset.audio = esperandoNota ? "preparada" : deFondo ? "final" : "cinta";
   if (suenaCinta()) marcarSonando(true);
 });
 for (const e of ["pause", "ended"]) disco.addEventListener(e, () => {
+  pintarFondo();
   document.body.dataset.audio = "pausa";
   if (suenaCinta()) marcarSonando(false);
 });
@@ -1032,6 +1114,8 @@ async function empezar() {
   }
 
   $("guardar").onclick = () => elegir(null);
+  prepararTirones();
+  $("fondo").onclick = () => { if (disco.paused) disco.play().catch(() => {}); else disco.pause(); };
   $("voltear").onclick = $("frente").onclick = $("dorso").onclick = () => {
     if (!$("voltear").hidden) enTurno(voltear);
   };

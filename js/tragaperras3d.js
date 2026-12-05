@@ -63,8 +63,16 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   caja(1.2, 0.08, 0.26, 0.035, M.metal, 0, 0.28, FRENTE + 0.13);
   for (const x of [-0.57, 0.57]) caja(0.06, 0.16, 0.24, 0.025, M.metal, x, 0.34, FRENTE + 0.12);
 
-  // Cartel
+  // Cartel, sobre un marco rojo con su fila de bombillas
+  const rojo = mat("#e3182d", 0.35);
+  caja(1.72, 0.58, 0.44, 0.14, rojo, 0, 2.0, -0.04);
   caja(1.5, 0.4, 0.5, 0.1, M.amarillo, 0, 1.98, 0.02);
+  // Barras cromadas en los cantos y un ribete rojo abajo
+  for (const x of [-0.93, 0.93]) {
+    malla(new THREE.CylinderGeometry(0.045, 0.045, 1.62, 18), M.metal, maquina, x, 0.92, FRENTE + 0.02);
+    for (const y of [0.11, 1.73]) malla(new THREE.SphereGeometry(0.06, 16, 12), M.metal, maquina, x, y, FRENTE + 0.02);
+  }
+  caja(1.7, 0.06, 0.04, 0.02, rojo, 0, 0.6, FRENTE + 0.03);
   const cartel = textura(1024, 240, (c) => {
     Object.assign(c, { fillStyle: "#ffd21f", font: '800 190px "Cabinet Grotesk", system-ui, sans-serif', textAlign: "center", textBaseline: "middle" });
     c.fillRect(0, 0, 1024, 240);
@@ -82,8 +90,16 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
     b.castShadow = false;
     bombillas.push(b.material);
   };
+  // Una vuelta entera de luces alrededor de la ventana y otra fila encima del cartel
   for (let i = 0; i < 9; i++) ponerFoco(-0.72 + i * 0.18, 1.6);
+  for (let i = 0; i < 3; i++) ponerFoco(0.83, 1.42 - i * 0.2);
   for (let i = 8; i >= 0; i--) ponerFoco(-0.72 + i * 0.18, 0.67);
+  for (let i = 0; i < 3; i++) ponerFoco(-0.83, 1.02 + i * 0.2);
+  for (let i = 0; i < 9; i++) {
+    const b = malla(foco, mat("#fff3c4", 0.3, 0, { emissive: "#ffc22e", emissiveIntensity: 0.2 }), maquina, -0.72 + i * 0.18, 2.24, 0.19);
+    b.castShadow = false;
+    bombillas.push(b.material);
+  }
 
   // Rodillos
   const RADIO = 0.46;

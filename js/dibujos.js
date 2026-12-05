@@ -63,6 +63,47 @@ const PORTADAS = {
       <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
     </g>
     <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#f4eedf" stroke-width=".25" opacity=".1"/>`,
+  // La cinta ultra secreta: carpeta negra precintada con cinta de peligro, candado y sello rojo.
+  secreto: ({ portada = {} } = {}) => `
+    <g font-family="Cabinet Grotesk, system-ui, sans-serif">
+      <text x="8" y="12" font-family="ui-monospace, monospace" font-size="3.6" fill="#f4eedf" letter-spacing=".6">EXPEDIENTE Nº 0007 · CLASIFICADO</text>
+      <g transform="rotate(-24 50 40)">
+        <rect x="-30" y="34" width="160" height="12" fill="var(--c2)"/>
+        <path d="${repetir(20, (i) => `M${-30 + i * 9} 34l6 0l-6 12h-6z`)}" fill="#141414"/>
+      </g>
+      <g transform="translate(50 74)">
+        <rect x="-14" y="-4" width="28" height="22" rx="4" fill="var(--c2)"/>
+        <path d="M-9 -4v-7a9 9 0 0 1 18 0v7" fill="none" stroke="var(--c2)" stroke-width="4"/>
+        <circle cy="5" r="3.2" fill="#141414"/><rect x="-1.2" y="5" width="2.4" height="7" fill="#141414"/>
+      </g>
+      <g transform="rotate(-9 50 114)" fill="none" stroke="#e3182d" stroke-width="2">
+        <rect x="14" y="101" width="72" height="27" rx="3"/>
+        <text x="50" y="112" fill="#e3182d" stroke="none" font-size="9.5" font-weight="800" text-anchor="middle" letter-spacing=".5">${textoSVG((portada.lineas || [])[0] || "")}</text>
+        <text x="50" y="123.5" fill="#e3182d" stroke="none" font-size="9.5" font-weight="800" text-anchor="middle" letter-spacing=".5">${textoSVG((portada.lineas || [])[1] || "")}</text>
+      </g>
+      <text x="50" y="146" font-family="ui-monospace, monospace" font-size="3.4" fill="#f4eedf" text-anchor="middle" letter-spacing=".5">${textoSVG(portada.pie)}</text>
+    </g>
+    <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#f4eedf" stroke-width=".25" opacity=".1"/>`,
+  // Ya descubierta: una granada abierta sobre el atardecer, con la Alhambra al fondo.
+  granada: ({ portada = {}, titulo = "" } = {}) => `
+    <defs><linearGradient id="tarde" x2="0" y2="1"><stop offset="0" stop-color="#ffb36b"/><stop offset="1" stop-color="var(--c1)"/></linearGradient></defs>
+    <rect width="100" height="92" fill="url(#tarde)"/>
+    <circle cx="74" cy="30" r="11" fill="#ffe3a8" opacity=".9"/>
+    <path d="M0 74l10-6 8 3 6-9 9 5 10-4 6-8 4 4h6v-6h4v6l8 3 10-5 9 6V92H0z" fill="#7d0f2a" opacity=".55"/>
+    <path d="M24 70h18v-7h3v-5h3v5h8v-9h3v9h12v14H24z" fill="#5e0b20" opacity=".8"/>
+    <g transform="translate(50 62)">
+      <path d="M-6-27l-3-8 5 4 2-7 2 7 5-4-3 8z" fill="#8e1228"/>
+      <circle r="24" fill="#c4122f"/><circle r="24" fill="url(#tarde)" opacity=".18"/>
+      <path d="M-24 0a24 24 0 0 0 48 0z" fill="#fff0cd"/>
+      ${repetir(14, (i) => `<ellipse cx="${-17 + (i % 7) * 5.7}" cy="${5 + Math.floor(i / 7) * 6 + (i % 2) * 2}" rx="2.4" ry="3" fill="#d00a34"/>`)}
+      <path d="M-24 0a24 24 0 0 0 48 0" fill="none" stroke="#9c0c2c" stroke-width="2.2"/>
+    </g>
+    <g fill="#f4eedf" font-family="Satoshi, system-ui, sans-serif">
+      ${(portada.autores || []).slice(0, 2).map((t, i) => `<text x="8" y="${11 + i * 5}" font-size="3.4" font-weight="700" letter-spacing=".45" fill="#5e0b20">${textoSVG(t)}</text>`).join("")}
+      ${(portada.lineas || [titulo]).slice(0, 3).map((t, i) => `<text x="8" y="${112 + i * 14}" font-family="${i === 1 ? "Georgia, serif" : "Cabinet Grotesk, system-ui, sans-serif"}" font-size="${i === 1 ? 14 : 17}" font-style="${i === 1 ? "italic" : "normal"}" font-weight="${i === 1 ? 400 : 800}" letter-spacing="-.6">${textoSVG(t)}</text>`).join("")}
+      <text x="8" y="151" font-size="2.7" font-weight="700" letter-spacing=".25">CARA A</text>
+      <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
+    </g>`,
 };
 
 const dibujarPortada = (nombre, cinta) =>

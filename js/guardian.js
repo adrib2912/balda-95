@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { crearGato } from "./gatos3d.js";
 
-export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSalir) {
+export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida = "" } = {}, alSalir) {
   const figura = document.createElement("span");
   figura.className = "guardian";
   figura.setAttribute("aria-hidden", "true");
@@ -17,9 +17,10 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSa
   lomo.append(voz);
   let frase = 0, silencio;
   function callar() { voz.hidden = true; clearTimeout(silencio); }
-  function hablar() {
-    if (!frases.length) return;
-    if (voz.hidden) voz.textContent = frases[frase++ % frases.length];
+  function hablar(texto) {
+    if (!frases.length && !texto) return;
+    if (texto) voz.textContent = texto;
+    else if (voz.hidden) voz.textContent = frases[frase++ % frases.length];
     voz.hidden = false;
     clearTimeout(silencio);
     silencio = setTimeout(callar, 2600);
@@ -51,24 +52,28 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSa
 
   let condicion = false, visible = false, libre = false;
   let accion = null, transcurrido = 0, antes = 0, cuadro = 0;
-  let recorrido = 0, tardaPaseo = 2.4;
+  let recorrido = 0, dicho = false, saltando = false;
+  // La salida, en segundos: se despierta de golpe, se estira, mira a cámara, se agacha y salta fuera.
+  const SALIDA = { estira: 0.45, mira: 1.35, agacha: 1.9, salta: 2.2, fin: 3.0 };
   const objetivo = new THREE.Vector3(0, 0.4, 4);
-  const pasear = (salida) => {
-    const x = -salida * recorrido;
-    // Compensa la inclinación del último lomo: las patas siguen sobre la balda.
-    figura.style.translate = `${x}px ${x * Math.tan(Math.PI / 36)}px`;
+  // salto: de 0 a 1, un brinco en arco hacia arriba y a la izquierda hasta salir de la pantalla.
+  const saltar = (salto) => {
+    const x = -salto * recorrido;
+    const y = -Math.sin(salto * Math.PI * 0.5) * 300; // hacia arriba y fuera, sin cruzar la balda
+    figura.style.translate = `${x}px ${y}px`;
+    figura.style.rotate = `${-salto * 200}deg`;
   };
-  function dibujar(despierto = 0, estira = 0, bostezo = 0, salida = 0) {
-    pasear(salida);
+  function dibujar(despierto = 0, estira = 0, bostezo = 0, { salto = 0, agacha = 0, cara = null, feliz = false } = {}) {
+    saltar(salto);
     if (!renderer) return;
-    const camina = salida > 0;
-    modelo.raiz.position.set(0, camina ? Math.abs(Math.sin(transcurrido * 10)) * 0.022 : 0, 0);
-    modelo.raiz.rotation.set(0, camina ? -1.35 : -0.15, camina ? Math.sin(transcurrido * 10) * 0.035 : 0);
-    modelo.raiz.scale.set(1.08, 1, 1);
-    objetivo.set(camina ? -2 : 0, 0.4, camina ? 0 : 4);
+    const vuela = salto > 0;
+    modelo.raiz.position.set(0, 0, 0);
+    modelo.raiz.rotation.set(0, vuela ? -0.9 : -0.15 + agacha * 0.2, 0);
+    modelo.raiz.scale.set(1.08 * (1 + agacha * 0.12), 1 - agacha * 0.2 + (vuela ? 0.08 : 0), 1);
+    objetivo.set(vuela ? -3 : 0, vuela ? 2 : 0.4, 4);
     modelo.pintar(1, transcurrido, {
-      objetivo, habla: bostezo, cara: despierto > 0.45 ? "sospecha" : "dormido",
-      inclina: -despierto * 0.15, rapidez: 8, quieto: !camina,
+      objetivo, habla: bostezo, cara: cara || (despierto > 0.45 ? "sospecha" : "dormido"), feliz,
+      inclina: -despierto * 0.15, rapidez: 10, quieto: !accion,
       tumbado: 1 - despierto, estira,
     });
     renderer.render(escena, camara);
@@ -88,6 +93,8 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSa
       }
     });
     observador.disconnect();
+    if (lomo.parentElement) lomo.parentElement.style.overflow = "";
+    setTimeout(() => lomo.classList.remove("liberada"), 1600);
     document.removeEventListener("visibilitychange", despertar);
     alSalir();
   }
@@ -100,12 +107,22 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSa
     transcurrido += dt;
     const t = transcurrido;
     if (accion === "salir") {
-      if (t >= 1.8 + tardaPaseo || reducido.matches) return terminar();
-      const levantado = THREE.MathUtils.smoothstep(t, 0, 0.7);
-      const estira = Math.sin(THREE.MathUtils.clamp((t - 0.6) / 1.1, 0, 1) * Math.PI);
-      const sale = THREE.MathUtils.smoothstep(t, 1.8, 1.8 + tardaPaseo);
-      if (sale > 0) figura.classList.add("caminando");
-      dibujar(levantado, estira, estira * 0.8, sale);
+      if (t >= SALIDA.fin || reducido.matches) return terminar();
+      const { clamp, smoothstep } = THREE.MathUtils;
+      const S = SALIDA;
+      const despierto = smoothstep(t, 0, 0.2); // de golpe
+      const estira = Math.sin(clamp((t - S.estira) / (S.mira - S.estira), 0, 1) * Math.PI);
+      const agacha = Math.sin(clamp((t - S.agacha) / (S.salta - S.agacha + 0.08), 0, 1) * Math.PI * 0.5) * (t < S.salta ? 1 : 0);
+      const salto = clamp((t - S.salta) / (S.fin - S.salta), 0, 1);
+      if (t > S.mira && !dicho) { dicho = true; if (despedida) hablar(despedida); }
+      if (salto > 0 && !saltando) {
+        saltando = true;
+        figura.classList.add("saltando");
+        lomo.classList.add("liberada");
+        if (lomo.parentElement) lomo.parentElement.style.overflow = "visible"; // que el salto no se corte en el borde de la estantería
+      }
+      const cara = t < S.estira ? "sorpresa" : t < S.mira ? null : salto > 0 ? "ilusion" : "pillo";
+      dibujar(despierto, estira, estira * 0.8, { salto, agacha, cara, feliz: t > S.mira + 0.1 && t < S.agacha });
     } else {
       if (t >= 1.8 || reducido.matches) {
         accion = null;
@@ -120,10 +137,7 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [] } = {}, alSa
     cuadro = requestAnimationFrame(pintar);
   }
   function arrancar(tipo) {
-    if (tipo === "salir") {
-      recorrido = figura.getBoundingClientRect().right + 24;
-      tardaPaseo = Math.max(2.4, Math.min(6, recorrido / 140));
-    }
+    if (tipo === "salir") recorrido = figura.getBoundingClientRect().right + 60;
     accion = tipo;
     transcurrido = antes = 0;
     figura.classList.add("despierto");

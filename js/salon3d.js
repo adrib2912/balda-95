@@ -83,6 +83,7 @@ export function crear(lienzo, { vale, decir }) {
     naranja.raiz.position.set(-0.17, SOFA.asiento - 0.06, 0.12);
     negro.raiz.position.set(0.17, SOFA.asiento - 0.06, 0.12);
     for (const g of [naranja, negro]) g.raiz.scale.setScalar(0.52);
+    clara.raiz.rotation.order = "YXZ";
   } else {
     const m = manta(0.33, (u) => 0.025 * Math.cos(u * 9.5 - Math.PI));
     m.position.copy(morena.raiz.position);
@@ -204,6 +205,37 @@ export function crear(lienzo, { vale, decir }) {
   const caraDe = (p, v) => v.copy(p.raiz.position).setY(p.raiz.position.y + 0.72);
   const [cM, cC] = [new THREE.Vector3(), new THREE.Vector3()];
 
+  // Al final, Adri viene desde el radiocasete con la caja de la cinta que suena y se la da a María.
+  const LLEVA = { desde: new THREE.Vector3(E.x + 0.55, DE_PIE, -0.12), hasta: new THREE.Vector3(-0.04, DE_PIE, 0.8) };
+  const ENTREGA = { anda: [2.6, 5.9], da: [5.9, 6.6], coge: [6.5, 7.0], sienta: [7.1, 7.8] };
+  const REGAZO = new THREE.Vector3(-0.4, 1.02, 0.44); // donde María la sostiene, mirándola
+  const cajaCinta = new THREE.Group();
+  if (vale.final) {
+    const secreta = (vale.cintas || []).find((c) => c.vale?.tipo === "granada");
+    const cinta = secreta ? { ...secreta, ...(secreta.descubierta || {}) } : null;
+    const lienzoCaja = Object.assign(document.createElement("canvas"), { width: 200, height: 312 });
+    const pinta = lienzoCaja.getContext("2d");
+    pinta.fillStyle = cinta?.colores?.[0] || "#c4122f";
+    pinta.fillRect(0, 0, 200, 312);
+    const tapa = new THREE.CanvasTexture(lienzoCaja);
+    tapa.colorSpace = THREE.SRGBColorSpace;
+    // La misma portada de la estantería (dibujos.js), pasada a imagen
+    if (cinta && typeof dibujarPortada === "function") {
+      const svg = dibujarPortada(cinta.dibujo, cinta).replace(/var(--c1)/g, cinta.colores[0]).replace(/var(--c2)/g, cinta.colores[1])
+        .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="312" ');
+      const img = new Image();
+      img.onload = () => { pinta.drawImage(img, 0, 0, 200, 312); tapa.needsUpdate = true; };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+    malla(new THREE.BoxGeometry(0.17, 0.264, 0.03), new THREE.MeshStandardMaterial({ color: "#f3f5fa", roughness: 0.25, transparent: true, opacity: 0.85 }), cajaCinta);
+    const frente = new THREE.Mesh(new THREE.PlaneGeometry(0.162, 0.254), new THREE.MeshStandardMaterial({ map: tapa, roughness: 0.4 }));
+    frente.position.z = 0.0155;
+    cajaCinta.add(frente);
+    grupo.add(cajaCinta);
+  }
+  const [manoC, manoM, metaM] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const tramo = ([a, b]) => smoothstep(reloj, a, b);
+
   // Cabeza con cabeza, meciéndose con la música.
   function acurrucar(dt, quieto) {
     const vaiven = quieto ? 0 : Math.sin(reloj * 1.5) * 0.018;
@@ -211,10 +243,47 @@ export function crear(lienzo, { vale, decir }) {
     flotar(quieto ? 1.7 : reloj);
     caraDe(morena, cM);
     caraDe(clara, cC);
-    morena.raiz.rotation.set(0, 0.12, -0.07 + vaiven);
-    clara.raiz.rotation.set(0, -0.12, 0.07 + vaiven);
-    morena.pintar(dt, reloj, { objetivo: TELE, inclina: -0.17, feliz: rato < 0.72, cara: "ilusion", quieto });
-    clara.pintar(dt, reloj, { objetivo: rato > 0.3 && rato < 0.5 ? cM : TELE, inclina: 0.17, feliz: rato < 0.26 || rato > 0.55, cara: "ilusion", quieto });
+    const anda = quieto ? 1 : tramo(ENTREGA.anda);
+    const da = quieto ? 1 : tramo(ENTREGA.da);
+    const coge = quieto ? 1 : tramo(ENTREGA.coge);
+    const sienta = quieto ? 1 : tramo(ENTREGA.sienta);
+    const llegando = sienta < 1;
+    morena.raiz.rotation.set(0, lerp(0.3, 0.12, sienta), (-0.07 + vaiven) * sienta);
+    // María alarga las manos hacia la caja, la coge y se la queda en el regazo, mirándola
+    metaM.copy(coge > 0 ? REGAZO : cajaCinta.position);
+    morena.pintar(dt, reloj, {
+      objetivo: llegando ? (coge > 0 ? cajaCinta.position : cC) : rato > 0.45 && rato < 0.6 ? cajaCinta.position : TELE,
+      inclina: -0.17 * sienta, feliz: !llegando && rato < 0.72 && !(rato > 0.45 && rato < 0.6),
+      cara: coge > 0 && sienta < 0.5 ? "sorpresa" : "ilusion", quieto,
+      manos: [metaM, metaM], pesoManos: Math.max(da * 0.9, coge),
+    });
+    if (llegando) {
+      // Viene andando con la caja en las manos, se la da y se sienta a su lado
+      const r = clara.raiz;
+      const p = r.position;
+      p.lerpVectors(LLEVA.desde, LLEVA.hasta, anda);
+      const andando = anda > 0 && anda < 1 && !quieto;
+      if (andando) p.y += Math.abs(Math.sin(reloj * 12)) * 0.035;
+      const sentada = new THREE.Vector3(0.4, SOFA.asiento, SOFA.z);
+      p.lerp(sentada, sienta);
+      p.y += Math.sin(sienta * Math.PI) * 0.22;
+      r.rotation.set(0, anda <= 0 ? -0.6 : anda < 1 ? -1.25 : lerp(lerp(-1.25, -0.75, da), -0.12, sienta), 0);
+      clara.raiz.localToWorld(manoC.set(lerp(0, -0.05, da), lerp(0.2, 0.26, da), lerp(0.22, 0.32, da)));
+      clara.pintar(dt, reloj, {
+        objetivo: coge > 0.5 ? cM : da > 0 ? cM : cajaCinta.position, inclina: -0.06, cara: "ilusion", feliz: coge > 0.6, quieto,
+        depie: 1 - smoothstep(sienta, 0.2, 0.8), paso: andando ? reloj * 12 : null,
+        manos: [manoC, manoC], pesoManos: 1 - coge,
+      });
+    } else {
+      clara.raiz.position.set(0.4, SOFA.asiento, SOFA.z);
+      clara.raiz.rotation.set(0, -0.12, 0.07 + vaiven);
+      clara.pintar(dt, reloj, { objetivo: rato > 0.3 && rato < 0.5 ? cM : TELE, inclina: 0.17, feliz: rato < 0.26 || rato > 0.55, cara: "ilusion", quieto });
+    }
+    // La caja va de las manos de Adri a las de María
+    clara.manos[0].getWorldPosition(manoC);
+    morena.manos[1].getWorldPosition(manoM);
+    cajaCinta.position.copy(manoC).lerp(manoM, coge);
+    cajaCinta.rotation.set(lerp(-0.2, -0.55, coge), lerp(clara.raiz.rotation.y, 0.35, coge), 0);
     naranja.pintar(dt, reloj, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato < 0.8, inclina: -0.12 + vaiven * 2, rapidez: 4, quieto });
     negro.pintar(dt, reloj + 3, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato > 0.4 && rato < 0.9, inclina: 0.1 - vaiven * 2, rapidez: 4, quieto });
   }
@@ -226,7 +295,12 @@ export function crear(lienzo, { vale, decir }) {
     reloj += dt;
     t += dt;
     if (vale.final && !telon && reloj > 0.25) { telon = true; avisar("ambiente", "maqueta salon casa"); }
-    if (fase === "radio" && t > 3.6) {
+    if (fase === "radio" && t > 3.1) {
+      pasar("lleva"); // Adri se va hacia el sofá con la caja
+      meta = plano("salon");
+      ritmo = 1.1;
+    }
+    if (fase === "lleva" && t > 3.9) {
       pasar("juntas");
       meta = plano("juntas");
       ritmo = 0.9;

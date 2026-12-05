@@ -147,6 +147,7 @@ const ruido = (() => {
     patitas: () => { nota({ f: 210, hasta: 90, dura: 0.09, vol: 0.3 }); roce({ f: 700, q: 0.7, dura: 0.06, vol: 0.12, tipo: "lowpass" }); },
     idea: () => { campana(0, 1047, 0.08); campana(0.08, 1568, 0.08); },
     brotar: () => { nota({ f: 180, hasta: 620, dura: 0.16, vol: 0.2, tipo: "triangle" }); clac(0.16, 0.7, 0.3); },
+    beso: () => { nota({ f: 1250, hasta: 1900, dura: 0.07, vol: 0.12, tipo: "sine" }); roce({ en: 0.02, f: 3200, q: 1.4, dura: 0.03, vol: 0.12 }); campana(0.12, 2093, 0.04); },
     pillada: () => { nota({ f: 988, dura: 0.07, vol: 0.1, tipo: "square" }); nota({ en: 0.09, f: 1319, dura: 0.28, vol: 0.1, tipo: "square" }); },
     // La maqueta de papel: láminas que se levantan, unas notas de guitarra y las luces de la noche.
     desplegar: (n) => { for (let i = 0; i < 7; i++) roce({ en: azar(0, 0.6), f: azar(2200, 3600) + n * 180, hasta: azar(3800, 5600), q: 1.1, dura: azar(0.05, 0.13), ataque: 0.02, vol: azar(0.05, 0.11) }); },
