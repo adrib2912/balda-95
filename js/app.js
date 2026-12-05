@@ -1103,7 +1103,8 @@ async function empezar() {
   // Las canciones se van bajando mientras tanto.
   for (const { audio } of [...C.cintas, C.final || {}]) if (audio) bajar(audio).catch(() => {});
 
-  // Se carga al entrar para que la primera cinta suene nada más meterla.
+  // Se carga al entrar para que la primera cinta suene nada más meterla. Sin cintas de YouTube, ni se pide.
+  if (![...C.cintas, C.final || {}].some((c) => c.youtube)) return;
   const api = crear("script");
   api.src = "https://www.youtube.com/iframe_api";
   api.onerror = () => { $("marco").style.display = "none"; };

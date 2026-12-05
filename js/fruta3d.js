@@ -46,16 +46,13 @@ function piezas() {
       c.fillRect(x + dx - r, y - r, r * 2, r * 2);
     }
   }
-  for (let i = 0; i < 130; i++) {
-    const x = azar(0, 1024);
-    c.strokeStyle = i % 2 ? "rgba(255, 170, 120, 0.13)" : "rgba(90, 0, 24, 0.13)";
-    c.lineWidth = azar(2, 9);
-    c.beginPath();
-    c.moveTo(x, 0);
-    c.bezierCurveTo(x + azar(-14, 14), 160, x + azar(-14, 14), 340, x, 512);
-    c.stroke();
-  }
-  for (let i = 0; i < 620; i++) {
+  // Sin vetas de arriba abajo (con ellas parecía una cebolla): piel lisa, con pecas y la parte de arriba más oscura
+  const cuello = c.createLinearGradient(0, 0, 0, 120);
+  cuello.addColorStop(0, "rgba(110, 8, 28, 0.55)");
+  cuello.addColorStop(1, "rgba(110, 8, 28, 0)");
+  c.fillStyle = cuello;
+  c.fillRect(0, 0, 1024, 120);
+  for (let i = 0; i < 900; i++) {
     c.fillStyle = i % 4 ? "rgba(255, 205, 150, 0.4)" : "rgba(80, 10, 20, 0.35)";
     c.beginPath();
     c.arc(azar(0, 1024), azar(0, 512), azar(0.8, 2.6), 0, 7);
@@ -85,7 +82,7 @@ function piezas() {
   /* ---------- Formas ---------- */
 
   const punto = (polar, a) => { // esfera con seis costados suaves, hombros y cuello
-    const r = 1 + 0.028 * Math.cos(6 * a) * Math.sin(polar) ** 2;
+    const r = 1 + 0.045 * Math.cos(6 * a) * Math.sin(polar) ** 2; // seis costados, como las de verdad
     const rho = r * Math.sin(polar);
     const arriba = polar < Math.PI / 2;
     const y = r * Math.cos(polar) * 0.93 + (arriba ? 0.17 * Math.exp(-((rho / 0.22) ** 2)) : -0.03 * Math.exp(-((rho / 0.15) ** 2)));
@@ -108,7 +105,7 @@ function piezas() {
     for (let s = 0; s < sepalos; s++) {
       const a = desde + ((s + 0.5) / sepalos) * vuelta;
       let antes = null;
-      for (const [r, y, w, luz] of [[0.14, 1.0, 0.085, 0.85], [0.165, 1.14, 0.085, 1.05], [0.21, 1.27, 0.06, 1.25], [0.31, 1.36, 0.004, 1.5]]) {
+      for (const [r, y, w, luz] of [[0.16, 0.98, 0.14, 0.7], [0.2, 1.17, 0.14, 0.85], [0.27, 1.36, 0.1, 1.05], [0.42, 1.5, 0.004, 1.3]]) {
         const centro = [Math.cos(a) * r, y, Math.sin(a) * r];
         const [dx, dz] = [-Math.sin(a) * w, Math.cos(a) * w];
         const k = [luz, luz * 0.92, luz * 0.75];
@@ -166,7 +163,7 @@ function piezas() {
     entera: fruta(0, Math.PI * 2, 24, false),
     media: fruta(Math.PI, Math.PI, 12, true), // el corte mira hacia +Z
     granos,
-    matFruta: new THREE.MeshStandardMaterial({ map: mapa, vertexColors: true, roughness: 0.34, side: THREE.DoubleSide }),
+    matFruta: new THREE.MeshStandardMaterial({ map: mapa, vertexColors: true, roughness: 0.45, side: THREE.DoubleSide }),
     matGrano: new THREE.MeshStandardMaterial({ color: "#d00a34", roughness: 0.1, emissive: "#8a0020", emissiveIntensity: 0.45 }),
   };
   return comun;
@@ -184,7 +181,7 @@ export function crearGranada(abierta = false) {
 /* ---------- Avalancha: salen de la máquina, llueven, llenan la pantalla y se van por abajo ---------- */
 
 const CUANTAS = 150;
-const MEDIAS = 16;
+const MEDIAS = 42; // muchas abiertas, para que se vean los granos y se entienda que son granadas
 const CHORRO = 26; // las que escupe la bandeja antes de que empiece a llover
 export function crearAvalancha({ grupo, camara }) {
   const P = piezas();

@@ -184,11 +184,11 @@ export function crear(lienzo, { vale }) {
     const radio = lerp(0.3, 0.33, e.ensenar);
     enLocal(adri, meta, Math.sin(giro) * radio, lerp(0.1, 0.26, e.ensenar), Math.cos(giro) * radio);
     const sorprendida = T > 5.1 && T < 5.7;
-    const frenteConFrente = T > 8.9 && T < 10.4; // con los ojos cerrados; antes y después, ojitos de amor
+    const frenteConFrente = T > 8.9 && T < 10.4; // con los ojos cerrados de felicidad
     adri.pintar(dt, reloj, {
       objetivo: e.aceptar > 0.5 || T < 5 ? caraMaria : flores.copy(portador.position).setY(portador.position.y + 0.3).lerp(caraMaria, e.ensenar),
       depie: 1, paso: andando ? zancada : null, quieto,
-      cara: T < 5.1 ? "pillo" : T < 5.9 ? "sorpresa" : T >= 7.8 ? "amor" : "ilusion", habla: sorprendida ? 0.6 : 0,
+      cara: T < 5.1 ? "pillo" : T < 5.9 ? "sorpresa" : "ilusion", habla: sorprendida ? 0.6 : 0,
       feliz: (T > 6.6 && T < 7.8) || frenteConFrente, inclina: -Math.sin(e.ensenar * Math.PI) * 0.1 - e.juntas * 0.08,
       manos: [meta, meta], pesoManos: 1 - e.aceptar,
     });
@@ -198,7 +198,7 @@ export function crear(lienzo, { vale }) {
     maria.pintar(dt, reloj, {
       objetivo: T < 5.3 ? TELE : e.ensenar > 0.2 && e.aceptar < 0.5 ? flores.copy(portador.position).setY(portador.position.y + 0.35) : caraAdri,
       depie: smoothstep(lev, 0.1, 0.6), quieto,
-      cara: T < 5.3 ? "cansada" : T > 5.9 && T < 6.9 ? "sorpresa" : T >= 8.2 ? "amor" : e.timida > 0.2 ? "timida" : "ilusion", habla: oh,
+      cara: T < 5.3 ? "cansada" : T > 5.9 && T < 6.9 ? "sorpresa" : e.timida > 0.2 ? "timida" : "ilusion", habla: oh,
       feliz: frenteConFrente, inclina: -e.timida * 0.18 + e.juntas * 0.08, timida: e.timida,
       manos: [manoM, manoM], pesoManos: e.aceptar,
     });
@@ -237,7 +237,7 @@ export function crear(lienzo, { vale }) {
         r.position.lerpVectors(RESPALDO, JUNTO_RAMO, u).lerp(CHISPA, e.acercaChispa);
         r.position.y += Math.sin(u * Math.PI) * 0.45 + (quieto ? 0 : Math.abs(Math.sin(e.acercaChispa * Math.PI * 3)) * 0.12);
         r.rotation.y = lerp(lerp(lerp(0, -0.6, smoothstep(u, 0, 0.3)), 0.55, smoothstep(u, 0.6, 1)), 0.7, e.acercaChispa);
-        cara = T > 2.6 && T < 3.6 ? "sorpresa" : T >= 3.6 && T < 5.6 ? "pillo" : T > 7.8 && T < 10 ? "amor" : "ilusion";
+        cara = T > 2.6 && T < 3.6 ? "sorpresa" : T >= 3.6 && T < 5.6 ? "pillo" : "ilusion";
         meta.copy(T < 1.2 ? TELE : T < 2.6 ? caraAdri : flores);
         if (u === 1) unaVez("cae", () => !quieto && ruido.patitas());
       } else {

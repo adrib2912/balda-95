@@ -92,72 +92,85 @@ export function pintarFruta(c, fruta) {
       brillo(126, 122, 7, 11);
     },
     granada() {
-      // Dos hojas detrás
-      for (const [x, y, g] of [[52, 46, -0.65], [152, 48, 0.6]]) {
-        forma("#2f7d45", () => c.ellipse(x, y, 32, 12, g, 0, 7));
-        raya("#8cc77a", 2.5, () => { c.moveTo(x - Math.cos(g) * 24, y - Math.sin(g) * 24); c.lineTo(x + Math.cos(g) * 24, y + Math.sin(g) * 24); });
-      }
-      // Corona: sépalos que se abren
-      const corona = c.createLinearGradient(0, 8, 0, 64);
-      corona.addColorStop(0, "#ff9a5c");
-      corona.addColorStop(1, "#b51d33");
-      for (const [x, giro] of [[76, -0.55], [124, 0.55], [88, -0.22], [112, 0.22], [100, 0]]) {
-        c.save();
-        c.translate(x, 56);
-        c.rotate(giro);
-        c.beginPath();
-        c.moveTo(-12, 8);
-        c.bezierCurveTo(-12, -14, -9, -26, giro * 16, -42);
-        c.bezierCurveTo(9, -26, 12, -14, 12, 8);
-        c.fillStyle = corona;
-        c.fill();
-        c.strokeStyle = "#8e1228";
-        c.lineWidth = 2;
-        c.stroke();
-        c.restore();
-      }
-      // Cuerpo, con hombros y costados suaves
-      const piel = c.createRadialGradient(70, 88, 8, 100, 120, 84);
-      piel.addColorStop(0, "#ff8468");
-      piel.addColorStop(0.35, "#dd2440");
-      piel.addColorStop(0.8, "#b10d31");
-      piel.addColorStop(1, "#7c0626");
-      c.beginPath();
-      c.moveTo(80, 58);
-      c.bezierCurveTo(48, 60, 26, 88, 28, 122);
-      c.bezierCurveTo(30, 160, 62, 188, 100, 188);
-      c.bezierCurveTo(138, 188, 170, 160, 172, 122);
-      c.bezierCurveTo(174, 88, 152, 60, 120, 58);
-      c.quadraticCurveTo(100, 66, 80, 58);
-      c.fillStyle = piel;
-      c.fill();
-      c.save();
-      c.clip();
-      for (const x of [52, 78]) raya("#ffffff1c", 5, () => { c.moveTo(92, 58); c.quadraticCurveTo(x - 22, 112, x + 6, 188); });
-      c.restore();
-      // Abertura con la carne y los granos apretados
-      const raja = () => {
-        c.beginPath();
-        c.moveTo(106, 74);
-        c.bezierCurveTo(140, 74, 164, 98, 160, 130);
-        c.bezierCurveTo(157, 158, 134, 176, 110, 174);
-        c.bezierCurveTo(88, 164, 78, 142, 82, 118);
-        c.bezierCurveTo(84, 98, 92, 80, 106, 74);
+      // Una entera con su corona y, delante, media abierta con los granos: así no se confunde con una manzana o un tomate.
+      const piel = (cx, cy, r) => {
+        const g = c.createRadialGradient(cx - r * 0.4, cy - r * 0.45, r * 0.1, cx, cy, r * 1.05);
+        g.addColorStop(0, "#ff8a73");
+        g.addColorStop(0.3, "#e3263f");
+        g.addColorStop(0.78, "#b40f30");
+        g.addColorStop(1, "#7a0624");
+        return g;
       };
-      raja();
-      c.fillStyle = "#fff0cd";
+      // Corona: cuello corto y seis sépalos en punta que se abren hacia fuera
+      const corona = (cx, y, s) => {
+        c.save();
+        c.translate(cx, y);
+        c.scale(s, s);
+        const g = c.createLinearGradient(0, -34, 0, 10);
+        g.addColorStop(0, "#d8503c");
+        g.addColorStop(1, "#8e1228");
+        c.fillStyle = g;
+        c.strokeStyle = "#6d0c20";
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(-15, 10);
+        c.lineTo(-13, -8);
+        for (const [x, y2] of [[-26, -30], [-9, -14], [-11, -38], [0, -17], [11, -38], [9, -14], [26, -30]]) c.lineTo(x, y2);
+        c.lineTo(13, -8);
+        c.lineTo(15, 10);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.fillStyle = "#4a0716"; // la boca de la corona
+        c.beginPath();
+        c.ellipse(0, -11, 7, 3, 0, 0, 7);
+        c.fill();
+        c.restore();
+      };
+      // La entera, algo achatada y con hombros
+      corona(86, 52, 1);
+      c.beginPath();
+      c.moveTo(72, 58);
+      c.bezierCurveTo(36, 62, 22, 92, 24, 116);
+      c.bezierCurveTo(26, 152, 54, 172, 86, 172);
+      c.bezierCurveTo(118, 172, 148, 152, 150, 116);
+      c.bezierCurveTo(152, 92, 136, 62, 100, 58);
+      c.quadraticCurveTo(86, 64, 72, 58);
+      c.fillStyle = piel(86, 114, 64);
       c.fill();
-      c.strokeStyle = "#f3a77c";
-      c.lineWidth = 4;
-      c.stroke();
       c.save();
-      raja();
       c.clip();
-      for (const [x, y, g] of [[108, 90, 0.1], [127, 90, 0.5], [99, 108, -0.4], [118, 108, 0.1], [138, 106, 0.7], [96, 128, -0.6], [116, 127, 0], [135, 126, 0.5], [151, 124, 0.9], [102, 147, -0.4], [121, 146, 0.1], [140, 144, 0.5], [112, 163, -0.2], [130, 161, 0.3]]) pintarGrano(c, x, y, 9.6, g);
+      for (const [x, y, r, k] of [[120, 96, 26, "#f6b35a33"], [52, 150, 20, "#ffd07033"], [102, 150, 16, "#6a031c40"]]) forma(k, () => c.arc(x, y, r, 0, 7));
+      for (let i = 0; i < 26; i++) forma("#ffd9b066", () => c.arc(34 + ((i * 37) % 110), 70 + ((i * 53) % 96), 1.3, 0, 7)); // pecas
       c.restore();
+      brillo(48, 98, 7, 22, 0.3);
+      // Media granada abierta, delante a la derecha: corteza, carne clara, tabiques y granos
       c.save();
-      c.globalAlpha = 0.6;
-      brillo(50, 104, 6, 20, 0.28);
+      c.translate(140, 146);
+      c.rotate(-0.18);
+      forma("#9c0c2c", () => c.ellipse(0, 3, 46, 40, 0, 0, 7));
+      forma("#fff0cd", () => c.ellipse(0, 0, 42, 36, 0, 0, 7));
+      c.save();
+      c.beginPath();
+      c.ellipse(0, 0, 38, 32, 0, 0, 7);
+      c.clip();
+      for (let gajo = 0; gajo < 6; gajo++) {
+        const a0 = (gajo / 6) * Math.PI * 2 + 0.3;
+        for (let k = 0; k < 4; k++) {
+          const r = 12 + (k % 2) * 13 + (k > 1 ? 6 : 0);
+          const a1 = a0 + (k > 1 ? 0.5 : 0.22);
+          pintarGrano(c, Math.cos(a1) * r * 1.1, Math.sin(a1) * r * 0.95, 7, a1 + Math.PI / 2);
+        }
+      }
+      c.restore();
+      Object.assign(c, { strokeStyle: "#f7d9a8", lineWidth: 2.2 });
+      for (let gajo = 0; gajo < 6; gajo++) {
+        const a0 = (gajo / 6) * Math.PI * 2 + 0.3;
+        c.beginPath();
+        c.moveTo(Math.cos(a0) * 5, Math.sin(a0) * 5);
+        c.lineTo(Math.cos(a0) * 38, Math.sin(a0) * 32);
+        c.stroke();
+      }
       c.restore();
     },
   };

@@ -217,14 +217,27 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     c.globalCompositeOperation = "source-over";
     c.fillStyle = "#5a2d18";
     c.beginPath(); c.roundRect(84, 124, 88, 12, 6); c.fill();
+    // Netflix: la chimenea de Navidad, con su N roja, el título y la barra de lo que llevan visto.
+    // (La música no sale de la tele: es el villancico del radiocasete.)
+    const rojo = "#e50914";
+    c.fillStyle = rojo;
+    c.fillRect(10, 8, 4, 20);
+    c.fillRect(20, 8, 4, 20);
+    c.beginPath(); c.moveTo(10, 8); c.lineTo(14, 8); c.lineTo(24, 28); c.lineTo(20, 28); c.fill();
+    const fondoBarra = c.createLinearGradient(0, 108, 0, 144);
+    fondoBarra.addColorStop(0, "#0000");
+    fondoBarra.addColorStop(1, "#000a");
+    c.fillStyle = fondoBarra;
+    c.fillRect(0, 108, 256, 36);
     c.fillStyle = "#fff";
-    c.font = "700 22px system-ui";
-    for (let i = 0; i < 4; i++) {
-      const v = (t * 0.22 + i / 4) % 1;
-      c.globalAlpha = Math.sin(v * Math.PI);
-      c.fillText(i % 2 ? "♪" : "♫", 18 + (i % 2) * 202 + Math.sin(t * 2 + i) * 5, 130 - v * 100);
-    }
-    c.globalAlpha = 1;
+    c.font = "700 9px system-ui, sans-serif";
+    c.fillText("Chimenea de Navidad", 12, 128);
+    const visto = 0.62 + (t % 600) / 6000;
+    c.fillStyle = "#8a8a8a";
+    c.fillRect(12, 134, 232, 2.5);
+    c.fillStyle = rojo;
+    c.fillRect(12, 134, 232 * visto, 2.5);
+    c.beginPath(); c.arc(12 + 232 * visto, 135.2, 3.6, 0, 7); c.fill();
     pantalla.needsUpdate = true;
   }
   pintarTele(0);
@@ -373,24 +386,37 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
 
   /* ---------- Lámpara de donut y «Rip Dreams» ---------- */
 
-  // Aplique de pared: un donut naranja que brilla, con su agujerito oscuro, y el halo que deja en la pared.
-  const LAMPARA = { x: -1.17, y: 1.72 };
-  const donut = malla(new THREE.TorusGeometry(0.085, 0.062, 20, 40).scale(1, 1, 0.62), mate("#ffb21f", { emissive: "#ff8a12", emissiveIntensity: 1.1, roughness: 0.35 }), fondo, LAMPARA.x, LAMPARA.y, PARED + 0.06);
-  donut.castShadow = false;
-  malla(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 20).rotateX(Math.PI / 2), mate("#2a2522", { metalness: 0.6, roughness: 0.35 }), fondo, LAMPARA.x, LAMPARA.y, PARED + 0.04);
-  malla(new THREE.SphereGeometry(0.012, 10, 8), mate("#d9d4cc", { metalness: 0.9, roughness: 0.2 }), fondo, LAMPARA.x, LAMPARA.y, PARED + 0.068);
+  // Aplique de pared: un donut naranja que brilla, con su agujerito oscuro y el halo que deja en la pared.
+  // Hay dos: uno en la pared del sofá y otro junto a la tele, que es lo primero que se ve.
   const halo = lienzoDe(256, 256, (c) => {
     const g = c.createRadialGradient(128, 128, 10, 128, 128, 128);
-    g.addColorStop(0, "rgba(255,170,60,.9)");
-    g.addColorStop(0.35, "rgba(255,130,30,.38)");
+    g.addColorStop(0, "rgba(255,170,60,.95)");
+    g.addColorStop(0.35, "rgba(255,130,30,.42)");
     g.addColorStop(1, "rgba(255,110,20,0)");
     c.fillStyle = g;
     c.fillRect(0, 0, 256, 256);
   });
-  const luz = lamina(0.78, 0.78, new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), PARED + 0.012, fondo);
-  luz.position.set(LAMPARA.x, LAMPARA.y, PARED + 0.012);
+  const matDonut = mate("#ffb21f", { emissive: "#ff8a12", emissiveIntensity: 1.25, roughness: 0.35 });
+  const matHueco = mate("#2a2522", { metalness: 0.6, roughness: 0.35 });
+  const matHalo = new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  function lampara(padre, x, y, z, giro) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = giro;
+    padre.add(g);
+    malla(new THREE.TorusGeometry(0.12, 0.088, 20, 44).scale(1, 1, 0.62), matDonut, g, 0, 0, 0.075).castShadow = false;
+    malla(new THREE.CylinderGeometry(0.04, 0.04, 0.07, 20).rotateX(Math.PI / 2), matHueco, g, 0, 0, 0.05);
+    lamina(1.15, 1.15, matHalo, 0.012, g);
+  }
+  const LAMPARA = { x: -1.2, y: 1.7 };
+  lampara(fondo, LAMPARA.x, LAMPARA.y, PARED, 0);
+  lampara(delante, -1.28, 1.85, 3.7, Math.PI);
+  // La luz tenue que echa al salón. Va fuera de los grupos que se esconden, para no cambiar de luces a mitad.
+  const tenue = new THREE.PointLight("#ffa850", 2.4, 3.6, 1.5);
+  tenue.position.set(LAMPARA.x + 0.1, LAMPARA.y - 0.1, PARED + 0.45);
+  grupo.add(tenue);
 
-  // «Rip Dreams», el fotolibro de sus dos noches en el Metropolitano, apoyado a la derecha del radiocasete.
+  // «Rip Dreams», el fotolibro de sus dos noches en el Metropolitano, apoyado en el sofá junto al cojín: se ve desde el principio.
   // La portada de verdad no la conocemos: esta es nuestra, con la estrella de ocho puntas de aquel escenario.
   const portadaLibro = lienzoDe(256, 336, (c) => {
     c.fillStyle = "#111216";
@@ -419,9 +445,9 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     c.fillText("METROPOLITANO", 128, 300);
   });
   const libro = new THREE.Group();
-  libro.position.set(E.x + 0.25, 0.78, -0.84);
-  libro.rotation.set(-0.16, -0.14, 0);
-  fondo.add(libro);
+  libro.position.set(-0.96, 0.6, 0.0);
+  libro.rotation.set(-0.32, 0.38, 0, "YXZ");
+  grupo.add(libro);
   caja(0.2, 0.262, 0.03, 0.006, mate("#111216", { roughness: 0.7 }), 0, 0.131, 0, libro);
   caja(0.19, 0.252, 0.026, 0.004, mate("#f2ede2"), 0.006, 0.131, 0, libro); // las hojas, asomando por el canto
   lamina(0.2, 0.262, mate("#ffffff", { map: portadaLibro, roughness: 0.6 }), 0.0155, libro).position.y = 0.131;

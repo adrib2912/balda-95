@@ -158,8 +158,10 @@ export function crear(lienzo, { vale, decir }) {
   const pasar = (f) => { fase = f; t = 0; };
   const seguir = () => { dicho = decir(lineas[++i]); };
 
-  // Salta del sofá, anda hasta la estantería y se queda mirando. u: segundos desde que se levanta.
-  const anda = { depie: 0, paso: null };
+  // Salta del sofá, anda hasta la estantería, le da a parar al villancico y se queda mirando. u: segundos desde que se levanta.
+  const anda = { depie: 0, paso: null, manos: null, pesoManos: 0 };
+  const TECLA = new THREE.Vector3(E.x - 0.22, 0.83, -0.6); // la tecla de parar del radiocasete
+  let parado = false;
   function caminar(u, dt) {
     const r = clara.raiz;
     const salto = suaviza(u / 0.65);
@@ -168,12 +170,20 @@ export function crear(lienzo, { vale, decir }) {
     anda.paso = va > 0 && va < 1 ? (u - 0.75) * 13 : null;
     const bote = anda.paso === null ? 0 : Math.abs(Math.sin(anda.paso)) * 0.035;
     r.position.set(
-      lerp(lerp(SOFA.x, SOFA.x + 0.1, salto), E.x + 0.17, va),
+      lerp(lerp(SOFA.x, SOFA.x + 0.1, salto), E.x + 0.1, va),
       lerp(SOFA.asiento, DE_PIE, salto) + Math.sin(clamp(u / 0.65, 0, 1) * Math.PI) * 0.3 + bote,
-      lerp(lerp(SOFA.z, 0.95, salto), 0.12, smoothstep(va, 0.45, 1)));
+      lerp(lerp(SOFA.z, 0.95, salto), -0.22, smoothstep(va, 0.45, 1)));
     const rumbo = va <= 0 ? 0 : va < 1 ? lerp(1.6, 2.5, smoothstep(va, 0.4, 0.85)) : Math.PI * 0.94;
     r.rotation.y = damp(r.rotation.y, rumbo, 8, dt);
     r.rotation.z = anda.paso === null ? 0 : Math.sin(anda.paso) * 0.05;
+    // Al llegar alarga la mano y le da a parar: se acaba el villancico.
+    anda.manos = [null, TECLA];
+    anda.pesoManos = smoothstep(u, 3.05, 3.35) * (1 - smoothstep(u, 3.6, 3.9));
+    if (u > 3.4 && !parado) {
+      parado = true;
+      ruido.tecla();
+      ruido.villancico(false);
+    }
   }
   // El gato naranja la sigue a saltitos.
   function perseguir(u) {
@@ -204,7 +214,7 @@ export function crear(lienzo, { vale, decir }) {
     morena.raiz.rotation.set(0, 0.12, -0.07 + vaiven);
     clara.raiz.rotation.set(0, -0.12, 0.07 + vaiven);
     morena.pintar(dt, reloj, { objetivo: TELE, inclina: -0.17, feliz: rato < 0.72, cara: "ilusion", quieto });
-    clara.pintar(dt, reloj, { objetivo: rato > 0.3 && rato < 0.5 ? cM : TELE, inclina: 0.17, feliz: rato < 0.26 || rato > 0.55, cara: rato > 0.28 && rato < 0.55 ? "amor" : "ilusion", quieto }); // la mira con ojitos de amor
+    clara.pintar(dt, reloj, { objetivo: rato > 0.3 && rato < 0.5 ? cM : TELE, inclina: 0.17, feliz: rato < 0.26 || rato > 0.55, cara: "ilusion", quieto });
     naranja.pintar(dt, reloj, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato < 0.8, inclina: -0.12 + vaiven * 2, rapidez: 4, quieto });
     negro.pintar(dt, reloj + 3, { objetivo: TELE, habla: 0, cara: "normal", feliz: rato > 0.4 && rato < 0.9, inclina: 0.1 - vaiven * 2, rapidez: 4, quieto });
   }
@@ -235,7 +245,7 @@ export function crear(lienzo, { vale, decir }) {
         meta[0] = Math.min(meta[0], clara.raiz.position.x + 0.55); // sin perderla de vista
         ritmo = 3;
       }
-      if (t > 3.5) {
+      if (t > 3.9) {
         pasar("pregunta");
         meta = plano("lomos");
         ritmo = 1.5;
@@ -246,7 +256,7 @@ export function crear(lienzo, { vale, decir }) {
       salida.u = quieto ? 1 : suaviza(t / 1.9);
       // Se aparta para dejar ver las cintas
       const va = suaviza(t / 1.1);
-      clara.raiz.position.x = E.x + 0.17 + va * 0.95;
+      clara.raiz.position.x = E.x + 0.1 + va * 0.95;
       anda.paso = va > 0 && va < 1 && !quieto ? t * 13 : null;
       if (t > 2) { pasar("fin"); avisar("fin"); }
     }
@@ -277,7 +287,7 @@ export function crear(lienzo, { vale, decir }) {
       cara: va ? "pillo" : cara("morena"), inclina: suya("morena") ? 0.1 : 0, feliz: tCamina > 1,
     });
     clara.pintar(dt, reloj, {
-      objetivo: tCamina > 0.7 ? CINTAS : charla ? cM : TELE, habla: suya("clara") ? boca : 0, quieto,
+      objetivo: tCamina > 2.9 && tCamina < 3.7 ? TECLA : tCamina > 0.7 ? CINTAS : charla ? cM : TELE, habla: suya("clara") ? boca : 0, quieto,
       cara: cara("clara"), inclina: suya("clara") ? -0.08 : 0, ...anda,
     });
     // Los gatos miran a quien habla, y luego a la que se va.
@@ -289,11 +299,14 @@ export function crear(lienzo, { vale, decir }) {
   return {
     activar(si) {
       if (si) relleno.value = 0.3;
+      // En la intro suena un villancico en el radiocasete hasta que Adri le da a parar.
+      if (!vale.final) ruido.villancico(si && !parado);
       s.activar(si);
     },
     calentar: s.calentar,
     // Solo se ve una vez por visita: al cerrar se suelta la memoria de la tarjeta gráfica.
     quitar() {
+      ruido.villancico(false);
       s.activar(false);
       relleno.value = 0.52;
       s.renderer.dispose();

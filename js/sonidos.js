@@ -72,6 +72,43 @@ const ruido = (() => {
     nota({ en, f: f * 2.76, dura: 0.3, vol: vol * 0.35 });
   };
 
+  /* Villancico del radiocasete en la intro: «Jingle Bells» (de dominio público) como una cajita de música, con un bajo suave. */
+  const HZ = { C: 523.25, D: 587.33, E: 659.26, F: 698.46, G: 783.99 };
+  const MELODIA = (
+    "E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 " +
+    "E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4"
+  ).split(" ").map((n) => [HZ[n[0]], Number(n.slice(1))]);
+  const BAJOS = "CCCCFCGGCCCCFCGC".split("").map((n) => HZ[n] / 4); // un acorde por compás de cuatro tiempos
+  const PULSO = 0.34; // segundos por tiempo
+  let villa = null; // { t, i, pulsos, g, reloj }
+  function sonar(f, t, dura, vol, tipo) {
+    const o = ctx.createOscillator();
+    o.type = tipo;
+    o.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+    o.connect(g).connect(villa.g);
+    o.start(t);
+    o.stop(t + dura + 0.05);
+  }
+  function programar() {
+    if (!villa || !hay()) return;
+    while (villa.t < ctx.currentTime + 0.4) {
+      const [f, tiempos] = MELODIA[villa.i];
+      sonar(f, villa.t, 0.5 + tiempos * 0.25, 0.09, "triangle");
+      sonar(f * 2, villa.t, 0.25, 0.025, "sine"); // el brillo de la púa
+      for (let k = 0; k < tiempos; k += 0.5) {
+        const p = villa.pulsos + k;
+        if (p % 2 === 0) sonar(BAJOS[Math.floor(p / 4) % BAJOS.length], villa.t + k * PULSO, 0.6, 0.06, "sine");
+      }
+      villa.t += tiempos * PULSO;
+      villa.pulsos += tiempos;
+      if (++villa.i === MELODIA.length) { villa.i = 0; villa.pulsos = 0; villa.t += PULSO * 2; } // un respiro y vuelta a empezar
+    }
+  }
+
   return {
     preparar: despertar,
     sacar: () => roce({ f: 900, hasta: 3200, q: 0.8, dura: 0.22, ataque: 0.05, vol: 0.16 }),
@@ -120,6 +157,23 @@ const ruido = (() => {
       roce({ en, f: 2800, q: 1, dura: 0.012, vol: 0.05 });
     })),
     anochecer: () => [1319, 988, 831, 659, 831, 988, 1319, 1661].forEach((f, i) => campana(0.9 + i * 0.36, f, 0.06)),
+    // El villancico de fondo de la intro: suena hasta que Adri le da a parar.
+    villancico(si) {
+      if (!si) {
+        if (!villa) return;
+        clearInterval(villa.reloj);
+        villa.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+        const g = villa.g;
+        setTimeout(() => g.disconnect(), 600);
+        villa = null;
+        return;
+      }
+      if (villa || !hay()) return;
+      const g = ctx.createGain();
+      g.connect(salida);
+      villa = { t: ctx.currentTime + 0.2, i: 0, pulsos: 0, g, reloj: setInterval(programar, 100) };
+      programar();
+    },
     // Zumbido de la cinta corriendo, muy bajito.
     soplo(si) {
       if (si === Boolean(soplido) || (si && !hay())) return;
