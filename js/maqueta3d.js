@@ -361,7 +361,7 @@ export function crearMaqueta(s, llave) {
   })();
   const matHalo = new THREE.MeshBasicMaterial({ map: halo, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 });
   const matCharco = matHalo.clone();
-  const elHotel = llave && crearHotel(llave, { casas: M.casas, halo });
+  const elHotel = llave && crearHotel(llave, { casas: M.casas, halo, renderer: s.renderer });
   const laLlave = llave && crearLlave(llave);
   if (llave) {
     raiz.add(elHotel.raiz);

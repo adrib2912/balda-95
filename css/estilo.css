@@ -409,6 +409,11 @@ h2 {
 }
 .papelito.posado { filter: drop-shadow(0 2px 2px #3a1d0a33) drop-shadow(0 12px 14px #3a1d0a3d); }
 .papelito.posado .hoja { transition: transform .25s; }
+/* Ya posado, que se vea que hay que tocarlo: un letrero que bota encima y un brillo que late */
+.papelito.posado::after { content: "👆 ¡Tócalo para abrirlo!"; position: absolute; left: 50%; bottom: calc(100% + 12px); padding: 9px 18px; border-radius: 20px; background: #111216eb; color: #fff; font: 700 .98rem var(--titulos); white-space: nowrap; box-shadow: 0 4px 12px #0004; transform: translateX(-50%); pointer-events: none; animation: aparecer .4s ease-out both, avisoVale .9s .4s ease-in-out infinite alternate; }
+.papelito.posado::before { content: ""; position: absolute; inset: -6px; border-radius: 10px; box-shadow: 0 0 0 3px #ffd21f, 0 0 22px 6px #ffd21f99; pointer-events: none; animation: latirVale 1.4s ease-in-out infinite; }
+@keyframes avisoVale { to { transform: translateX(-50%) translateY(-6px); } }
+@keyframes latirVale { 50% { opacity: .25; transform: scale(1.03); } }
 .papelito.posado:active .hoja { transform: rotate(-3deg) scale(.96) !important; }
 .hoja, .tira { display: block; transform-style: preserve-3d; }
 .hoja { width: 100%; height: 100%; will-change: transform; }
@@ -587,7 +592,7 @@ h2 {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { transition-duration: .01ms !important; transition-delay: 0s !important; }
-  .luz, .vista i, .poner, .jarron, .jarron img, .bobina, .sonando .altavoz, .completo .vale, .misiva, .esperando .dialogo-seguir, .volver { animation: none; }
+  .luz, .vista i, .poner, .jarron, .jarron img, .bobina, .sonando .altavoz, .completo .vale, .misiva, .esperando .dialogo-seguir, .volver, .papelito.posado::after, .papelito.posado::before { animation: none; }
 }
 /* Móviles bajitos: que quepan la caja y las teclas del radiocasete */
 @media (max-height: 620px) {

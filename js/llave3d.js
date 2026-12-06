@@ -1,6 +1,8 @@
 // La llave del hotel (cuelga delante de la cámara), y el hotel de papel con la ventana que se enciende.
 import * as THREE from "three";
 import { Recortable } from "./papel.js";
+import { crearPersona } from "./personas3d.js";
+import { relleno } from "./peluche.js";
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const TINTA = "#4b3527";
@@ -33,123 +35,163 @@ function lineas(c, texto, ancho) {
   return salen;
 }
 
-/* ---------- La llave ---------- */
+/* ---------- La tarjeta de la habitación ---------- */
 
-const ACOSTADA = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)); // la caña, de colgar a apuntar hacia dentro
+// Cuelga de un cordón delante de la cámara; al cogerla vuela al lector de la puerta y se pasa por la ranura.
+// Se sigue llamando crearLlave para no tocar el resto: la "cerradura" es ahora el lector.
 export function crearLlave({ hotel, detalle }) {
-  const raiz = new THREE.Group(); // el origen es la argolla de la que cuelga todo
+  const raiz = new THREE.Group(); // el origen es el agujerito del que cuelga
   raiz.visible = false;
-  const laton = new THREE.MeshStandardMaterial({ color: "#e8b04a", metalness: 1, roughness: 0.24, envMapIntensity: 1.5, emissive: "#6b3d08", emissiveIntensity: 0.35 });
   const poner = (g, m, padre, x = 0, y = 0, z = 0) => {
     const p = new THREE.Mesh(g, m);
     p.position.set(x, y, z);
     padre.add(p);
     return p;
   };
-
-  // Llave antigua: cabeza de trébol, caña con anillos y paletón con dientes
-  const llave = new THREE.Group();
-  raiz.add(llave);
-  const cuerpo = new THREE.Group();
-  cuerpo.position.y = -0.066;
-  llave.add(cuerpo);
-  const argolla = poner(new THREE.TorusGeometry(0.0267, 0.0042, 10, 36), laton, cuerpo, 0, 0.066, -0.033); // va con la llave: gira con ella
-  for (const [x, y] of [[0, 0], [-0.037, -0.05], [0.037, -0.05]]) poner(new THREE.TorusGeometry(0.031, 0.0085, 12, 36), laton, cuerpo, x, y);
-  poner(new THREE.SphereGeometry(0.014, 20, 14), laton, cuerpo, 0, -0.034);
-  poner(new THREE.CylinderGeometry(0.0115, 0.0105, 0.23, 20), laton, cuerpo, 0, -0.19);
-  for (const y of [-0.085, -0.1, -0.268]) poner(new THREE.TorusGeometry(0.0125, 0.005, 10, 24).rotateX(Math.PI / 2), laton, cuerpo, 0, y);
-  poner(new THREE.SphereGeometry(0.013, 16, 12), laton, cuerpo, 0, -0.307);
-  const diente = new THREE.Shape([[0, 0], [0.064, 0], [0.064, -0.018], [0.046, -0.018], [0.046, -0.028], [0.064, -0.028], [0.064, -0.058], [0.036, -0.058], [0.036, -0.044], [0.024, -0.044], [0.024, -0.058], [0, -0.058]].map(([x, y]) => new THREE.Vector2(x, y)));
-  poner(new THREE.ExtrudeGeometry(diente, { depth: 0.01, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2 }), laton, cuerpo, 0.006, -0.236, -0.005);
-
-  // Etiqueta de cartón granate, con el nombre del hotel
-  const etiqueta = new THREE.Group();
-  raiz.add(etiqueta);
-  const [W, H] = [0.35, 0.45];
+  const [W, H, R] = [0.34, 0.215, 0.022];
+  const CENTRO = -0.04 - H / 2; // el centro de la tarjeta, bajo el agujerito
   const forma = new THREE.Shape();
-  forma.moveTo(-W / 2 + 0.02, -H).lineTo(W / 2 - 0.02, -H).quadraticCurveTo(W / 2, -H, W / 2, -H + 0.02)
-    .lineTo(W / 2, -0.1).lineTo(0.075, 0).lineTo(-0.075, 0).lineTo(-W / 2, -0.1).lineTo(-W / 2, -H + 0.02).quadraticCurveTo(-W / 2, -H, -W / 2 + 0.02, -H);
-  forma.holes.push(new THREE.Path().absarc(0, -0.045, 0.016, 0, Math.PI * 2));
-  const g = new THREE.ExtrudeGeometry(forma, { depth: 0.006, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2 });
+  forma.moveTo(-W / 2 + R, -H / 2).lineTo(W / 2 - R, -H / 2).quadraticCurveTo(W / 2, -H / 2, W / 2, -H / 2 + R)
+    .lineTo(W / 2, H / 2 - R).quadraticCurveTo(W / 2, H / 2, W / 2 - R, H / 2).lineTo(-W / 2 + R, H / 2)
+    .quadraticCurveTo(-W / 2, H / 2, -W / 2, H / 2 - R).lineTo(-W / 2, -H / 2 + R).quadraticCurveTo(-W / 2, -H / 2, -W / 2 + R, -H / 2);
+  forma.holes.push(new THREE.Path().absellipse(0, H / 2 - 0.026, 0.026, 0.008, 0, Math.PI * 2));
+  const g = new THREE.ExtrudeGeometry(forma, { depth: 0.004, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, curveSegments: 8 });
   const { uv, position } = g.attributes;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / W + 0.5, position.getY(i) / H + 1);
-  const mapa = textura(700, 900, (c) => {
-    c.fillStyle = "#8f1230";
-    c.fillRect(0, 0, 700, 900);
-    for (let i = 0; i < 9000; i++) {
-      c.fillStyle = i % 2 ? "rgba(255, 190, 170, 0.05)" : "rgba(40, 0, 10, 0.09)";
-      c.fillRect(Math.random() * 700, Math.random() * 900, 2 + Math.random() * 3, 2);
-    }
-    c.strokeStyle = c.fillStyle = "#f6cf86";
-    for (const [m, l] of [[34, 6], [50, 2]]) {
-      c.lineWidth = l;
-      c.beginPath();
-      for (const [x, y] of [[m, 900 - m], [700 - m, 900 - m], [700 - m, 210 + m * 0.4], [500 - m * 0.2, 30 + m], [200 + m * 0.2, 30 + m], [m, 210 + m * 0.4]]) c.lineTo(x, y);
-      c.closePath();
-      c.stroke();
-    }
-    c.beginPath();
-    c.arc(350, 90, 46, 0, 7);
-    c.stroke();
-    corazon(c, 350, 235, 34);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / W + 0.5, position.getY(i) / H + 0.5);
+  // Cara: granate como la franja del hotel, su nombre en cursiva, la H y lo que incluye
+  const mapa = textura(1020, 645, (c) => {
+    const fondo = c.createLinearGradient(0, 0, 1020, 645);
+    fondo.addColorStop(0, "#8a1d28");
+    fondo.addColorStop(1, "#5a0f1c");
+    c.fillStyle = fondo;
+    c.fillRect(0, 0, 1020, 645);
+    // Ondas doradas, como el agua de los jardines
+    c.strokeStyle = "#f6cf8633";
+    c.lineWidth = 3;
+    for (let k = 0; k < 9; k++) { c.beginPath(); for (let x = 0; x <= 1020; x += 20) c.lineTo(x, 470 + k * 22 + Math.sin(x / 70 + k) * 9); c.stroke(); }
+    c.strokeStyle = "#f6cf86";
+    c.lineWidth = 5;
+    c.strokeRect(26, 26, 968, 593);
+    // La H en su cubo blanco
+    c.fillStyle = "#f7f5f0";
+    c.fillRect(70, 150, 120, 120);
+    c.fillStyle = "#1f5aa8";
+    c.font = '800 92px system-ui, sans-serif';
     c.textAlign = "center";
-    c.font = '800 78px "Cabinet Grotesk", system-ui, sans-serif';
-    const nombre = lineas(c, hotel, 560);
-    nombre.forEach((l, i) => c.fillText(l, 350, 375 + i * 84, 570));
-    const y = 375 + nombre.length * 84;
-    c.fillRect(250, y - 34, 200, 4);
-    c.fillStyle = "#fff0d8";
-    c.font = '600 47px "Satoshi", system-ui, sans-serif';
-    lineas(c, detalle, 520).forEach((l, i) => c.fillText(l, 350, y + 36 + i * 58));
+    c.fillText("H", 130, 245);
+    c.fillStyle = "#fff6e6";
+    c.textAlign = "left";
+    c.font = 'italic 400 84px Georgia, "Times New Roman", serif';
+    lineas(c, hotel.replace(/^Hotel Maci[aà]\s+/i, "Hotel "), 720).forEach((l, i) => c.fillText(l, 225, 200 + i * 88, 740));
+    c.fillStyle = "#f6cf86";
+    c.font = '600 40px "Satoshi", system-ui, sans-serif';
+    lineas(c, detalle, 860).forEach((l, i) => c.fillText(l, 70, 380 + i * 50));
+    // El chip y el corazón de la habitación
+    c.fillStyle = "#e9c46a";
+    c.beginPath(); c.roundRect(840, 120, 110, 84, 14); c.fill();
+    c.strokeStyle = "#a07a2a";
+    c.lineWidth = 4;
+    for (const y of [148, 176]) { c.beginPath(); c.moveTo(840, y); c.lineTo(950, y); c.stroke(); }
+    c.beginPath(); c.moveTo(895, 120); c.lineTo(895, 204); c.stroke();
+    c.fillStyle = "#ff8fb0";
+    corazon(c, 895, 268, 22);
   });
-  const carton = new THREE.MeshStandardMaterial({ map: mapa, roughness: 0.75, emissive: "#ffffff", emissiveMap: mapa, emissiveIntensity: 0.5 });
-  poner(g, carton, etiqueta, 0, -0.07, 0.012);
-  etiqueta.position.x = 0.015;
-  // Cordón y borla
-  const hilo = new THREE.MeshStandardMaterial({ color: "#ffd21f", roughness: 0.9, emissive: "#8a5a00", emissiveIntensity: 0.5 });
-  const cordon = (puntos, r, padre) => poner(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos.map((p) => new THREE.Vector3(...p))), 30, r, 8), hilo, padre);
-  cordon([[0, -0.03, 0], [-0.012, -0.07, 0.02], [0, -0.115, 0.03], [0.012, -0.07, 0.02], [0, -0.03, 0]], 0.004, etiqueta);
-  const cuerda = cordon([[0, 0.03, 0], [0.01, 0.3, 0], [-0.01, 0.7, 0], [0, 1.3, 0]], 0.0055, raiz);
-  llave.position.z = 0.04; // por delante de la etiqueta
+  const plastico = new THREE.MeshStandardMaterial({ map: mapa, roughness: 0.35, metalness: 0.05, emissive: "#ffffff", emissiveMap: mapa, emissiveIntensity: 0.45 });
+  const tarjeta = new THREE.Group();
+  raiz.add(tarjeta);
+  poner(g, plastico, tarjeta, 0, CENTRO, -0.002);
+  // Cinta del cuello con su mosquetón
+  const hilo = new THREE.MeshStandardMaterial({ color: "#8a1d28", roughness: 0.8, emissive: "#3a0810", emissiveIntensity: 0.5 });
+  const metal = new THREE.MeshStandardMaterial({ color: "#e8b04a", metalness: 1, roughness: 0.25, envMapIntensity: 1.5, emissive: "#6b3d08", emissiveIntensity: 0.35 });
+  poner(new THREE.TorusGeometry(0.016, 0.004, 10, 24), metal, tarjeta, 0, CENTRO + H / 2 - 0.026, 0);
+  const cuerda = poner(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.01, 0], [0.01, 0.3, 0], [-0.01, 0.7, 0], [0, 1.3, 0]].map((p) => new THREE.Vector3(...p))), 30, 0.009, 8), hilo, raiz);
+  const ARRANCA = new THREE.Vector3(0, CENTRO, 0); // del agujerito al centro de la tarjeta
 
   return {
     raiz,
-    // t: segundos desde que cae. fuga: de 0 a 1, cuánto se ha ido ya hacia la puerta. mete: de 0 a 1, cuánto ha entrado.
-    // vuelta: giro en la cerradura. cerradura y recto: dónde está y hacia dónde mira la puerta, vistas desde la cámara.
-    pintar(t, quieto, { fuga = 0, mete = 0, vuelta = 0, fin, cerradura, recto } = {}) {
+    // t: segundos desde que cae. fuga: de 0 a 1, cuánto se ha ido ya hacia la puerta. mete: de 0 a 1, cuánto ha pasado por la ranura.
+    // vuelta: la espera mientras el lector lo comprueba. cerradura y recto: dónde está el lector y hacia dónde mira la fachada.
+    pintar(t, quieto, { fuga = 0, mete = 0, fin, cerradura, recto } = {}) {
       raiz.visible = t > 0 && !fin;
       if (!raiz.visible) return;
       const cae = quieto ? 1 : rebote(t * 1.15, 5);
       const mece = quieto ? 0 : Math.exp(-t * 0.6) * 0.4 + 0.035;
-      raiz.position.set(0, lerp(1.2, 0.2, cae), -1.5);
+      raiz.position.set(0, lerp(1.2, 0.36, cae), -1.5);
       raiz.rotation.set(0, Math.sin(t * 1.25) * mece * 1.1, Math.sin(t * 2.7) * mece * 0.45);
       raiz.scale.setScalar(1);
-      llave.scale.setScalar(1.2);
-      llave.rotation.z = -0.38 + Math.sin(t * 3.3 + 1) * mece * 0.5;
-      etiqueta.rotation.z = 0.3 + Math.sin(t * 2.9 + 2) * mece * 0.3;
-      etiqueta.visible = fuga < 0.35;
+      tarjeta.rotation.z = Math.sin(t * 3.3 + 1) * mece * 0.4;
       cuerda.visible = !fuga;
-      etiqueta.scale.setScalar(0.82 * (1 - smoothstep(fuga, 0, 0.35)) + 0.001);
-      argolla.position.z = -0.033 * (1 - fuga);
       if (!fuga) return;
       const u = fuga * fuga * (3 - 2 * fuga);
-      // De punta contra la puerta, con los dientes hacia abajo. Entra hasta pasar los dientes y gira sobre la caña.
-      const escala = lerp(1, 0.15, u);
-      const tumbada = recto.clone().multiply(ACOSTADA);
-      raiz.quaternion.slerp(tumbada, smoothstep(fuga, 0.1, 0.9));
+      // Plana contra la fachada, en vertical, y se pasa de arriba abajo por la ranura del lector
+      const escala = lerp(1, 0.11, u);
+      raiz.quaternion.slerp(recto, smoothstep(fuga, 0.1, 0.9));
+      raiz.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2 * smoothstep(fuga, 0.3, 0.9))));
       raiz.scale.setScalar(escala);
-      const punta = new THREE.Vector3(0, -0.463 - 0.22 * (1 - mete) + 0.135 * mete, 0.04).multiplyScalar(escala).applyQuaternion(tumbada);
-      raiz.position.lerp(punta.negate().add(cerradura), u);
-      llave.rotation.z = lerp(-0.38, 0, u);
-      cuerpo.rotation.y = -Math.PI * (u / 2 + vuelta);
+      tarjeta.rotation.z = lerp(tarjeta.rotation.z, 0, u);
+      // El centro de la tarjeta va a la ranura y baja por ella
+      const centro = ARRANCA.clone().multiplyScalar(escala).applyQuaternion(raiz.quaternion);
+      const sobre = new THREE.Vector3(0, lerp(0.025, -0.012, mete), 0.004).applyQuaternion(recto);
+      raiz.position.lerp(centro.negate().add(cerradura).add(sobre), u);
     },
   };
+}
+
+/* ---------- Ellas dos en la ventana: fotos de las muñequitas 3D ---------- */
+
+// Se fotografían una vez (detrás del telón) las mismas figuras de personas3d.js, de cintura para arriba y
+// con la copa en alto; esas fotos van en la ventana. Dos por cada una: con la boca cerrada y hablando.
+function retratar(renderer, nombre, lado) {
+  const escena = new THREE.Scene();
+  escena.add(new THREE.HemisphereLight("#fff4e6", "#a08070", 2.3));
+  const sol = new THREE.DirectionalLight("#ffe2bf", 2.2);
+  sol.position.set(-1.5 * lado, 2.5, 4);
+  escena.add(sol);
+  const camara = new THREE.OrthographicCamera(-0.5, 0.5, 0.61, -0.61, 0.1, 10);
+  camara.position.set(0, 0.85, 4);
+  camara.lookAt(0, 0.81, 0);
+  const p = crearPersona(nombre, { ligera: true });
+  p.raiz.rotation.y = -lado * 0.35; // de tres cuartos, mirando hacia la otra
+  escena.add(p.raiz);
+  // La copa de cava en la mano de dentro, levantada para brindar
+  const copa = new THREE.Group();
+  const vidrio = new THREE.MeshStandardMaterial({ color: "#eef6ff", roughness: 0.1, transparent: true, opacity: 0.55 });
+  const cava = new THREE.MeshStandardMaterial({ color: "#ffd95e", roughness: 0.3, emissive: "#a07010", emissiveIntensity: 0.3 });
+  copa.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.028, 0.17, 20).translate(0, 0.17, 0), vidrio));
+  copa.add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.026, 0.12, 20).translate(0, 0.145, 0), cava));
+  copa.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 8).translate(0, 0.045, 0), vidrio));
+  escena.add(copa);
+  const dentro = lado < 0 ? 1 : 0; // la mano que da hacia el centro
+  const meta = new THREE.Vector3(-lado * 0.28, 0.72, 0.4);
+  const manos = [null, null];
+  manos[dentro] = meta;
+  const mirar = new THREE.Vector3(-lado * 1.2, 0.95, 3);
+  const mano = new THREE.Vector3();
+  const antes = { color: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), relleno: relleno.value };
+  relleno.value = 0.45;
+  renderer.setClearColor(0x000000, 0);
+  const fotos = [0, 0.75].map((habla) => {
+    p.pintar(1, 0, { objetivo: mirar, habla, cara: "ilusion", depie: 1, quieto: true, manos, pesoManos: 1 });
+    p.raiz.updateMatrixWorld(true);
+    p.manos[dentro].getWorldPosition(mano);
+    copa.position.copy(mano).add(new THREE.Vector3(0, -0.03, 0.03));
+    const rt = new THREE.WebGLRenderTarget(480, 586, { samples: 4 });
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.render(escena, camara);
+    return rt.texture;
+  });
+  renderer.setRenderTarget(null);
+  renderer.setClearColor(antes.color, antes.alfa);
+  relleno.value = antes.relleno;
+  escena.traverse((o) => { o.geometry?.dispose(); });
+  return fotos;
 }
 
 /* ---------- El hotel ---------- */
 
 export const HOTEL = { x: -0.78, y: 0.015, z: -1.45, w: 0.68, h: 0.56, d: 0.24, suite: 0.405 };
-export function crearHotel({ hotel }, { casas, halo }) {
+export function crearHotel({ hotel }, { casas, halo, renderer }) {
   const { w, h, d, suite } = HOTEL;
   const raiz = new THREE.Group();
   raiz.position.set(HOTEL.x, HOTEL.y, HOTEL.z);
@@ -159,7 +201,7 @@ export function crearHotel({ hotel }, { casas, halo }) {
   const py = (y) => (h - y) * K;
   const VENTANA = { w: 0.22, h: 0.165 };
   const luces = [];
-  const OJO = { x: 0.013, y: 0.04 }; // de la cerradura
+  const OJO = { x: 0.078, y: 0.06 }; // la ranura del lector de tarjetas, a la derecha de la puerta
   // Como el de verdad: placas de color terracota, el ala izquierda con ventanitas detrás de una retícula blanca,
   // la torre de la derecha con sus letreros, columnas granates y entrada de cristal abajo.
   const fachada = textura(PW * 2, PH * 2, (c) => {
@@ -215,22 +257,23 @@ export function crearHotel({ hotel }, { casas, halo }) {
     for (const x of [-0.3, -0.2, -0.1, 0.1, 0.2, 0.3]) caja("#6e2a22", px(x) - 11, py(0.1), 22, 0.1 * K, 3);
     caja("#5c2a20", 0, py(0.112), PW, 0.012 * K, 3); // la marquesina
     caja("#d8c7ae", px(-0.06), py(0.1), 0.12 * K, 0.1 * K, 4); // el marco de piedra clara
-    for (const x of [-0.029, 0.029]) { caja("#3f5a6a", px(x) - 22, py(0.092), 44, 0.092 * K, 3); luces.push([px(x) - 22, py(0.092), 44, 0.092 * K, 1]); }
-    c.lineWidth = 4;
-    c.beginPath(); c.moveTo(px(0), py(0.092)); c.lineTo(px(0), PH); c.stroke();
-    // Tirador y cerradura, con su ojo
-    c.fillStyle = "#f2c14e";
-    c.beginPath(); c.arc(px(-0.009), py(OJO.y), 6, 0, 7); c.fill(); c.stroke();
-    c.beginPath(); c.roundRect(px(OJO.x) - 12, py(OJO.y) - 20, 24, 42, 8); c.fill(); c.stroke();
-    c.fillStyle = "#2b1712";
-    c.beginPath(); c.arc(px(OJO.x), py(OJO.y), 5, 0, 7); c.fill();
-    c.fillRect(px(OJO.x) - 2.5, py(OJO.y), 5, 14);
-    // El cartelito azul de la H junto a la puerta
-    caja("#1f5aa8", px(0.072), py(0.075), 26, 30, 2);
+    // Detrás de las puertas de cristal, el vestíbulo con su luz cálida, el mostrador y una planta
+    const vestibulo = c.createLinearGradient(0, py(0.092), 0, PH);
+    vestibulo.addColorStop(0, "#ffe2a8");
+    vestibulo.addColorStop(1, "#e89a52");
+    caja(vestibulo, px(-0.05), py(0.092), 0.1 * K, 0.092 * K, 3);
+    caja("#8a4a2c", px(-0.03), py(0.032), 0.06 * K, 0.026 * K, 3);
+    c.fillStyle = "#4f7d3c";
+    c.beginPath(); c.arc(px(0.038), py(0.03), 14, 0, 7); c.fill();
+    c.fillStyle = "#fff6e0";
+    c.beginPath(); c.arc(px(-0.022), py(0.075), 7, 0, 7); c.fill(); // la lámpara
+    luces.push([px(-0.05), py(0.092), 0.1 * K, 0.092 * K, 1]);
+    // El cartelito azul de la H, al otro lado
+    caja("#1f5aa8", px(-0.085), py(0.075), 26, 30, 2);
     c.fillStyle = "#fff";
     c.font = '800 20px system-ui, sans-serif';
     c.textAlign = "center";
-    c.fillText("H", px(0.072) + 13, py(0.075) + 23);
+    c.fillText("H", px(-0.085) + 13, py(0.075) + 23);
     // Marco de la ventana grande: una de las cajas grises que sobresalen
     caja("#8f9298", px(-VENTANA.w / 2) - 18, py(suite + VENTANA.h / 2) - 18, VENTANA.w * K + 36, VENTANA.h * K + 36);
     c.strokeStyle = "#fbf1dc";
@@ -259,6 +302,26 @@ export function crearHotel({ hotel }, { casas, halo }) {
   cajas.castShadow = cajas.receiveShadow = true;
   const F = d / 2;
   poner(new THREE.PlaneGeometry(w, h), matFachada, 0, h / 2, F + 0.002).receiveShadow = true;
+
+  // Puertas de cristal correderas y el lector de tarjetas con su luz
+  const cristal = new THREE.MeshStandardMaterial({ color: "#a8d6e6", roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.45 });
+  const marco = new THREE.MeshLambertMaterial({ color: "#3b2a22" });
+  const puertas = [-1, 1].map((l) => {
+    const hoja = new THREE.Group();
+    raiz.add(hoja);
+    poner(new THREE.BoxGeometry(0.049, 0.088, 0.003), cristal, 0, 0.046, 0, hoja);
+    for (const [x, y, bw, bh] of [[0, 0.002, 0.05, 0.004], [0, 0.09, 0.05, 0.004], [l * -0.0235, 0.046, 0.004, 0.088], [l * 0.0235, 0.046, 0.004, 0.088]]) poner(new THREE.BoxGeometry(bw, bh, 0.005), marco, x, y, 0, hoja);
+    poner(new THREE.BoxGeometry(0.003, 0.03, 0.006), new THREE.MeshStandardMaterial({ color: "#d9d4cc", metalness: 0.9, roughness: 0.25 }), l * -0.017, 0.046, 0.004, hoja); // el tirador
+    return { hoja, l };
+  });
+  const lector = new THREE.Group();
+  lector.position.set(OJO.x, OJO.y, F + 0.004);
+  raiz.add(lector);
+  poner(new THREE.BoxGeometry(0.022, 0.05, 0.01), new THREE.MeshStandardMaterial({ color: "#2a2d33", roughness: 0.4, metalness: 0.4 }), 0, -0.006, 0.005, lector);
+  poner(new THREE.BoxGeometry(0.016, 0.003, 0.004), new THREE.MeshBasicMaterial({ color: "#050506" }), 0, 0.018, 0.0105, lector); // la ranura
+  const led = new THREE.MeshBasicMaterial({ color: "#ff2b2b" });
+  poner(new THREE.SphereGeometry(0.0035, 12, 8), led, 0, -0.02, 0.011, lector);
+  const [rojo, verde] = [new THREE.Color("#ff2b2b"), new THREE.Color("#2bff6a")];
 
   // Rótulo en la azotea
   const rotulo = textura(1200, 300, (c) => {
@@ -409,7 +472,10 @@ export function crearHotel({ hotel }, { casas, halo }) {
     { nombre: "clara", piel: "#f5c8ac", rubor: "#f08a8080", pelo: "#18161c", reflejo: "#4a4450", pijama: "#1f7a4d", iris: ["#a9b777", "#57683f"] },
   ];
   const ellas = [-1, 1].map((l, i) => {
-    const mapas = [false, true].map((abre) => persona(ASPECTO[i], l, abre));
+    // Las fotos de las figuras 3D; si no se pudiera, el dibujo de papel de antes
+    let mapas = null;
+    try { if (renderer) mapas = retratar(renderer, ASPECTO[i].nombre, l); } catch { mapas = null; }
+    mapas ||= [false, true].map((abre) => persona(ASPECTO[i], l, abre));
     const m = poner(new THREE.PlaneGeometry(0.108, 0.132).translate(0, 0.066, 0), new THREE.MeshBasicMaterial({ map: mapas[0], alphaTest: 0.4 }), 0, 0, F + 0.006 + i * 0.0006);
     m.visible = false;
     return { m, l, mapas, nombre: ASPECTO[i].nombre };
@@ -454,7 +520,7 @@ export function crearHotel({ hotel }, { casas, halo }) {
   const corazones = Array.from({ length: 7 }, (_, i) => poner(new THREE.PlaneGeometry(0.04, 0.04), matCorazon, 0, 0, F + 0.03 + i * 0.001));
 
   const [apagado, encendido] = [new THREE.Color("#34304c"), new THREE.Color("#ffffff")];
-  const cerradura = new THREE.Vector3(OJO.x, OJO.y, F + 0.002);
+  const cerradura = new THREE.Vector3(OJO.x, OJO.y + 0.012, F + 0.016); // la ranura del lector
   return {
     raiz,
     cerradura: (v) => raiz.localToWorld(v.copy(cerradura)),
@@ -462,6 +528,10 @@ export function crearHotel({ hotel }, { casas, halo }) {
     // quien y habla: la que habla y cuánto abre la boca. brindis: segundos desde que chocan las copas.
     // nombre: de 0 a 1, cuánto se ha levantado el rótulo. Hasta que no cae la llave es una casa más.
     pintar(noche, t, reloj, nombre, { quien, habla, brindis, quieto }) {
+      // La luz del lector se pone verde al pasar la tarjeta y las puertas se abren hacia los lados
+      led.color.copy(t > -0.75 ? verde : rojo);
+      const abre = quieto ? (t > 0 ? 1 : 0) : smoothstep(t, -0.1, 0.9);
+      for (const { hoja, l } of puertas) hoja.position.set(l * (0.025 + abre * 0.044), 0, F + 0.006);
       letrero.visible = nombre > 0;
       letrero.scale.y = Math.max(0.001, nombre);
       matFachada.emissiveIntensity = noche * 1.1;
