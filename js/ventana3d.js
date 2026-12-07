@@ -15,6 +15,16 @@ export function hueco({ x, y, ancho, alto }) {
   return new THREE.Path([[a, d], [a, e], [b, e], [b, d]].map(([u, v]) => new THREE.Vector2(u, v)));
 }
 
+// La vista de Madrid (css/madrid.webp), una sola vez para todas: la ventana del salón y el fondo del prólogo.
+let vista = null;
+export function vistaMadrid() {
+  if (!vista) {
+    vista = new THREE.TextureLoader().load("css/madrid.webp");
+    vista.colorSpace = THREE.SRGBColorSpace;
+  }
+  return vista;
+}
+
 export function crearVentanas(huecos, padre, malla, { z = 0, sinVista = false } = {}) {
   const azar = crearAzar(31);
   const textura = (w, h, pintar) => {
@@ -31,8 +41,7 @@ export function crearVentanas(huecos, padre, malla, { z = 0, sinVista = false } 
   const nieveMat = mate("#eef2ff", { roughness: 0.95, emissive: "#8ea0e0", emissiveIntensity: 0.25 });
   // Pliegues de la tela pintados y también en relieve
   const tela = mate("#f3e3cf", { roughness: 0.95, side: THREE.DoubleSide, emissive: "#6b4a38", emissiveIntensity: 0.18 });
-  const madrid = sinVista ? null : new THREE.TextureLoader().load("css/madrid.webp");
-  if (madrid) madrid.colorSpace = THREE.SRGBColorSpace;
+  const madrid = sinVista ? null : vistaMadrid();
   const matVista = new THREE.MeshBasicMaterial({ map: madrid, toneMapped: false });
   // Cristal: un reflejo cálido de la habitación en diagonal y escarcha en las esquinas
   const vidrio = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: textura(256, 384, (c) => {

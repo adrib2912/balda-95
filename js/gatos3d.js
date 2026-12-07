@@ -131,6 +131,18 @@ export function crearGato(nombre, lado, lejos = false) {
   cuello.add(ponerPelo(cabeza, pelo));
   raiz.add(cuello);
 
+  // Una patita que se levanta para decir adiós (en el prólogo). Escondida, salvo con "saluda".
+  const pata = new THREE.Group();
+  pata.position.set(-lado * 0.2, 0.22, 0.2);
+  pata.visible = false;
+  {
+    const [base, claro] = [new THREE.Color(P.base), new THREE.Color(P.claro)];
+    const c = new THREE.Color();
+    pata.add(ponerPelo(moldear((p) => palo(p, [0, 0, 0], [0, 0.2, 0.03], 0.05, 0.048), [-0.08, -0.08, -0.08], [0.08, 0.29, 0.11], lejos ? 0.028 : 0.019,
+      (p) => ({ color: c.copy(base).lerp(claro, smoothstep(p.y, 0.1, 0.15)), largo: 0.022 })), pelo));
+  }
+  raiz.add(pata);
+
   const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.4, ...extra });
   const poner = (g, m, x, y, z, padre = cuello) => {
     const o = new THREE.Mesh(g, m);
@@ -295,8 +307,11 @@ export function crearGato(nombre, lado, lejos = false) {
     raiz,
     // objetivo: punto del mundo al que mira. habla: cuánto abre la boca, de 0 a 1. cara: una de CARAS.
     // feliz: ojos cerrados de contento. inclina: ladea la cabeza.
-    pintar(dt, t, { objetivo, habla, cara = "normal", feliz, inclina, rapidez, quieto, tumbado = 0, estira = 0 }) {
+    pintar(dt, t, { objetivo, habla, cara = "normal", feliz, inclina, rapidez, quieto, tumbado = 0, estira = 0, saluda = 0 }) {
       const reloj = quieto ? 0 : t;
+      // saluda, de 0 a 1: sube la patita y la mueve de lado a lado
+      pata.visible = saluda > 0.02;
+      if (pata.visible) pata.rotation.set(lerp(2.6, 0.25, saluda), 0, lado * (0.75 + Math.sin(reloj * 10) * 0.3 * saluda), "XZY");
       const aire = Math.sin(reloj * 2.3 + lado);
       tronco.scale.set(0.96 + aire * 0.008, 0.88 + aire * 0.014, 0.96 + aire * 0.012);
       moverCola(reloj + lado * 2, 1, quieto || vez < 2);

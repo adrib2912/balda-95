@@ -1,6 +1,8 @@
 // Tiempos de la escena de las flores, en segundos. Solo movimiento: los textos siguen en contenido.js.
 // Una tarde cualquiera: María ve la tele, Adri llega de puntillas con el ramo a la espalda,
 // Chispa la delata de un zarpazo, se lo da, juntan las frentes y los gatos van a por las flores.
+// La canción empieza en cuanto Adri asoma con el ramo escondido (lo pidió Adri); la nota sale luego, con las frentes juntas.
+export const MUSICA_RAMO = 0.6;
 export const NOTA_RAMO = 8.5;
 export const CARTEL_RAMO = 12.2;
 export const FIN_RAMO = 13.4;

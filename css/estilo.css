@@ -152,6 +152,14 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 @keyframes remover-gato { 40% { scale: 1.05 .94; } 65% { rotate: -4deg; } }
 @keyframes respirar-gato { 50% { transform: scale(1.012, 1.025); } }
 @media (prefers-reduced-motion: reduce) { .guardian canvas, .guardian-plano { animation: none; } }
+/* Para que la pared no se vea vacía: espumillón en el borde, una planta y una vela en la balda, y el suelo de madera */
+.espumillon { position: absolute; z-index: 3; top: -6px; left: 0; width: 100%; height: 32px; overflow: visible; pointer-events: none; }
+.adornos { position: absolute; inset: auto 0 calc(var(--bajo-balda) + 16px); height: 0; pointer-events: none; }
+.adornos svg { position: absolute; bottom: 0; display: none; }
+.maceta { left: 20px; width: 40px; }
+.vela { right: 24px; width: 18px; }
+@media (min-width: 390px) { .adornos svg { display: block; } }
+.suelo { position: absolute; z-index: -2; inset: auto 0 0; height: var(--bajo-balda); background: repeating-linear-gradient(90deg, #0000 0 88px, #5a331a40 88px 90px), linear-gradient(#a8693f, #8a5232); box-shadow: inset 0 6px 8px -4px #0006; }
 .balda {
   height: 16px;
   background: linear-gradient(#fff, #fafbfd 60%, #d5d9e2);
@@ -289,10 +297,24 @@ body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
 .dijo { margin: 0.45em 0 0; padding-top: 0.4em; border-top: 1px dashed #3a302640; font: italic 600 .8em/1.25 Georgia, serif; overflow-wrap: break-word; }
 .dijo cite { display: block; margin-top: 0.3em; font: 700 .72em/1.2 Satoshi, system-ui, sans-serif; letter-spacing: .02em; opacity: .62; }
 .a-mano { flex: none; padding: 0.5em 0.776em 0.4em; color: #26346e; font: 700 1.35em/1.08 "Caveat", cursive; overflow-wrap: break-word; }
+.a-mano p + p { margin-top: 0.4em; }
+/* Con una dedicatoria larga la letra no encoge tanto: el dorso se desliza hacia abajo.
+   Mientras queda algo por leer, abajo se difumina y una flechita lo avisa. */
+.sigue { position: sticky; bottom: 0; flex: none; display: none; height: 2.2em; margin-top: -2.2em; pointer-events: none;
+  background: linear-gradient(#fbf5e800, #fbf5e8 75%); }
+.sigue svg { display: block; width: 1.3em; height: 1.3em; margin: 0.7em auto 0; fill: none; stroke: #26346e; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; animation: sigue 1.6s ease-in-out infinite; }
+@keyframes sigue { 50% { transform: translateY(0.2em); opacity: .55; } }
+.dorso.con-mas .sigue { display: block; }
+@media (prefers-reduced-motion: reduce) { .sigue svg { animation: none; } }
 .cenefa { flex: none; height: 14px; margin-top: auto; background: repeating-conic-gradient(var(--c1) 0 25%, var(--c2) 0 50%) 0 0 / 14px 14px; }
 .cinta { inset: 3% 4%; touch-action: none; cursor: grab; transition: transform .6s cubic-bezier(.3, .9, .3, 1); }
 .abierta .cinta { transform: translateX(72%); }
 .sin-cinta .cinta { opacity: 0; pointer-events: none; transition: none; }
+/* La cinta de la caja en 3D (js/cinta3d.js): se dibuja en un lienzo detrás de la caja, encajada en #cinta,
+   que se queda transparente para seguir tocándola y arrastrándola. */
+.lienzo-cinta { position: absolute; inset: -24px -18px; width: calc(100% + 36px); height: calc(100% + 48px); pointer-events: none; }
+.cinta-3d .cinta > svg { visibility: hidden; }
+.suelta img { display: block; width: 100%; height: 100%; }
 .cinta svg, .suelta svg, .dentro svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .bobina { transform-box: fill-box; transform-origin: center; animation: girar 3.2s linear infinite paused; }
 .sonando .bobina { animation-play-state: running; }
@@ -407,13 +429,12 @@ h2 {
   background: none;
   perspective: 800px;
 }
-.papelito.posado { filter: drop-shadow(0 2px 2px #3a1d0a33) drop-shadow(0 12px 14px #3a1d0a3d); }
+/* Ya posado: solo se ilumina su borde (el filtro sigue la forma del papel) y debajo, en pequeño, "toca para canjear" */
+.papelito.posado { filter: drop-shadow(0 0 0 #ffae0000) drop-shadow(0 0 0 #ffc83c00) drop-shadow(0 2px 2px #3a1d0a33) drop-shadow(0 12px 14px #3a1d0a3d); animation: bordeVale 2.2s ease-in-out infinite; }
+@keyframes bordeVale { 50% { filter: drop-shadow(0 0 1.5px #ffae00) drop-shadow(0 0 8px #ffc83cd9) drop-shadow(0 2px 2px #3a1d0a33) drop-shadow(0 12px 14px #3a1d0a3d); } }
 .papelito.posado .hoja { transition: transform .25s; }
-/* Ya posado, que se vea que hay que tocarlo: un letrero que bota encima y un brillo que late */
-.papelito.posado::after { content: "👆 ¡Tócalo para abrirlo!"; position: absolute; left: 50%; bottom: calc(100% + 12px); padding: 9px 18px; border-radius: 20px; background: #111216eb; color: #fff; font: 700 .98rem var(--titulos); white-space: nowrap; box-shadow: 0 4px 12px #0004; transform: translateX(-50%); pointer-events: none; animation: aparecer .4s ease-out both, avisoVale .9s .4s ease-in-out infinite alternate; }
-.papelito.posado::before { content: ""; position: absolute; inset: -6px; border-radius: 10px; box-shadow: 0 0 0 3px #ffd21f, 0 0 22px 6px #ffd21f99; pointer-events: none; animation: latirVale 1.4s ease-in-out infinite; }
-@keyframes avisoVale { to { transform: translateX(-50%) translateY(-6px); } }
-@keyframes latirVale { 50% { opacity: .25; transform: scale(1.03); } }
+.papelito.posado::after { content: "toca para canjear"; position: absolute; left: 50%; bottom: calc(100% + 2px); padding: 2px 10px; border-radius: 10px; background: #fffdf6d9; color: #5b4a2e; font: 600 .78rem var(--textos); letter-spacing: .12em; white-space: nowrap; transform: translateX(-50%); pointer-events: none; animation: avisoVale 2.2s ease-in-out infinite; }
+@keyframes avisoVale { 0%, 100% { opacity: .45; } 50% { opacity: .95; } }
 .papelito.posado:active .hoja { transform: rotate(-3deg) scale(.96) !important; }
 .hoja, .tira { display: block; transform-style: preserve-3d; }
 .hoja { width: 100%; height: 100%; will-change: transform; }
@@ -534,6 +555,12 @@ h2 {
 [data-ambiente~="salon"] .poner::before { content: "A"; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #1c8f50; box-shadow: inset 0 -3px 0 #0003; }
 [data-ambiente~="salon"].con-cielo .poner { display: none; }
 @keyframes llamar { to { transform: scale(1.05); } }
+/* La cinta que toca ahora asoma de la balda (translate, para no pisar el giro de la última) */
+.lomo.siguiente { animation: asoma 1.3s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px #ffe6a6); }
+@keyframes asoma { from { translate: 0 -4px; } to { translate: 0 -20px; } }
+/* «Siguiente cinta», al acabar la canción */
+#siguiente { background: var(--c2); color: var(--sobre2); animation: llamar .8s infinite alternate ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .lomo.siguiente { animation: none; translate: 0 -14px; } #siguiente { animation: none; } }
 /* Lo que dice la tragaperras en cada tirada, grande y en medio, como en las máquinas de verdad */
 .letrero { position: fixed; z-index: 4; top: 34%; left: 0; right: 0; margin: 0; text-align: center; font: 800 clamp(2.4rem, 13vw, 3.6rem)/1 var(--titulos); color: #ffd21f; -webkit-text-stroke: 2px #1b1d22; paint-order: stroke fill; text-shadow: 0 5px 0 #1b1d22, 0 10px 22px #0006; letter-spacing: -.02em; pointer-events: none; opacity: 0; }
 .letrero.ver { animation: letrero 2.1s cubic-bezier(.2, 1.3, .4, 1) both; }
@@ -592,7 +619,9 @@ h2 {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { transition-duration: .01ms !important; transition-delay: 0s !important; }
-  .luz, .vista i, .poner, .jarron, .jarron img, .bobina, .sonando .altavoz, .completo .vale, .misiva, .esperando .dialogo-seguir, .volver, .papelito.posado::after, .papelito.posado::before { animation: none; }
+  .luz, .vista i, .poner, .jarron, .jarron img, .bobina, .sonando .altavoz, .completo .vale, .misiva, .esperando .dialogo-seguir, .volver, .papelito.posado, .papelito.posado::after { animation: none; }
+  .papelito.posado { filter: drop-shadow(0 0 1.5px #ffae00) drop-shadow(0 0 6px #ffc83cb3) drop-shadow(0 2px 2px #3a1d0a33) drop-shadow(0 12px 14px #3a1d0a3d); }
+  .papelito.posado::after { opacity: .85; }
 }
 /* Móviles bajitos: que quepan la caja y las teclas del radiocasete */
 @media (max-height: 620px) {
@@ -662,3 +691,13 @@ body, button, a { touch-action: manipulation; }
   width: 10px; height: 10px; transform: rotate(45deg);
   border: solid #29232b; border-width: 0 2px 2px 0; background: #fffdf7;
 }
+
+/* Prólogo (js/prologo3d.js): el velo entra desde la noche y, al final, se llena de luz cálida */
+.velo { position: absolute; inset: 0; pointer-events: none; background: #0e1437; transition: opacity 1.8s ease; }
+.velo.abierto { opacity: 0; }
+.velo.calido { opacity: 1; background: radial-gradient(circle, #ffe6ad, #ffcf73 62%, #efa95e); transition: opacity 1s ease-in; }
+.velo.fuera { opacity: 0; transition: opacity 1.3s ease-out; }
+.dialogo[data-gato="narra"]::before { display: none; }
+/* Prólogo: fundido a oscuro al cambiar de sitio (de la calle al ascensor, del ascensor al balcón) */
+.corte { position: absolute; inset: 0; pointer-events: none; background: #0b0e1f; opacity: 0; animation: corte .7s ease-in-out forwards; }
+@keyframes corte { 50% { opacity: 1 } 100% { opacity: 0 } }

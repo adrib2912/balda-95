@@ -136,13 +136,13 @@ export function crear(lienzo, { vale, decir }) {
         return irConLosGatos();
       }
       const { maquina } = tragaperras;
-      const tiembla = Math.min(1, t * 2) * Math.max(0, 1 - t / 4.5);
+      const tiembla = Math.min(1, t * 2) * Math.max(0, 1 - t / 3.4);
       maquina.rotation.z = Math.sin(t * 47) * 0.012 * tiembla;
       maquina.position.x = Math.sin(t * 61) * 0.012 * tiembla;
       if (!avalancha.llena()) return;
       if (maquina.visible) avisar("ambiente", "lluvia cielo");
       maquina.visible = false;
-      if (avalancha.segundos() < 5.4) return;
+      if (avalancha.segundos() < 3.9) return;
       avalancha.vaciar();
       irConLosGatos();
     },

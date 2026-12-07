@@ -7,7 +7,7 @@ import { crearSalon } from "./muebles3d.js";
 import { iluminar } from "./ventana3d.js";
 import { relleno } from "./peluche.js";
 import { crearRamo } from "./flores3d.js";
-import { CARTEL_RAMO, FIN_RAMO, NOTA_RAMO, ZARPAZOS, estadoRamo } from "./guion-ramo.js";
+import { CARTEL_RAMO, FIN_RAMO, MUSICA_RAMO, NOTA_RAMO, ZARPAZOS, estadoRamo } from "./guion-ramo.js";
 
 const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -310,6 +310,7 @@ export function crear(lienzo, { vale }) {
     /* Avisos y sonidos */
     if (T > 5.3) unaVez("pillada", () => !quieto && ruido.pillada());
     if (T > 6.1) unaVez("idea", () => !quieto && ruido.idea());
+    if (T >= MUSICA_RAMO) unaVez("cancion", () => avisar("cancion"));
     if (T >= NOTA_RAMO) unaVez("nota", () => avisar("nota"));
     if (T >= CARTEL_RAMO) unaVez("cartel", () => { avisar("cartel"); if (!quieto) ruido.cartel(); });
     if (T >= FIN_RAMO) unaVez("fin", () => avisar("fin"));

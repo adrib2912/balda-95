@@ -5,6 +5,7 @@ import { crearEscena } from "./escena3d.js";
 import { apertura, crearGato } from "./gatos3d.js";
 import { relleno } from "./peluche.js";
 import { crearPersona } from "./personas3d.js";
+import { crearPrologo } from "./prologo3d.js";
 import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js";
 import { iluminar } from "./ventana3d.js";
 
@@ -89,6 +90,8 @@ export function crear(lienzo, { vale, decir }) {
     m.position.copy(morena.raiz.position);
     m.rotation.y = 0.05;
   }
+  // Antes de la intro, el Madrid de juguete (prologo3d.js): usa a las dos, los gatitos y dos de estas luces, y luego las devuelve. Va después de la manta: la manta se pone donde está María.
+  const prologo = !vale.final && vale.prologo ? crearPrologo(s, { textos: vale.prologo, decir, clara, morena, naranja, negro, luces: [luzArbol, luzTele] }) : null;
 
   // Notas que salen del radiocasete y corazones
   const flota = (vale.final ? ["♪", "♥", "♫", "♪", "♥", "♫", "♥"] : []).map((signo, i) => {
@@ -133,6 +136,7 @@ export function crear(lienzo, { vale, decir }) {
   const mirar = new THREE.Vector3();
   const dir = new THREE.Vector3();
   s.filmar = (camara) => {
+    if (fase === "prologo") return prologo.filmar(camara);
     const [x, y, z, dx, dy, dz, ancho, alto] = ahora;
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
     const d = Math.max(alto / tan, ancho / (tan * camara.aspect));
@@ -149,7 +153,8 @@ export function crear(lienzo, { vale, decir }) {
 
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
   const lineas = vale.dialogo;
-  let fase = vale.final ? "radio" : "tele"; // tele, sofa, charla, camina, pregunta, entra, fin. Al final: radio, juntas
+  let fase = vale.final ? "radio" : prologo ? "prologo" : "tele";
+  let encendida = false; // tele, sofa, charla, camina, pregunta, entra, fin. Al final: radio, juntas
   let t = 0;
   let reloj = 0;
   let tCamina = -1;
@@ -306,6 +311,13 @@ export function crear(lienzo, { vale, decir }) {
   function alPintar(dt) {
     const quieto = dt > 1; // "reducir movimiento"
     if (primero) { primero = false; dt = Math.min(dt, 0.016); }
+    if (fase === "prologo") {
+      if (!prologo.pintar(dt, quieto)) return;
+      // Se ha entrado por la ventana: empieza el salón de siempre, con su villancico
+      prologo.quitar();
+      pasar("tele");
+      ruido.villancico(encendida && !parado);
+    }
     reloj += dt;
     t += dt;
     if (vale.final && !telon && reloj > 0.25) { telon = true; avisar("ambiente", "maqueta salon casa"); }
@@ -388,12 +400,14 @@ export function crear(lienzo, { vale, decir }) {
     activar(si) {
       if (si) relleno.value = 0.3;
       // En la intro suena un villancico en el radiocasete hasta que Adri le da a parar.
-      if (!vale.final) ruido.villancico(si && !parado);
+      encendida = si;
+      if (!vale.final) ruido.villancico(si && !parado && fase !== "prologo");
       s.activar(si);
     },
     calentar: s.calentar,
     // Solo se ve una vez por visita: al cerrar se suelta la memoria de la tarjeta gráfica.
     quitar() {
+      if (fase === "prologo") prologo.quitar(false);
       ruido.villancico(false);
       s.activar(false);
       relleno.value = 0.52;
@@ -402,7 +416,8 @@ export function crear(lienzo, { vale, decir }) {
     },
     responder() {},
     tocar(conBoton) {
-      if (fase === "tele") t = 9;
+      if (fase === "prologo") prologo.tocar();
+      else if (fase === "tele") t = 9;
       else if (fase === "charla" && dicho) {
         if (dicho.escribiendo) dicho.completar();
         else if (i < lineas.length - 1) seguir();

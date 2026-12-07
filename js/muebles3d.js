@@ -132,6 +132,78 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   }
   guirnalda([[-2.4, 3.75, -0.8], [-1.7, 3.4, -0.78], [-0.85, 3.6, -0.78], [0, 3.36, -0.76], [0.85, 3.6, -0.78], [1.8, 3.4, -0.8], [2.7, 3.62, -0.78], [3.6, 3.42, -0.78], [4.6, 3.7, -0.88]], 0.19, fondo);
 
+  /* ---------- Para que el salón no se vea vacío: cuadros, plantas, una mesita, cojines y calcetines ---------- */
+  // Todo genérico (láminas abstractas, nada de fotos ni recuerdos).
+  {
+    const ZP = PARED + 0.02;
+    // Tres láminas enmarcadas a la derecha de la ventana
+    const laminas = [
+      [0.42, 0.54, 1.18, 2.02, (c, W, H) => { c.fillStyle = "#f6e7cf"; c.fillRect(0, 0, W, H); c.fillStyle = "#ff8a3d"; c.beginPath(); c.arc(W / 2, H * 0.62, W * 0.32, Math.PI, 0); c.fill(); c.fillStyle = "#e9475a"; c.beginPath(); c.arc(W / 2, H * 0.62, W * 0.18, Math.PI, 0); c.fill(); c.fillStyle = "#1f7a4d"; c.fillRect(0, H * 0.62, W, H * 0.38); }],
+      [0.32, 0.32, 1.6, 2.24, (c, W, H) => { c.fillStyle = "#1f2a5e"; c.fillRect(0, 0, W, H); c.fillStyle = "#ffd21f"; c.beginPath(); c.arc(W * 0.62, H * 0.38, W * 0.16, 0, 7); c.fill(); c.fillStyle = "#fff6e8"; for (let k = 0; k < 14; k++) c.fillRect((k * 37) % W, (k * 53) % H, 3, 3); }],
+      [0.32, 0.42, 1.6, 1.78, (c, W, H) => { c.fillStyle = "#fbefe1"; c.fillRect(0, 0, W, H); c.strokeStyle = "#2f7a4a"; c.lineWidth = 5; c.beginPath(); c.moveTo(W / 2, H * 0.9); c.quadraticCurveTo(W * 0.45, H * 0.5, W / 2, H * 0.1); c.stroke(); c.fillStyle = "#3d9a5e"; for (let k = 0; k < 6; k++) { const y = H * (0.2 + k * 0.12); const l = k % 2 ? 1 : -1; c.beginPath(); c.ellipse(W / 2 + l * W * 0.14, y, W * 0.14, H * 0.04, l * 0.5, 0, 7); c.fill(); } }],
+    ];
+    for (const [w, h, x, y, pintar] of laminas) {
+      const t = lienzoDe(Math.round(w * 400), Math.round(h * 400), (c) => pintar(c, c.canvas.width, c.canvas.height));
+      caja(w + 0.06, h + 0.06, 0.03, 0.008, mate("#d9b98f"), x, y, ZP + 0.015, fondo);
+      lamina(w, h, mate("#ffffff", { map: t }), ZP + 0.032, fondo).position.set(x, y, ZP + 0.032);
+    }
+    // Una balda encima de la lámpara, con velas, un tarro con espigas y una planta colgante
+    const balda = { x: -1.25, y: 2.42 };
+    caja(0.8, 0.04, 0.18, 0.01, mate("#a8693f"), balda.x, balda.y, ZP + 0.09, fondo);
+    const sobre = balda.y + 0.02;
+    for (const [dx, h] of [[0.22, 0.12], [0.3, 0.08]]) {
+      malla(new THREE.CylinderGeometry(0.026, 0.026, h, 14), mate(CREMA), fondo, balda.x + dx, sobre + h / 2, ZP + 0.09);
+      malla(new THREE.SphereGeometry(0.012, 8, 6).scale(1, 1.8, 1), mate("#ffd27a", { emissive: "#ffb347", emissiveIntensity: 1.6 }), fondo, balda.x + dx, sobre + h + 0.02, ZP + 0.09);
+    }
+    malla(new THREE.CylinderGeometry(0.045, 0.04, 0.14, 14), mate("#cfe3e8", { roughness: 0.2, transparent: true, opacity: 0.7 }), fondo, balda.x, sobre + 0.07, ZP + 0.09);
+    for (let k = 0; k < 7; k++) malla(new THREE.CylinderGeometry(0.004, 0.004, 0.26, 4), mate("#d9b06a"), fondo, balda.x + (k - 3) * 0.012, sobre + 0.2, ZP + 0.09).rotation.z = (k - 3) * 0.08;
+    const hoja = mate("#2f8a4c", { roughness: 0.7 });
+    const gHoja = new THREE.SphereGeometry(0.03, 8, 6).scale(1.3, 0.55, 1);
+    malla(new THREE.CylinderGeometry(0.06, 0.045, 0.1, 16), mate("#c8673f"), fondo, balda.x - 0.26, sobre + 0.05, ZP + 0.09);
+    for (const l of [-1, 1]) for (let k = 0; k < 9; k++) {
+      const u = k / 8;
+      malla(gHoja, hoja, fondo, balda.x - 0.26 + l * (0.05 + u * 0.04), sobre + 0.08 - u * 0.5, ZP + 0.12).rotation.set(0.3, k, 1.2 * l);
+    }
+    // Mesita redonda a la derecha del sofá, con su lámpara encendida y una taza
+    const mesa = { x: 1.62, z: -0.42 };
+    malla(new THREE.CylinderGeometry(0.24, 0.24, 0.035, 32), mate("#a8693f"), grupo, mesa.x, 0.56, mesa.z);
+    malla(new THREE.CylinderGeometry(0.025, 0.04, 0.54, 12), mate("#2a2522"), grupo, mesa.x, 0.28, mesa.z);
+    malla(new THREE.CylinderGeometry(0.15, 0.17, 0.02, 24), mate("#2a2522"), grupo, mesa.x, 0.01, mesa.z);
+    malla(new THREE.SphereGeometry(0.07, 16, 12), mate("#e8dccb", { roughness: 0.4 }), grupo, mesa.x + 0.06, 0.64, mesa.z - 0.05);
+    malla(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 6), mate("#c9a24a", { metalness: 0.7 }), grupo, mesa.x + 0.06, 0.75, mesa.z - 0.05);
+    malla(new THREE.CylinderGeometry(0.08, 0.13, 0.15, 24, 1, true), mate("#ffe2a8", { emissive: "#ffb85c", emissiveIntensity: 0.9, side: THREE.DoubleSide }), grupo, mesa.x + 0.06, 0.88, mesa.z - 0.05);
+    malla(new THREE.CylinderGeometry(0.035, 0.03, 0.07, 16), mate(ROJO), grupo, mesa.x - 0.1, 0.612, mesa.z + 0.08);
+    malla(new THREE.TorusGeometry(0.02, 0.006, 6, 12), mate(ROJO), grupo, mesa.x - 0.14, 0.615, mesa.z + 0.08).rotation.y = Math.PI / 2;
+    // Una planta grande en el rincón, con hojas anchas
+    const planta = { x: 2.25, z: -0.62 };
+    malla(new THREE.CylinderGeometry(0.17, 0.13, 0.34, 24), mate("#efe6d6"), grupo, planta.x, 0.17, planta.z);
+    const gHojaG = new THREE.CircleGeometry(0.16, 16);
+    gHojaG.scale(0.75, 1, 1);
+    const hojaG = mate("#2a7a48", { side: THREE.DoubleSide, roughness: 0.6 });
+    for (let k = 0; k < 11; k++) {
+      const a = k * 2.4;
+      const alto = 0.55 + (k % 4) * 0.2;
+      const r = 0.12 + (k % 3) * 0.08;
+      malla(new THREE.CylinderGeometry(0.006, 0.008, alto, 5), mate("#3d6b3f"), grupo, planta.x + Math.cos(a) * r * 0.5, 0.3 + alto / 2, planta.z + Math.sin(a) * r * 0.5).rotation.set(Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25);
+      const h = malla(gHojaG, hojaG, grupo, planta.x + Math.cos(a) * r, 0.3 + alto, planta.z + Math.sin(a) * r);
+      h.rotation.set(-0.9, a, 0, "YXZ");
+    }
+    // Más cojines en el sofá y una cesta con una manta al lado del árbol
+    const cojin2 = caja(0.34, 0.34, 0.14, 0.07, mate("#1f7a4d"), 1.0, 0.77, -0.2);
+    cojin2.rotation.set(-0.22, -0.4, -0.15);
+    const cojin3 = caja(0.28, 0.28, 0.12, 0.06, mate(AMARILLO), 0.78, 0.74, -0.28);
+    cojin3.rotation.set(-0.2, -0.2, 0.1);
+    malla(new THREE.CylinderGeometry(0.2, 0.16, 0.26, 20), mate("#c49a64", { roughness: 0.95 }), grupo, -1.65, 0.13, 0.55);
+    for (const [dx, k] of [[-0.05, "#e9475a"], [0.06, CREMA]]) malla(new THREE.CapsuleGeometry(0.07, 0.2, 4, 10).rotateZ(1.2), mate(k), grupo, -1.65 + dx, 0.3, 0.55 + dx);
+    // Calcetines de Navidad colgados bajo la ventana
+    const calcetin = new THREE.Shape([[0, 0], [0.07, 0], [0.07, -0.16], [0.13, -0.2], [0.12, -0.25], [0.02, -0.25], [0, -0.2]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const gCalcetin = new THREE.ExtrudeGeometry(calcetin, { depth: 0.03, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 });
+    for (const [x, k] of [[-0.42, ROJO], [-0.14, VERDE], [0.14, ROJO], [0.42, VERDE]]) {
+      malla(gCalcetin, mate(k), fondo, x - 0.035, 0.98, ZP + 0.06);
+      caja(0.1, 0.04, 0.05, 0.015, mate(CREMA), x, 0.985, ZP + 0.075, fondo);
+    }
+  }
+
   /* ---------- Árbol ---------- */
 
   const arbol = new THREE.Group();
@@ -248,6 +320,67 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   cristal.position.y = 1.78;
   cristal.rotation.y = Math.PI;
   guirnalda([[-2, 2.95, 3.62], [-1, 2.6, 3.6], [0, 2.8, 3.62], [1, 2.6, 3.6], [2, 2.95, 3.62]], 0.2, delante);
+
+  // Encima de la tele (es lo primero que se ve): una balda con libros, una lámina, velas y una planta que cuelga,
+  // y estrellas de papel encendidas colgando del techo. Decoración de casa, nada personal.
+  {
+    const ZB = 3.6;
+    const YB = 2.47;
+    caja(1.76, 0.045, 0.2, 0.012, mate("#a8693f"), 0, YB, ZB, delante);
+    for (const x of [-0.72, 0.72]) caja(0.025, 0.08, 0.14, 0.005, mate("#2a2522"), x, YB - 0.06, ZB + 0.02, delante);
+    const arriba = YB + 0.0225;
+    // Libros de colores, uno tumbado encima
+    let x = 0.84;
+    for (const [color, w, h] of [[ROJO, 0.05, 0.2], [AMARILLO, 0.04, 0.17], ["#4fc3ff", 0.055, 0.21], [CREMA, 0.035, 0.16], [VERDE, 0.05, 0.19], ["#ff8fd0", 0.04, 0.18]]) {
+      caja(w, h, 0.14, 0.006, mate(color), x - w / 2, arriba + h / 2, ZB, delante);
+      x -= w + 0.006;
+    }
+    const tumbado = caja(0.15, 0.035, 0.12, 0.006, mate("#8a5535"), x - 0.1, arriba + 0.0175, ZB, delante);
+    tumbado.rotation.y = 0.2;
+    // Una lámina enmarcada, apoyada: noche de invierno con luna
+    const lamTex = lienzoDe(160, 200, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 200);
+      g.addColorStop(0, "#1c2a5e");
+      g.addColorStop(1, "#4b5aa0");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 160, 200);
+      c.fillStyle = "#fff4d6";
+      c.beginPath(); c.arc(110, 52, 18, 0, 7); c.fill();
+      c.fillStyle = "#e9edff";
+      c.beginPath(); c.moveTo(0, 200); c.lineTo(0, 140); c.lineTo(50, 100); c.lineTo(95, 150); c.lineTo(130, 120); c.lineTo(160, 145); c.lineTo(160, 200); c.fill();
+      c.fillStyle = "#1f7a4d";
+      for (const [px, py] of [[30, 170], [60, 180], [120, 175]]) { c.beginPath(); c.moveTo(px, py - 34); c.lineTo(px - 12, py); c.lineTo(px + 12, py); c.fill(); }
+    });
+    const cuadro = new THREE.Group();
+    cuadro.position.set(0.18, arriba, ZB + 0.03);
+    cuadro.rotation.set(-0.12, Math.PI, 0);
+    delante.add(cuadro);
+    caja(0.26, 0.32, 0.02, 0.006, mate(CREMA), 0, 0.16, 0, cuadro);
+    lamina(0.2, 0.26, mate("#ffffff", { map: lamTex }), 0.011, cuadro).position.y = 0.16;
+    // Velas con su llama
+    const llama = mate("#ffd27a", { emissive: "#ffb347", emissiveIntensity: 1.6 });
+    for (const [vx, vh] of [[-0.12, 0.12], [-0.2, 0.08], [-0.27, 0.1]]) {
+      malla(new THREE.CylinderGeometry(0.026, 0.026, vh, 16), mate(CREMA), delante, vx, arriba + vh / 2, ZB - 0.02);
+      malla(new THREE.SphereGeometry(0.012, 10, 8).scale(1, 1.8, 1), llama, delante, vx, arriba + vh + 0.02, ZB - 0.02);
+    }
+    // Planta en maceta, con las hojas cayendo por el borde
+    const hoja = mate("#2f8a4c", { roughness: 0.7 });
+    const gHoja = new THREE.SphereGeometry(0.03, 8, 6).scale(1.3, 0.55, 1);
+    malla(new THREE.CylinderGeometry(0.06, 0.045, 0.1, 18), mate("#c8673f"), delante, -0.6, arriba + 0.05, ZB);
+    for (let k = 0; k < 9; k++) malla(gHoja, hoja, delante, -0.6 + azar(-0.06, 0.06), arriba + 0.12 + azar(0, 0.05), ZB + azar(-0.05, 0.03)).rotation.set(azar(-1, 1), azar(0, 3), azar(-0.6, 0.6));
+    for (let k = 0; k < 10; k++) {
+      const u = k / 9;
+      malla(gHoja, hoja, delante, -0.68 - u * 0.2, arriba + 0.06 - u * 0.36, ZB - 0.06).rotation.set(0.4, azar(0, 3), 1.1 + azar(-0.4, 0.4));
+    }
+    // Estrellas de papel colgando del techo, encendidas
+    const papel = mate("#fff0cf", { emissive: "#ffc061", emissiveIntensity: 0.9, roughness: 0.6 });
+    const hilo = mate("#2a2522");
+    for (const [sx, sy, t] of [[0.98, 3.2, 1.0], [-0.3, 3.42, 0.8], [-1.0, 3.1, 0.9]]) {
+      const e = malla(new THREE.ExtrudeGeometry(estrella, { depth: 0.05, bevelSize: 0.015, bevelThickness: 0.02, bevelSegments: 2 }), papel, delante, sx, sy, 3.5);
+      e.scale.setScalar(1.25 * t);
+      malla(new THREE.CylinderGeometry(0.003, 0.003, 5.4 - sy, 4), hilo, delante, sx, (5.4 + sy) / 2 + 0.18, 3.52);
+    }
+  }
 
   /* ---------- Estantería con las cintas ---------- */
 
@@ -411,6 +544,42 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   const LAMPARA = { x: -1.2, y: 1.7 };
   lampara(fondo, LAMPARA.x, LAMPARA.y, PARED, 0);
   lampara(delante, -1.28, 1.85, 3.7, Math.PI);
+  // Junto a la tele, al otro lado del aplique: una lámpara de pie de trípode con la pantalla de tela encendida,
+  // y debajo del aplique una planta alta de hojas grandes. Sin luces nuevas: solo brillan (no cambian los programas).
+  {
+    const g = new THREE.Group();
+    g.position.set(1.13, 0, 3.5);
+    delante.add(g);
+    const roble = mate("#b07a4a", { roughness: 0.6 });
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + 0.4;
+      const pata = malla(new THREE.CylinderGeometry(0.012, 0.016, 1.3, 8).translate(0, 0.65, 0), roble, g, Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2);
+      pata.rotation.set(Math.sin(a) * 0.15, 0, -Math.cos(a) * 0.15);
+    }
+    malla(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 8), mate("#c9a35a", { metalness: 0.8, roughness: 0.3 }), g, 0, 1.5, 0);
+    const pantallaLamp = new THREE.CylinderGeometry(0.12, 0.17, 0.26, 28, 1, true);
+    malla(pantallaLamp, mate("#fff1d6", { emissive: "#ffc46b", emissiveIntensity: 0.85, side: THREE.DoubleSide, roughness: 0.9 }), g, 0, 1.86, 0).castShadow = false;
+    malla(new THREE.CircleGeometry(0.16, 24).rotateX(Math.PI / 2), mate("#fff6e0", { emissive: "#ffd27a", emissiveIntensity: 1.4 }), g, 0, 1.74, 0);
+    for (const y of [1.73, 1.99]) malla(new THREE.TorusGeometry(y < 1.8 ? 0.17 : 0.12, 0.005, 6, 28).rotateX(Math.PI / 2), mate("#c9a35a", { metalness: 0.8, roughness: 0.3 }), g, 0, y, 0);
+    const resplandor = lamina(1.3, 1.3, matHalo, 0, g);
+    resplandor.position.set(0, 1.86, 0.27);
+    resplandor.rotation.y = Math.PI;
+  }
+  {
+    const g = new THREE.Group();
+    g.position.set(-1.18, 0, 3.5);
+    delante.add(g);
+    malla(new THREE.CylinderGeometry(0.15, 0.12, 0.34, 20), mate("#e9e2d6", { roughness: 0.6 }), g, 0, 0.17, 0);
+    const hoja = mate("#2f7a4a", { roughness: 0.7, side: THREE.DoubleSide });
+    for (let k = 0; k < 8; k++) {
+      const a = k * 2.4;
+      const alto = 0.7 + (k % 3) * 0.22;
+      const tallo = malla(new THREE.CylinderGeometry(0.006, 0.009, alto, 6).translate(0, alto / 2, 0), mate("#3c6b3a"), g, 0, 0.3, 0);
+      tallo.rotation.set(Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3);
+      const h = malla(new THREE.SphereGeometry(0.1, 12, 8).scale(0.55, 1.5, 0.08), hoja, tallo, 0, alto + 0.1, 0);
+      h.rotation.set(0.2, a, 0.25);
+    }
+  }
   // La luz tenue que echa al salón. Va fuera de los grupos que se esconden, para no cambiar de luces a mitad.
   const tenue = new THREE.PointLight("#ffa850", 2.4, 3.6, 1.5);
   tenue.position.set(LAMPARA.x + 0.1, LAMPARA.y - 0.1, PARED + 0.45);

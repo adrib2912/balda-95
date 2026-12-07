@@ -332,7 +332,7 @@ export function crearAvalancha({ grupo, camara }) {
       boca = salida;
     },
     segundos: () => t,
-    llena: () => t > 4.9,
+    llena: () => t > 3.6,
     vaciar() { abierto = true; },
     vacia: () => abierto && bolas.every((b) => b.p.y < caja.abajo - b.r * 2),
     quitar() { enteras.visible = medias.visible = granos.visible = sueltas.visible = false; t = -1; bolas.length = 0; semillas.length = 0; abiertas = 0; },
@@ -342,7 +342,7 @@ export function crearAvalancha({ grupo, camara }) {
       if (t < 0.55) return;
       caja = medir();
       enteras.visible = medias.visible = granos.visible = sueltas.visible = true;
-      const tocan = t < 1.5 ? ((t - 0.55) / 0.95) * CHORRO : CHORRO + ((t - 1.5) / 2.3) * (CUANTAS - CHORRO);
+      const tocan = t < 1.5 ? ((t - 0.55) / 0.95) * CHORRO : CHORRO + ((t - 1.5) / 1.6) * (CUANTAS - CHORRO);
       while (bolas.length < Math.min(CUANTAS, tocan)) soltar(bolas.length);
       mover(dt);
       moverSemillas(dt);
