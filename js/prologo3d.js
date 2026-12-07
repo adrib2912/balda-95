@@ -26,7 +26,7 @@ const SEMAFORO = -0.6;
 const CASA = { x: 0, z: -0.45, ancho: 2.1, alto: 1.45, fondo: 1.5 };
 
 // Segundos desde que empieza. Las frases (intro.prologo) salen en estos momentos.
-// Al llegar, Adri baja del coche, sube en el ascensor escribiendo «ya he llegado» (asc → envia → ding)
+// Al llegar, Adri baja del coche, sube en el ascensor escribiendo su mensaje (asc → envia → ding)
 // y, ya en su balcón, le llega la respuesta de María.
 const T = {
   // Cada frase entra con su momento; en los huecos el cuadro se vacía (calla) y la escena va sola:
@@ -1649,7 +1649,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   mundo.add(mensaje);
 
 
-  /* ---------- El ascensor de Adri: de la calle a su piso, escribiendo «ya he llegado» ---------- */
+  /* ---------- El ascensor de Adri: de la calle a su piso, escribiendo su mensaje ---------- */
 
   // Una maqueta aparte, lejos de la ciudad (detrás de la cámara): el hueco del ascensor cortado por delante,
   // con sus plantas, y la cabina que sube. Adri dentro, con el móvil.
