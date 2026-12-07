@@ -36,7 +36,10 @@ const T = {
   deMaria: 5, sale: 10, para: 14.7, verde: 17.2, arranca: 17.6, llega: 23.6, baja: 24.3,
   asc: 24.9, subeAsc: [25.3, 29.6], primerPlano: [25.3, 27.6], pantalla: [25.75, 26.95], escribe: [25.5, 26.6], envia: 26.75, ding: 29.8,
   casa: 30.6, respuesta: 32.0,
-  lejos: 36.0, pliega: [39, 42.2], hunde: [41.4, 42.7], sube: 42.9, entra: 47.6, calor: 48.3, fin: 49.8,
+  lejos: 36.0, pliega: [39, 42.2], hunde: [41.4, 42.7], sube: 42.9,
+  // Desde asoma, tras el ventanal ya está el salón de verdad; en entra la cámara va hacia él, se abren las hojas y,
+  // en fin, el ventanal llena la pantalla y empieza el salón.
+  asoma: 47.3, entra: 47.4, fin: 49.8,
 };
 
 export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, luces }) {
@@ -1257,8 +1260,25 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   casa.scale.setScalar(0.001);
   casa.visible = false;
   mundo.add(casa);
-  const ventanaCasa = new THREE.Vector3(-0.46, 0.68, CASA.fondo / 2); // por aquí entra la cámara
+  const VENTANAL = { x: -0.6, y: 0.54, ancho: 0.42, alto: 0.6 }; // el del salón, por donde entra la cámara
+  const ventanaCasa = new THREE.Vector3(VENTANAL.x, VENTANAL.y, CASA.fondo / 2);
   const bombillasCasa = { malla: null, colores: [], encendidas: -1 };
+  const hojas = []; // las dos hojas del ventanal, que se abren al llegar
+  let guirnalda = null;
+  // El cristal del ventanal: primero, un cuarto pintado; al acercarse, el salón de verdad (portal.rt, pintado por salon3d.js),
+  // tomado de la pantalla en el mismo sitio. Así, cuando el ventanal llena la pantalla, ya es el salón y el cambio no se nota.
+  const portal = { rt: null, tam: new THREE.Vector2(1, 1) };
+  const matPortal = new THREE.ShaderMaterial({
+    uniforms: { salon: { value: null }, pintado: { value: null }, tam: { value: portal.tam }, mezcla: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform sampler2D salon; uniform sampler2D pintado; uniform vec2 tam; uniform float mezcla; varying vec2 vUv;
+      void main() {
+        gl_FragColor = vec4(texture2D(salon, gl_FragCoord.xy / tam).rgb, 1.0);
+        #include <tonemapping_fragment>
+        gl_FragColor.rgb = mix(texture2D(pintado, vUv).rgb, gl_FragColor.rgb, mezcla);
+        #include <colorspace_fragment>
+      }`,
+  });
   {
     const { ancho: w, alto: h, fondo: d } = CASA;
     const f = d / 2; // la fachada
@@ -1334,27 +1354,74 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       for (const [x, y, k] of [[58, 60, "#ff5a4d"], [70, 70, "#ffd21f"], [62, 76, "#4fc3ff"], [66, 50, "#ff8fd0"]]) { c.fillStyle = k; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); }
     });
     const matInterior = new THREE.MeshBasicMaterial({ map: interior, toneMapped: false });
+    matPortal.uniforms.pintado.value = interior;
     const blancoM = mate("#faf5ea");
     const verde = mate("#2f6b57");
+    const lamas = mate("#255647");
     const flor = brilla("#e0303a");
-    for (const x of [-0.5, 0.52]) {
-      const y = 0.68;
-      pieza(new THREE.PlaneGeometry(0.46, 0.36), matInterior, casa, x, y, f + 0.005);
-      pieza(new THREE.BoxGeometry(0.54, 0.05, 0.05), blancoM, casa, x, y + 0.2, f + 0.02);
-      pieza(new THREE.BoxGeometry(0.58, 0.04, 0.09), blancoM, casa, x, y - 0.2, f + 0.035);
-      for (const l of [-1, 1]) pieza(new THREE.BoxGeometry(0.04, 0.42, 0.05), blancoM, casa, x + l * 0.25, y, f + 0.02);
-      pieza(new THREE.BoxGeometry(0.02, 0.36, 0.03), blancoM, casa, x, y, f + 0.02);
-      pieza(new THREE.BoxGeometry(0.46, 0.02, 0.03), blancoM, casa, x, y + 0.02, f + 0.02);
+    const colores = ["#ff5a4d", "#ffd21f", "#4fc3ff", "#6be08a", "#ff8fd0"].map((k) => new THREE.Color(k));
+    // Ventana pintada por dentro: marco blanco con cruz, nieve en el dintel, contraventanas verdes y, si toca, jardinera
+    function ventanita(x, y, an, al, jardinera) {
+      pieza(new THREE.PlaneGeometry(an, al), matInterior, casa, x, y, f + 0.005);
+      pieza(new THREE.BoxGeometry(an + 0.08, 0.05, 0.05), blancoM, casa, x, y + al / 2 + 0.02, f + 0.02);
+      pieza(new THREE.BoxGeometry(an + 0.06, 0.015, 0.06), NIEVE, casa, x, y + al / 2 + 0.05, f + 0.025);
+      pieza(new THREE.BoxGeometry(an + 0.12, 0.04, 0.09), blancoM, casa, x, y - al / 2 - 0.02, f + 0.035);
+      for (const l of [-1, 1]) pieza(new THREE.BoxGeometry(0.04, al + 0.06, 0.05), blancoM, casa, x + l * (an / 2 + 0.02), y, f + 0.02);
+      pieza(new THREE.BoxGeometry(0.02, al, 0.03), blancoM, casa, x, y, f + 0.02);
+      pieza(new THREE.BoxGeometry(an, 0.02, 0.03), blancoM, casa, x, y + 0.02, f + 0.02);
       // Contraventanas abiertas, con lamas
+      const ca = an * 0.37;
       for (const l of [-1, 1]) {
-        const cv = pieza(new THREE.BoxGeometry(0.17, 0.44, 0.025), verde, casa, x + l * 0.36, y, f + 0.015);
-        for (let k = 0; k < 7; k++) pieza(new THREE.BoxGeometry(0.15, 0.012, 0.012), mate("#255647"), cv, 0, -0.18 + k * 0.06, 0.016);
+        const cv = pieza(new THREE.BoxGeometry(ca, al + 0.08, 0.025), verde, casa, x + l * (an / 2 + 0.04 + ca / 2), y, f + 0.015);
+        const n = Math.round(al / 0.06) + 1;
+        for (let k = 0; k < n; k++) pieza(new THREE.BoxGeometry(ca - 0.02, 0.012, 0.012), lamas, cv, 0, -(al / 2) + k * ((al) / (n - 1)), 0.016);
       }
-      // Jardinera
-      pieza(new THREE.BoxGeometry(0.5, 0.08, 0.1), mate("#7a4a32"), casa, x, y - 0.26, f + 0.07);
-      for (let k = 0; k < 6; k++) pieza(new THREE.SphereGeometry(0.035, 8, 6), k % 2 ? flor : mate("#2f7a4a"), casa, x - 0.2 + k * 0.08, y - 0.2, f + 0.08);
-      pieza(new THREE.BoxGeometry(0.5, 0.015, 0.1), NIEVE, casa, x, y - 0.165, f + 0.07);
+      if (jardinera) {
+        pieza(new THREE.BoxGeometry(an + 0.04, 0.08, 0.1), mate("#7a4a32"), casa, x, y - al / 2 - 0.08, f + 0.07);
+        const flores = Math.round(an / 0.08);
+        for (let k = 0; k < flores; k++) pieza(new THREE.SphereGeometry(0.035, 8, 6), k % 2 ? flor : mate("#2f7a4a"), casa, x - an / 2 + 0.03 + k * ((an - 0.06) / (flores - 1)), y - al / 2 - 0.02, f + 0.08);
+        pieza(new THREE.BoxGeometry(an + 0.04, 0.015, 0.1), NIEVE, casa, x, y - al / 2 + 0.015, f + 0.07);
+      } else pieza(new THREE.BoxGeometry(an + 0.1, 0.015, 0.08), NIEVE, casa, x, y - al / 2 + 0.008, f + 0.04);
     }
+    ventanita(0.66, 0.56, 0.34, 0.34, true); // la cocina
+    ventanita(-0.55, 1.13, 0.3, 0.26, false); // arriba, los dormitorios
+    ventanita(0.55, 1.13, 0.3, 0.26, false);
+
+    // El ventanal del salón, de dos hojas. Detrás no hay un dibujo: al acercarse se ve el salón de verdad,
+    // que salon3d.js pinta aparte (portal) y aquí se pega en el cristal según dónde cae en la pantalla.
+    const VT = VENTANAL;
+    pieza(new THREE.PlaneGeometry(VT.ancho, VT.alto), matPortal, casa, VT.x, VT.y, f + 0.004);
+    pieza(new THREE.BoxGeometry(VT.ancho + 0.1, 0.06, 0.06), blancoM, casa, VT.x, VT.y + VT.alto / 2 + 0.03, f + 0.02);
+    pieza(new THREE.BoxGeometry(VT.ancho + 0.08, 0.018, 0.07), NIEVE, casa, VT.x, VT.y + VT.alto / 2 + 0.068, f + 0.025);
+    pieza(new THREE.BoxGeometry(VT.ancho + 0.14, 0.04, 0.1), blancoM, casa, VT.x, VT.y - VT.alto / 2 - 0.02, f + 0.04);
+    pieza(new THREE.BoxGeometry(VT.ancho + 0.12, 0.016, 0.1), NIEVE, casa, VT.x, VT.y - VT.alto / 2 + 0.008, f + 0.04);
+    for (const l of [-1, 1]) pieza(new THREE.BoxGeometry(0.045, VT.alto + 0.06, 0.05), blancoM, casa, VT.x + l * (VT.ancho / 2 + 0.022), VT.y, f + 0.02);
+    const cristalM = new THREE.MeshStandardMaterial({ color: "#dbe8ff", transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.2, depthWrite: false });
+    for (const l of [-1, 1]) {
+      // La bisagra, en el lado; la hoja va hacia el centro
+      const g = new THREE.Group();
+      g.position.set(VT.x + l * VT.ancho / 2, VT.y, f + 0.022);
+      casa.add(g);
+      const a = VT.ancho / 2;
+      const cx = -l * a / 2;
+      for (const y of [-VT.alto / 2 + 0.012, VT.alto / 2 - 0.012]) pieza(new THREE.BoxGeometry(a, 0.024, 0.02), blancoM, g, cx, y, 0);
+      for (const x of [cx - a / 2 + 0.012, cx + a / 2 - 0.012]) pieza(new THREE.BoxGeometry(0.024, VT.alto, 0.02), blancoM, g, x, 0, 0);
+      for (const y of [-VT.alto / 6, VT.alto / 6]) pieza(new THREE.BoxGeometry(a, 0.014, 0.014), blancoM, g, cx, y, 0);
+      pieza(new THREE.PlaneGeometry(a, VT.alto), cristalM, g, cx, 0, -0.004);
+      g.userData.lado = l;
+      hojas.push(g);
+    }
+    // Una guirnalda de bombillas colgando sobre el ventanal
+    {
+      const n = 9;
+      const b = s.copias(new THREE.SphereGeometry(0.016, 8, 6).scale(1, 1.3, 1), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true }), n, casa, (o, i) => {
+        const u = i / (n - 1);
+        o.position.set(VT.x + (u - 0.5) * (VT.ancho + 0.06), VT.y + VT.alto / 2 + 0.02 - Math.sin(u * Math.PI) * 0.05, f + 0.065);
+      }, false);
+      for (let i = 0; i < n; i++) b.setColorAt(i, colores[i % 5]);
+      guirnalda = b; // al entrar se desvanece: de cerca pasaría por delante como globos
+    }
+
     // La puerta: madera con cuarterones, un cristalito encendido, pomo dorado y la corona
     const madera = mate("#7a4a32");
     pieza(new THREE.BoxGeometry(0.4, 0.68, 0.06), blancoM, casa, 0.01, 0.34 + 0.05, f + 0.01);
@@ -1364,22 +1431,69 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     pieza(new THREE.SphereGeometry(0.018, 8, 6), mate("#e2b850", { metalness: 0.8, roughness: 0.3 }), casa, 0.13, 0.33, f + 0.06);
     const corona = pieza(new THREE.TorusGeometry(0.075, 0.025, 8, 20), mate("#2f7a4a", { flatShading: true }), casa, 0.01, 0.46, f + 0.07);
     pieza(new THREE.BoxGeometry(0.05, 0.035, 0.02), flor, corona, 0, -0.075, 0.01);
-    // Escalones y tejadillo sobre la puerta, con nieve
-    for (let k = 0; k < 2; k++) pieza(new THREE.BoxGeometry(0.52 - k * 0.06, 0.05, 0.24 - k * 0.1), mate("#b9b2a6"), casa, 0.01, 0.025 + k * 0.05, f + 0.12 - k * 0.05);
-    const tejadillo = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-0.3, 0), new THREE.Vector2(0.3, 0), new THREE.Vector2(0, 0.16)]), { depth: 0.26, bevelEnabled: false });
-    tejadillo.translate(0.01, 0.78, f);
+    // Escalones y un porche: dos postes blancos y un tejadillo a dos aguas, con nieve en cada lado
+    for (let k = 0; k < 2; k++) pieza(new THREE.BoxGeometry(0.56 - k * 0.06, 0.05, 0.3 - k * 0.1), mate("#b9b2a6"), casa, 0.01, 0.025 + k * 0.05, f + 0.15 - k * 0.05);
+    const PORCHE = { ancho: 0.36, alto: 0.18, fondo: 0.3, y: 0.8 };
+    const tejadillo = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-PORCHE.ancho, 0), new THREE.Vector2(PORCHE.ancho, 0), new THREE.Vector2(0, PORCHE.alto)]), { depth: PORCHE.fondo, bevelEnabled: false });
+    tejadillo.translate(0.01, PORCHE.y, f);
     pieza(tejadillo, new THREE.MeshStandardMaterial({ map: teja, roughness: 0.8 }), casa);
-    pieza(new THREE.BoxGeometry(0.5, 0.03, 0.24), NIEVE, casa, 0.01, 0.86, f + 0.13).rotation.z = 0;
-    for (const l of [-1, 1]) pieza(new THREE.BoxGeometry(0.025, 0.12, 0.2), blancoM, casa, 0.01 + l * 0.24, 0.72, f + 0.1);
-    // Farolillo junto a la puerta
-    pieza(new THREE.BoxGeometry(0.06, 0.09, 0.06), mate("#2a2522", { metalness: 0.5 }), casa, 0.29, 0.62, f + 0.05);
-    pieza(new THREE.BoxGeometry(0.045, 0.06, 0.045), brilla("#ffd48a"), casa, 0.29, 0.615, f + 0.055);
-    // Abetos en maceta a los lados de la puerta
+    const caida = Math.atan2(PORCHE.alto, PORCHE.ancho);
     for (const l of [-1, 1]) {
-      const x = 0.01 + l * 0.33;
-      pieza(new THREE.CylinderGeometry(0.06, 0.05, 0.09, 12), mate("#b85b3a"), casa, x, 0.045, f + 0.14);
-      pieza(new THREE.ConeGeometry(0.075, 0.22, 9), mate("#24503a", { flatShading: true }), casa, x, 0.2, f + 0.14);
-      pieza(new THREE.ConeGeometry(0.035, 0.07, 9), NIEVE, casa, x, 0.29, f + 0.14);
+      pieza(new THREE.BoxGeometry(Math.hypot(PORCHE.ancho, PORCHE.alto) + 0.03, 0.03, PORCHE.fondo + 0.02), NIEVE, casa, 0.01 + l * PORCHE.ancho / 2, PORCHE.y + PORCHE.alto / 2 + 0.02, f + PORCHE.fondo / 2).rotation.z = -l * caida;
+      pieza(new THREE.BoxGeometry(0.04, PORCHE.y, 0.04), blancoM, casa, 0.01 + l * 0.3, PORCHE.y / 2, f + PORCHE.fondo - 0.04);
+      pieza(new THREE.BoxGeometry(0.06, 0.03, 0.06), blancoM, casa, 0.01 + l * 0.3, 0.015, f + PORCHE.fondo - 0.04);
+    }
+    pieza(new THREE.BoxGeometry(PORCHE.ancho * 2, 0.03, 0.03), blancoM, casa, 0.01, PORCHE.y - 0.005, f + PORCHE.fondo - 0.04);
+    // Un farolillo colgando del porche
+    pieza(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 4), mate("#2a2522"), casa, 0.01, PORCHE.y - 0.04, f + PORCHE.fondo - 0.08);
+    pieza(new THREE.BoxGeometry(0.06, 0.08, 0.06), mate("#2a2522", { metalness: 0.5 }), casa, 0.01, PORCHE.y - 0.11, f + PORCHE.fondo - 0.08);
+    pieza(new THREE.BoxGeometry(0.045, 0.055, 0.045), brilla("#ffd48a"), casa, 0.01, PORCHE.y - 0.11, f + PORCHE.fondo - 0.08);
+    // Abetos en maceta a los lados de los escalones
+    for (const l of [-1, 1]) {
+      const x = 0.01 + l * 0.39;
+      pieza(new THREE.CylinderGeometry(0.06, 0.05, 0.09, 12), mate("#b85b3a"), casa, x, 0.045, f + 0.3);
+      pieza(new THREE.ConeGeometry(0.075, 0.22, 9), mate("#24503a", { flatShading: true }), casa, x, 0.2, f + 0.3);
+      pieza(new THREE.ConeGeometry(0.035, 0.07, 9), NIEVE, casa, x, 0.29, f + 0.3);
+    }
+    // Un muñeco de nieve en el jardín, con bufanda roja, gorro y nariz de zanahoria
+    {
+      const m = new THREE.Group();
+      m.position.set(0.84, 0, f + 0.3);
+      m.rotation.y = -0.35;
+      casa.add(m);
+      const blanco = mate("#f6f8ff", { roughness: 0.9, emissive: "#7d8cc4", emissiveIntensity: 0.25 });
+      pieza(new THREE.SphereGeometry(0.1, 16, 12), blanco, m, 0, 0.085, 0);
+      pieza(new THREE.SphereGeometry(0.072, 16, 12), blanco, m, 0, 0.225, 0);
+      pieza(new THREE.SphereGeometry(0.052, 16, 12), blanco, m, 0, 0.33, 0);
+      pieza(new THREE.TorusGeometry(0.05, 0.016, 8, 18).rotateX(Math.PI / 2), mate("#d0303a"), m, 0, 0.285, 0);
+      pieza(new THREE.BoxGeometry(0.03, 0.07, 0.012), mate("#d0303a"), m, 0.03, 0.25, 0.045).rotation.z = 0.25;
+      pieza(new THREE.ConeGeometry(0.012, 0.06, 8).rotateX(Math.PI / 2), mate("#f08a2a"), m, 0, 0.33, 0.075);
+      for (const l of [-1, 1]) pieza(new THREE.SphereGeometry(0.007, 6, 4), mate("#1d1b22"), m, l * 0.018, 0.345, 0.047);
+      for (const y of [0.2, 0.235]) pieza(new THREE.SphereGeometry(0.007, 6, 4), mate("#1d1b22"), m, 0, y, 0.071);
+      pieza(new THREE.CylinderGeometry(0.05, 0.05, 0.008, 16), mate("#1d1b22"), m, 0, 0.372, 0);
+      pieza(new THREE.CylinderGeometry(0.032, 0.034, 0.05, 16), mate("#1d1b22"), m, 0, 0.4, 0);
+      for (const l of [-1, 1]) pieza(new THREE.CylinderGeometry(0.004, 0.003, 0.12, 4), madera, m, l * 0.1, 0.25, 0).rotation.z = l * 1.0;
+    }
+    // Un abeto grande junto a la valla, con bombillas
+    {
+      const x = -1.3;
+      const z = f + 0.2;
+      pieza(new THREE.CylinderGeometry(0.03, 0.035, 0.14, 8), madera, casa, x, 0.07, z);
+      const hoja = mate("#24503a", { flatShading: true });
+      [[0.3, 0.38, 0.32], [0.24, 0.32, 0.56], [0.16, 0.26, 0.77]].forEach(([r, al, y]) => {
+        pieza(new THREE.ConeGeometry(r, al, 9), hoja, casa, x, y, z);
+        pieza(new THREE.ConeGeometry(r * 0.55, al * 0.4, 9), NIEVE, casa, x, y + al * 0.3, z);
+      });
+      const n = 14;
+      const b = s.copias(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), n, casa, (o, i) => {
+        const u = i / n;
+        const y = 0.18 + u * 0.68;
+        const r = 0.3 * (1 - u * 0.75) - 0.02;
+        const a = i * 2.4;
+        o.position.set(x + Math.sin(a) * r, y, z + Math.abs(Math.cos(a)) * r);
+      }, false);
+      for (let i = 0; i < n; i++) b.setColorAt(i, colores[(i * 2) % 5]);
+      pieza(new THREE.OctahedronGeometry(0.04), brilla("#ffd21f"), casa, x, 0.93, z);
     }
     // Valla blanca con nieve, abierta en el camino de la puerta, y el buzón
     const tablas = [];
@@ -1400,7 +1514,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       bombillas.push([l * s * Math.cos(inclina), h + CUMBRE - s * Math.sin(inclina) - 0.035, f + 0.16]);
     }
     bombillas.sort((a, b) => a[1] - b[1]); // de abajo arriba: se encienden en ese orden
-    const colores = ["#ff5a4d", "#ffd21f", "#4fc3ff", "#6be08a", "#ff8fd0"].map((k) => new THREE.Color(k));
     const luces = new THREE.Group();
     casa.add(luces);
     const b = s.copias(new THREE.SphereGeometry(0.022, 8, 6).scale(1, 1.3, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), bombillas.length, luces, (o, i) => o.position.set(...bombillas[i]), false);
@@ -1735,17 +1848,55 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   // Lo que se esconde de Adri en el plano de la pantalla, con cómo estaba
   const escondida = [];
   const enseñarAdri = () => { for (const [o, v] of escondida.splice(0)) o.visible = v; };
-  function devolver() {
+  // Las figuras vuelven a su sitio del salón. Hasta que se acaba el prólogo solo se ven en el salón de detrás del ventanal.
+  let vueltas = false;
+  function devolverFiguras() {
     enseñarAdri();
     for (const { p, padre, pos, rot, escala } of prestadas) {
       padre.add(p.raiz);
       p.raiz.position.copy(pos);
       p.raiz.rotation.copy(rot);
       p.raiz.scale.copy(escala);
-      p.raiz.visible = true;
+      p.raiz.visible = false;
     }
-    for (const [o, v] of salon) o.visible = v;
     movil.removeFromParent();
+    vueltas = true;
+  }
+  function devolver() {
+    if (!vueltas) devolverFiguras();
+    for (const { p } of prestadas) p.raiz.visible = true;
+    for (const [o, v] of salon) o.visible = v;
+  }
+  // Para pintar el salón de detrás del ventanal: se esconde el Madrid de juguete y se pone el salón con su luz; luego, al revés.
+  let lucesPrologo = null;
+  function verSalon(si) {
+    mundo.visible = !si;
+    for (const [o, v] of salon) o.visible = si && v;
+    for (const { p } of prestadas) p.raiz.visible = si;
+    if (si) {
+      lucesPrologo = [luzA, luzB].map((l) => [l.position.clone(), l.intensity, l.distance]);
+      lucesPrologo.push([s.sol.color.clone(), s.sol.intensity, escena.environmentIntensity, cielo && [cielo.color.clone(), cielo.groundColor.clone(), cielo.intensity]]);
+      lucesDeDia();
+    } else {
+      [luzA, luzB].forEach((l, i) => { const [p, n, d] = lucesPrologo[i]; l.position.copy(p); l.intensity = n; l.distance = d; });
+      const [color, sol, ambiente, c] = lucesPrologo[2];
+      s.sol.color.copy(color);
+      s.sol.intensity = sol;
+      escena.environmentIntensity = ambiente;
+      if (cielo) { cielo.color.copy(c[0]); cielo.groundColor.copy(c[1]); cielo.intensity = c[2]; }
+    }
+  }
+  // Pinta el salón (ya puesto con verSalon) en portal.rt, del tamaño de la pantalla
+  function retratar(cam) {
+    renderer.getDrawingBufferSize(portal.tam);
+    if (!portal.rt) {
+      portal.rt = new THREE.WebGLRenderTarget(portal.tam.x, portal.tam.y, { type: THREE.HalfFloatType, samples: 4 });
+      matPortal.uniforms.salon.value = portal.rt.texture;
+    } else if (portal.rt.width !== portal.tam.x || portal.rt.height !== portal.tam.y) portal.rt.setSize(portal.tam.x, portal.tam.y);
+    renderer.shadowMap.needsUpdate = true;
+    renderer.setRenderTarget(portal.rt);
+    renderer.render(escena, cam);
+    renderer.setRenderTarget(null);
   }
 
   // Luces: las dos del salón (árbol y tele) se usan aquí y luego vuelven. Mismo número de luces: nada que recompilar.
@@ -1767,13 +1918,16 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     luzA.distance = 3.2;
     luzB.distance = 3.5;
   }
-  function deDia() {
+  function lucesDeDia() {
     luzA.position.copy(antes.a[0]); luzA.intensity = antes.a[1]; luzA.distance = antes.a[2];
     luzB.position.copy(antes.b[0]); luzB.intensity = antes.b[1]; luzB.distance = antes.b[2];
     s.sol.color.copy(antes.sol[0]);
     s.sol.intensity = antes.sol[1];
     escena.environmentIntensity = antes.ambiente;
     if (cielo) { cielo.color.copy(antesCielo[0]); cielo.groundColor.copy(antesCielo[1]); cielo.intensity = antesCielo[2]; }
+  }
+  function deDia() {
+    lucesDeDia();
     s.sombras = antes.sombras;
     renderer.shadowMap.needsUpdate = true;
     camara.fov = antes.fov;
@@ -1900,7 +2054,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
         requestAnimationFrame(() => velo?.classList.add("abierto"));
       }
     }
-    una("calor", () => velo?.classList.add("calido"));
 
     // Frases
     while (dicha < frases.length && reloj >= T.frases[dicha]) dicho = decir(frases[dicha++]);
@@ -1936,7 +2089,12 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     una("arriba", () => { ascensor.visible = false; meta = PLANOS.adri; ahora = [...meta]; ritmo = 1.1; }, T.casa);
     una("lejos", () => { meta = PLANOS.lejos; ritmo = 0.55; });
     una("sube", () => { meta = PLANOS.casa; ritmo = 0.8; });
-    if (reloj > T.entra) entrar = Math.min(1, entrar + dt / 1.9);
+    entrar = clamp((reloj - T.entra) / (T.fin - T.entra), 0, 1);
+    for (const g of hojas) g.rotation.y = g.userData.lado * 1.9 * suave((entrar - 0.08) / 0.45);
+    if (guirnalda) { guirnalda.material.opacity = 1 - suave((entrar - 0.35) / 0.3); guirnalda.visible = entrar < 0.65; }
+    matPortal.uniforms.mezcla.value = suave((reloj - T.entra) / 0.7);
+    // Ya no hacen falta aquí: vuelven al salón, que se ve por el ventanal
+    una("vuelven", devolverFiguras, T.asoma);
     ahora = quieto ? [...meta] : ahora.map((v, k) => damp(v, meta[k], ritmo, dt));
 
     // El coche: espera, saluda, se va, para en rojo y llega
@@ -1994,81 +2152,84 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       p.needsUpdate = true;
     }
 
-    // Los gatitos miran el coche, le dicen adiós con la patita y maúllan
-    vCoche.copy(coche.position).setY(0.4);
-    coche.parent.localToWorld(vCoche.copy(coche.position).setY(0.4));
-    const despedida = reloj > 6 && reloj < 12.5;
-    const patita = (a, b) => smoothstep(reloj, a, a + 0.4) * (1 - smoothstep(reloj, b, b + 0.5));
-    una("miau", () => ruido.maullar("naranja"), 7.0);
-    una("miau2", () => ruido.maullar("negro", 0.05), 8.1);
-    naranja.pintar(dt, reloj, { objetivo: vCoche, habla: 0, cara: despedida ? "ilusion" : "normal", feliz: reloj > 7 && reloj < 7.6, inclina: 0.12, rapidez: 3, quieto, saluda: patita(6.6, 11.6) });
-    negro.pintar(dt, reloj + 3, { objetivo: vCoche, habla: 0, cara: reloj > 12 ? "pena" : "normal", feliz: reloj > 8.1 && reloj < 8.7, inclina: -0.1, rapidez: 3, quieto, saluda: patita(7.6, 11.2) });
+    // Las figuras, mientras están aquí (desde asoma vuelven al salón de detrás del ventanal)
+    if (!vueltas) {
+      // Los gatitos miran el coche, le dicen adiós con la patita y maúllan
+      vCoche.copy(coche.position).setY(0.4);
+      coche.parent.localToWorld(vCoche.copy(coche.position).setY(0.4));
+      const despedida = reloj > 6 && reloj < 12.5;
+      const patita = (a, b) => smoothstep(reloj, a, a + 0.4) * (1 - smoothstep(reloj, b, b + 0.5));
+      una("miau", () => ruido.maullar("naranja"), 7.0);
+      una("miau2", () => ruido.maullar("negro", 0.05), 8.1);
+      naranja.pintar(dt, reloj, { objetivo: vCoche, habla: 0, cara: despedida ? "ilusion" : "normal", feliz: reloj > 7 && reloj < 7.6, inclina: 0.12, rapidez: 3, quieto, saluda: patita(6.6, 11.6) });
+      negro.pintar(dt, reloj + 3, { objetivo: vCoche, habla: 0, cara: reloj > 12 ? "pena" : "normal", feliz: reloj > 8.1 && reloj < 8.7, inclina: -0.1, rapidez: 3, quieto, saluda: patita(7.6, 11.2) });
 
-    // María: apoyada en la barandilla, sigue el coche con la mirada y le dice adiós con la mano
-    {
-      const adios = smoothstep(reloj, 5.6, 6.0) * (1 - smoothstep(reloj, 11.6, 12.1));
-      ventanaMaria.pasamanos(-0.08, manoM);
-      if (adios > 0.02) ventanaMaria.v.localToWorld(manoM2.set(0.2 + Math.sin(reloj * 8) * 0.06, 0.25, 0.3));
-      else ventanaMaria.pasamanos(0.1, manoM2);
-      morena.pintar(dt, reloj, { objetivo: vCoche, cara: reloj > 12 ? "pena" : "ilusion", feliz: reloj > 7.4 && reloj < 8.2, inclina: 0.08, quieto, depie: 1, manos: [manoM, manoM2], pesoManos: 1 });
-    }
-    // Adri: en el coche mira a la ventana y saluda; aparca, se baja, sube en el ascensor escribiendo
-    // y, en su balcón, lee la respuesta con el móvil en las manos
-    ventanaMaria.v.localToWorld(cM.set(0, 0.05, 0));
-    if (reloj < T.asc) {
-      const saluda = smoothstep(reloj, 6.0, 6.4) * (1 - smoothstep(reloj, 9.4, 9.8));
-      coche.localToWorld(mano.set(0.05 + Math.sin(reloj * 9) * 0.06, 0.52, -0.38));
-      clara.pintar(dt, reloj, { objetivo: reloj < 10 ? cM : coche.localToWorld(caraAdri.set(2, 0.3, 0)), cara: "ilusion", feliz: reloj > 8 && reloj < 9.4, quieto, manos: [mano, null], pesoManos: saluda });
-      una("baja", () => { clara.raiz.visible = false; ruido.enganche?.(); });
-    } else {
-      // Las manos, a los lados del móvil (y los pulgares, tecleando)
-      const tecleando = reloj > T.escribe[0] && reloj < T.escribe[1] && !quieto;
-      clara.raiz.updateWorldMatrix(true, false);
-      clara.raiz.localToWorld(mano.set(-0.05, 0.16 + (tecleando ? Math.max(0, Math.sin(reloj * 31)) * 0.012 : 0), 0.23));
-      clara.raiz.localToWorld(manoB.set(0.05, 0.16 + (tecleando ? Math.max(0, Math.sin(reloj * 27 + 1)) * 0.012 : 0), 0.23));
-      movil.getWorldPosition(hacia);
-      if (reloj < T.casa) {
-        una("subeAdri", () => {
-          cabina.add(clara.raiz);
-          clara.raiz.position.set(-0.03, CADERA, 0.02);
-          clara.raiz.rotation.set(0, 0.25, 0);
-          clara.raiz.scale.setScalar(PERSONA);
-          clara.raiz.visible = true;
-          clara.raiz.add(movil);
-          movil.visible = true;
-          luzA.intensity = 2.2;
-        }, T.asc);
-        // La cabina sube del 0 al 6; el indicador cuenta las plantas
-        const y = 6 * PA.alto * suave((reloj - T.subeAsc[0]) / (T.subeAsc[1] - T.subeAsc[0]));
-        cabina.position.y = y;
-        pintarPlanta(Math.min(6, Math.floor(y / PA.alto + 0.35)));
-        cabina.localToWorld(luzA.position.set(0, ASC.alto - 0.05, 0.24));
-        luzA.intensity = 2.2;
-        luzA.distance = 1.6;
-        // Una luz suave por delante, para que se le vea la cara
-        cabina.localToWorld(luzB.position.set(0, 0.5, 0.6));
-        luzB.intensity = 2.4;
-        luzB.distance = 1.6;
-        if (tecleando && Math.floor(reloj * 6) !== Math.floor((reloj - dt) * 6)) ruido.tecla?.();
-        una("ding", () => ruido.cajita?.([[0, 1319, 1.4, 0.07], [0.3, 1047, 1.8, 0.07]]));
-        // Mira el móvil; al enviar, sonríe; cuando suena el ding, levanta la vista
-        clara.pintar(dt, reloj, { objetivo: reloj > T.ding - 0.2 ? camara.position : hacia, cara: "ilusion", feliz: reloj > T.envia + 0.2 && reloj < T.envia + 1.4, inclina: reloj < T.envia ? 0.08 : 0, quieto, depie: 1, manos: [mano, manoB], pesoManos: 1 });
+      // María: apoyada en la barandilla, sigue el coche con la mirada y le dice adiós con la mano
+      {
+        const adios = smoothstep(reloj, 5.6, 6.0) * (1 - smoothstep(reloj, 11.6, 12.1));
+        ventanaMaria.pasamanos(-0.08, manoM);
+        if (adios > 0.02) ventanaMaria.v.localToWorld(manoM2.set(0.2 + Math.sin(reloj * 8) * 0.06, 0.25, 0.3));
+        else ventanaMaria.pasamanos(0.1, manoM2);
+        morena.pintar(dt, reloj, { objetivo: vCoche, cara: reloj > 12 ? "pena" : "ilusion", feliz: reloj > 7.4 && reloj < 8.2, inclina: 0.08, quieto, depie: 1, manos: [manoM, manoM2], pesoManos: 1 });
+      }
+      // Adri: en el coche mira a la ventana y saluda; aparca, se baja, sube en el ascensor escribiendo
+      // y, en su balcón, lee la respuesta con el móvil en las manos
+      ventanaMaria.v.localToWorld(cM.set(0, 0.05, 0));
+      if (reloj < T.asc) {
+        const saluda = smoothstep(reloj, 6.0, 6.4) * (1 - smoothstep(reloj, 9.4, 9.8));
+        coche.localToWorld(mano.set(0.05 + Math.sin(reloj * 9) * 0.06, 0.52, -0.38));
+        clara.pintar(dt, reloj, { objetivo: reloj < 10 ? cM : coche.localToWorld(caraAdri.set(2, 0.3, 0)), cara: "ilusion", feliz: reloj > 8 && reloj < 9.4, quieto, manos: [mano, null], pesoManos: saluda });
+        una("baja", () => { clara.raiz.visible = false; ruido.enganche?.(); });
       } else {
-        una("casa", () => {
-          ventanaAdri.v.add(clara.raiz);
-          clara.raiz.position.set(0.02, ventanaAdri.suelo + CADERA, 0.1);
-          clara.raiz.rotation.set(0, 0.3, 0);
-          clara.raiz.scale.setScalar(PERSONA);
-          luzA.distance = 3.2;
-          luzA.position.set(ADRI.ventana, VA.y + 0.05, ADRI.z + ADRI.fondo / 2 + 0.4);
-          ruido.tecla?.();
-        });
-        const luz = smoothstep(reloj, T.casa, T.casa + 0.5);
-        ventanaAdri.encender(luz * (reloj < T.casa + 0.3 ? (Math.sin(reloj * 60) > 0 ? 1 : 0.4) : 1));
-        luzA.intensity = 3 * luz;
-        // Mira hacia el barrio de María, luego el móvil cuando llega la respuesta, y al final a nosotros
-        const objetivo = reloj < T.respuesta - 0.2 ? hacia.set(12, 1.2, 0) : reloj < T.lejos ? hacia : camara.position;
-        clara.pintar(dt, reloj, { objetivo, cara: "ilusion", feliz: reloj > T.respuesta + 0.4 && reloj < T.respuesta + 1.8, quieto, depie: 1, manos: [mano, manoB], pesoManos: 1 });
+        // Las manos, a los lados del móvil (y los pulgares, tecleando)
+        const tecleando = reloj > T.escribe[0] && reloj < T.escribe[1] && !quieto;
+        clara.raiz.updateWorldMatrix(true, false);
+        clara.raiz.localToWorld(mano.set(-0.05, 0.16 + (tecleando ? Math.max(0, Math.sin(reloj * 31)) * 0.012 : 0), 0.23));
+        clara.raiz.localToWorld(manoB.set(0.05, 0.16 + (tecleando ? Math.max(0, Math.sin(reloj * 27 + 1)) * 0.012 : 0), 0.23));
+        movil.getWorldPosition(hacia);
+        if (reloj < T.casa) {
+          una("subeAdri", () => {
+            cabina.add(clara.raiz);
+            clara.raiz.position.set(-0.03, CADERA, 0.02);
+            clara.raiz.rotation.set(0, 0.25, 0);
+            clara.raiz.scale.setScalar(PERSONA);
+            clara.raiz.visible = true;
+            clara.raiz.add(movil);
+            movil.visible = true;
+            luzA.intensity = 2.2;
+          }, T.asc);
+          // La cabina sube del 0 al 6; el indicador cuenta las plantas
+          const y = 6 * PA.alto * suave((reloj - T.subeAsc[0]) / (T.subeAsc[1] - T.subeAsc[0]));
+          cabina.position.y = y;
+          pintarPlanta(Math.min(6, Math.floor(y / PA.alto + 0.35)));
+          cabina.localToWorld(luzA.position.set(0, ASC.alto - 0.05, 0.24));
+          luzA.intensity = 2.2;
+          luzA.distance = 1.6;
+          // Una luz suave por delante, para que se le vea la cara
+          cabina.localToWorld(luzB.position.set(0, 0.5, 0.6));
+          luzB.intensity = 2.4;
+          luzB.distance = 1.6;
+          if (tecleando && Math.floor(reloj * 6) !== Math.floor((reloj - dt) * 6)) ruido.tecla?.();
+          una("ding", () => ruido.cajita?.([[0, 1319, 1.4, 0.07], [0.3, 1047, 1.8, 0.07]]));
+          // Mira el móvil; al enviar, sonríe; cuando suena el ding, levanta la vista
+          clara.pintar(dt, reloj, { objetivo: reloj > T.ding - 0.2 ? camara.position : hacia, cara: "ilusion", feliz: reloj > T.envia + 0.2 && reloj < T.envia + 1.4, inclina: reloj < T.envia ? 0.08 : 0, quieto, depie: 1, manos: [mano, manoB], pesoManos: 1 });
+        } else {
+          una("casa", () => {
+            ventanaAdri.v.add(clara.raiz);
+            clara.raiz.position.set(0.02, ventanaAdri.suelo + CADERA, 0.1);
+            clara.raiz.rotation.set(0, 0.3, 0);
+            clara.raiz.scale.setScalar(PERSONA);
+            luzA.distance = 3.2;
+            luzA.position.set(ADRI.ventana, VA.y + 0.05, ADRI.z + ADRI.fondo / 2 + 0.4);
+            ruido.tecla?.();
+          });
+          const luz = smoothstep(reloj, T.casa, T.casa + 0.5);
+          ventanaAdri.encender(luz * (reloj < T.casa + 0.3 ? (Math.sin(reloj * 60) > 0 ? 1 : 0.4) : 1));
+          luzA.intensity = 3 * luz;
+          // Mira hacia el barrio de María, luego el móvil cuando llega la respuesta, y al final a nosotros
+          const objetivo = reloj < T.respuesta - 0.2 ? hacia.set(12, 1.2, 0) : reloj < T.lejos ? hacia : camara.position;
+          clara.pintar(dt, reloj, { objetivo, cara: "ilusion", feliz: reloj > T.respuesta + 0.4 && reloj < T.respuesta + 1.8, quieto, depie: 1, manos: [mano, manoB], pesoManos: 1 });
+        }
       }
     }
     una("envia", () => ruido.idea?.());
@@ -2134,7 +2295,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
         polvo.visible = algo;
         polvo.material.opacity = 0.85;
       }
-      una("brota", () => { casa.visible = true; casa.scale.setScalar(1); ruido.brotar?.(); luzA.position.set(ventanaCasa.x, ventanaCasa.y, CASA.z + ventanaCasa.z + 0.4); }, T.sube);
+      una("brota", () => { casa.visible = true; casa.scale.setScalar(1); ruido.brotar?.(); luzA.position.set(0, 0.9, CASA.z + CASA.fondo / 2 + 0.6); }, T.sube);
       if (casa.visible) {
         // Sale de la nieve con un rebote; luego se encienden las bombillas del alero, de abajo arriba
         const k = quieto ? 1 : muelle((reloj - T.sube) * 0.9);
@@ -2145,7 +2306,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
           bombillasCasa.colores.forEach((c, i) => bombillasCasa.malla.setColorAt(i, i < n ? c : apagada));
           bombillasCasa.malla.instanceColor.needsUpdate = true;
         }
-        luzA.intensity = 3 * clamp(k, 0, 1);
+        luzA.intensity = 2 * clamp(k, 0, 1) * (1 - 0.6 * entrar); // al acercarse, menos: si no, quema la fachada
         // Humo de la chimenea
         const p = humo.geometry.attributes.position;
         for (let i = 0; i < 5; i++) {
@@ -2184,7 +2345,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     if (entrar > 0) {
       const e = entrar * entrar * (3 - 2 * entrar);
       casa.localToWorld(mirar.copy(ventanaCasa));
-      dir.copy(mirar).add(new THREE.Vector3(0, 0, 0.05));
+      dir.copy(mirar).add(new THREE.Vector3(0, 0, 0.16)); // lo bastante lejos para no cortar el cristal (el plano cercano está a 0,1)
       camara.position.lerp(dir, e);
       camara.lookAt(mirar.x, mirar.y, mirar.z - 1);
     }
@@ -2194,11 +2355,17 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     pintar,
     filmar,
     tocar() { if (dicho?.escribiendo) dicho.completar(); },
+    // El salón de detrás del ventanal: asoma() dice si hay que pintarlo (y cuánto se ha entrado, de 0 a 1);
+    // salon3d.js lo pone en marcha entre verSalon(true) y verSalon(false) y lo pinta con retratar(cámara).
+    asoma: () => (reloj >= T.asoma && !terminado ? entrar : null),
+    verSalon,
+    retratar,
     // Todo vuelve a su sitio para el salón. velo: si se sale bien (con la luz cálida) o de golpe (Saltar).
     quitar(conCalma = true) {
       devolver();
       deDia();
       mundo.removeFromParent();
+      portal.rt?.dispose();
       for (const d of cortes) d.remove();
       mundo.traverse((o) => {
         o.geometry?.dispose();

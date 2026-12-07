@@ -90,6 +90,7 @@ export function crear(lienzo, { vale, decir }) {
     m.position.copy(morena.raiz.position);
     m.rotation.y = 0.05;
   }
+  const OBJETIVO = [s.camara.fov, s.camara.near]; // los del salón (el prólogo los cambia)
   // Antes de la intro, el Madrid de juguete (prologo3d.js): usa a las dos, los gatitos y dos de estas luces, y luego las devuelve. Va después de la manta: la manta se pone donde está María.
   const prologo = !vale.final && vale.prologo ? crearPrologo(s, { textos: vale.prologo, decir, clara, morena, naranja, negro, luces: [luzArbol, luzTele] }) : null;
 
@@ -135,8 +136,7 @@ export function crear(lienzo, { vale, decir }) {
   }
   const mirar = new THREE.Vector3();
   const dir = new THREE.Vector3();
-  s.filmar = (camara) => {
-    if (fase === "prologo") return prologo.filmar(camara);
+  function filmarSalon(camara) {
     const [x, y, z, dx, dy, dz, ancho, alto] = ahora;
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
     const d = Math.max(alto / tan, ancho / (tan * camara.aspect));
@@ -147,7 +147,25 @@ export function crear(lienzo, { vale, decir }) {
     dir.set(dx, dy, dz).normalize();
     camara.position.copy(mirar).addScaledVector(dir, d);
     camara.lookAt(mirar);
-  };
+  }
+  s.filmar = (camara) => (fase === "prologo" ? prologo.filmar(camara) : filmarSalon(camara));
+  // Al final del prólogo el salón ya se ve por el ventanal de la casa: se pinta aparte, con su cámara,
+  // que va acercándose a la vez que la del prólogo y acaba justo en el primer plano del salón.
+  const camSalon = new THREE.PerspectiveCamera();
+  function pintarPortal(entrar, dt, quieto) {
+    prologo.verSalon(true);
+    reloj += dt;
+    fase = "tele"; // lo que se ve por el ventanal es el principio del salón: mirando a la tele
+    vivir(dt, quieto);
+    fase = "prologo";
+    camSalon.copy(s.camara);
+    [camSalon.fov, camSalon.near] = OBJETIVO;
+    camSalon.updateProjectionMatrix();
+    filmarSalon(camSalon);
+    camSalon.position.sub(mirar).multiplyScalar(1 + 0.9 * (1 - suaviza(entrar))).add(mirar);
+    prologo.retratar(camSalon);
+    prologo.verSalon(false);
+  }
 
   /* ---------- Guion ---------- */
 
@@ -312,7 +330,10 @@ export function crear(lienzo, { vale, decir }) {
     const quieto = dt > 1; // "reducir movimiento"
     if (primero) { primero = false; dt = Math.min(dt, 0.016); }
     if (fase === "prologo") {
-      if (!prologo.pintar(dt, quieto)) return;
+      const listo = prologo.pintar(dt, quieto);
+      const entrar = prologo.asoma();
+      if (entrar !== null) pintarPortal(entrar, dt, quieto);
+      if (!listo) return;
       // Se ha entrado por la ventana: empieza el salón de siempre, con su villancico
       prologo.quitar();
       pasar("tele");
@@ -360,6 +381,11 @@ export function crear(lienzo, { vale, decir }) {
       anda.paso = va > 0 && va < 1 && !quieto ? t * 13 : null;
       if (t > 2) { pasar("fin"); avisar("fin"); }
     }
+    vivir(dt, quieto);
+  }
+
+  // Lo que pasa en el salón en cada fotograma: la cámara, los muebles, ellas y los gatitos
+  function vivir(dt, quieto) {
     ahora = salida ? salida.de.map((v, k) => lerp(v, salida.a[k], salida.u)) : ahora.map((v, k) => damp(v, meta[k], ritmo, dt));
     salon.pintar(quieto ? 0 : reloj, { haciaTele: fase === "tele", aviso: fase === "pregunta" });
     luzTele.intensity = 3.2 + (quieto ? 0 : Math.sin(reloj * 9) * 0.5 + Math.sin(reloj * 23) * 0.4);
