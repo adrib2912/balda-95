@@ -348,7 +348,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     for (const [x0, x1] of tramos) for (let x = x0 + 0.02; x < x1; x += 0.045) barrotes.push(x);
     s.copias(new THREE.BoxGeometry(0.009, BALCON.alto, 0.009), rojo, barrotes.length, g, (o, i) => o.position.set(barrotes[i], 0.3 + BALCON.alto / 2, zv), false);
     for (const x of [-1.25, -0.6, 0.42, 0.82, 1.25]) pieza(new THREE.BoxGeometry(0.06, PISO.bajo - 0.3, 0.06), rojo, g, x, 0.3 + (PISO.bajo - 0.3) / 2, zv);
-    for (let k = 0; k < 3; k++) pieza(new THREE.BoxGeometry(0.4, 0.1, 0.3 - k * 0.09), mate("#d8cfc2"), g, 0.62, 0.05 + k * 0.1, frente + 0.3 - (0.3 - k * 0.09) / 2 + 0.15);
+    for (let k = 0; k < 3; k++) pieza(new THREE.BoxGeometry(0.4, 0.1 * (k + 1), 0.1), mate("#d8cfc2"), g, 0.62, 0.05 * (k + 1), frente + 0.55 - k * 0.1);
     const toldo = lienzo(64, 64, (c) => { for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? "#efe3cf" : "#8a5a3c"; c.fillRect(k * 8, 0, 8, 64); } });
     const matToldo = new THREE.MeshStandardMaterial({ map: toldo, roughness: 0.9, side: THREE.DoubleSide });
     for (let p = 0; p < 2; p++) {
@@ -1675,6 +1675,8 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     for (const o of s.grupo.children) if (!o.isLight && !raices.includes(o)) { salon.push([o, o.visible]); o.visible = false; }
   }
   function prestar() {
+    clara.vestir("calle");
+    morena.vestir("calle");
     const vm = ventanaMaria.v;
     vm.add(morena.raiz);
     morena.raiz.position.set(0.02, ventanaMaria.suelo + CADERA, 0.12);
@@ -1718,6 +1720,8 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       p.raiz.visible = false;
     }
     movil.removeFromParent();
+    clara.vestir("pijama");
+    morena.vestir("pijama");
     vueltas = true;
   }
   function devolver() {
@@ -1917,7 +1921,12 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       morena.raiz.updateWorldMatrix(true, false);
       objetivo = morena.raiz.localToWorld(vB.set(0, 0.52, 0.1));
     } else if (reloj < T.escalera[0]) ir(p0, p1, tramo(...T.terraza));
-    else if (reloj < T.rodea[0]) ir(p1, p2, tramo(...T.escalera));
+    else if (reloj < T.rodea[0]) {
+      ir(p1, p2, tramo(...T.escalera));
+      const e = clamp((r.position.z - MARIA.z - MARIA.fondo / 2 - 0.3) / 0.1, 0, 3);
+      const k = Math.floor(e);
+      r.position.y = CADERA + (p0.y - CADERA) * (1 - (Math.min(k, 3) + smoothstep(e - k, 0.55, 1)) / 3);
+    }
     else if (reloj < T.montarse[0]) {
       const u = tramo(...T.rodea);
       if (u < 0.32) ir(p2, p3, u / 0.32);

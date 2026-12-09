@@ -2,6 +2,10 @@ import * as THREE from "three";
 import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
+const CALLE = {
+  clara: { cuerpo: { color: "#1d2846", costura: "#121a30", abrigo: true }, mangas: { color: "#1d2846", costura: "#121a30", acolchada: true }, pantalon: "#4b6690" },
+  morena: { cuerpo: { color: "#17171a", costura: "#08080a", abrigo: false, logo: true }, mangas: { color: "#8f8d94", costura: "#6f6d74", acolchada: false }, pantalon: "#222228", gorro: "#cbbfab" },
+};
 const ASPECTO = {
   morena: { piel: "#d9986c", rubor: "#d9694f", pelo: "#18161c", reflejo: "#4a4450", iris: ["#8a5a35", "#3b2115"], ceja: "#2a1a15", labio: "#b8564f", pijama: "#d42a3c", aro: true, raya: 0.03 },
   clara: { piel: "#f5c8ac", rubor: "#f08a80", pelo: "#18161c", reflejo: "#4a4450", iris: ["#a9b777", "#57683f"], ceja: "#241c1e", labio: "#cf6a6c", pijama: "#1f7a4d", aro: false, raya: -0.01 },
@@ -58,11 +62,13 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   };
   const tela = (borde) => (p) => ({ color: color.copy(C.pijama).lerp(crema, Math.max(lunares(p), borde(p))), largo: 0.02 + 0.012 * borde(p) });
   const pelito = { capas: ligera ? 5 : 7, densidad: 105, raiz: 0.72 };
-  const tronco = ponerPelo(moldear(
-    (p) => fundir(0.07, elipsoide(p, 0, 0.22, 0, 0.165, 0.22, 0.14), elipsoide(p, 0, 0.07, 0, 0.2, 0.13, 0.17)),
+  const torso = (p) => fundir(0.07, elipsoide(p, 0, 0.22, 0, 0.165, 0.22, 0.14), elipsoide(p, 0, 0.07, 0, 0.2, 0.13, 0.17));
+  const tronco = ponerPelo(moldear(torso,
     [-0.26, -0.1, -0.22], [0.26, 0.48, 0.22], ligera ? 0.034 : 0.026, tela((p) => smoothstep(p.y, 0.36, 0.385))), pelito);
   raiz.add(tronco);
-  for (const [y, z] of [[0.1, 0.19], [0.2, 0.17], [0.3, 0.146]]) poner(new THREE.SphereGeometry(0.017, 14, 10), mat("#ffd36b", { roughness: 0.3 }), raiz, 0, y, z);
+  const pijama = [tronco];
+  const piezas = [];
+  for (const [y, z] of [[0.1, 0.19], [0.2, 0.17], [0.3, 0.146]]) pijama.push(poner(new THREE.SphereGeometry(0.017, 14, 10), mat("#ffd36b", { roughness: 0.3 }), raiz, 0, y, z));
 
   const miembro = (largo, r0, r1) => moldear((p) => palo(p, [0, 0, 0], [0, -largo, 0], r0, r1), [-0.13, -largo - 0.13, -0.13], [0.13, 0.13, 0.13], ligera ? 0.032 : 0.024, tela((p) => smoothstep(-p.y, largo - 0.035, largo - 0.01)));
   const gBrazo = miembro(0.2, 0.066, 0.06);
@@ -78,7 +84,10 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   for (const l of [-1, 1]) {
     const b = new THREE.Group();
     b.position.set(l * 0.155, 0.32, 0);
-    b.add(ponerPelo(gBrazo, pelito));
+    const pb = ponerPelo(gBrazo, pelito);
+    b.add(pb);
+    pijama.push(pb);
+    piezas.push({ grupo: b, largo: 0.2, r0: 0.066, r1: 0.06, brazo: true });
     poner(new THREE.SphereGeometry(0.056, 20, 14).scale(1, 1.1, 0.9), matPiel, b, 0, -0.275, 0);
     poner(new THREE.SphereGeometry(0.022, 12, 10).scale(1, 1.5, 1), matPiel, b, -l * 0.045, -0.262, 0.026);
     raiz.add(b);
@@ -91,15 +100,24 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     p.position.set(l * 0.1, 0.03, 0.01);
     let bajo = p;
     if (articulada) {
-      p.add(ponerPelo(gMuslo, pelito));
+      const pm = ponerPelo(gMuslo, pelito);
+      p.add(pm);
       bajo = new THREE.Group();
       bajo.position.y = -0.12;
-      bajo.add(ponerPelo(gPantorrilla, pelito));
+      const pp = ponerPelo(gPantorrilla, pelito);
+      bajo.add(pp);
+      pijama.push(pm, pp);
+      piezas.push({ grupo: p, largo: 0.12, r0: 0.088, r1: 0.078 }, { grupo: bajo, largo: 0.09, r0: 0.078, r1: 0.075, pie: -0.17 });
       p.add(bajo);
       rodillas.push(bajo);
-    } else p.add(ponerPelo(gPierna, pelito));
-    poner(new THREE.SphereGeometry(0.078, 22, 16).scale(0.95, 0.85, 1.45), matCalcetin, bajo, 0, articulada ? -0.17 : -0.29, 0.04);
-    poner(new THREE.TorusGeometry(0.066, 0.014, 8, 24).rotateX(Math.PI / 2), matRaya, bajo, 0, articulada ? -0.125 : -0.245, 0);
+    } else {
+      const pp = ponerPelo(gPierna, pelito);
+      p.add(pp);
+      pijama.push(pp);
+      piezas.push({ grupo: p, largo: 0.21, r0: 0.088, r1: 0.075, pie: -0.29 });
+    }
+    pijama.push(poner(new THREE.SphereGeometry(0.078, 22, 16).scale(0.95, 0.85, 1.45), matCalcetin, bajo, 0, articulada ? -0.17 : -0.29, 0.04));
+    pijama.push(poner(new THREE.TorusGeometry(0.066, 0.014, 8, 24).rotateX(Math.PI / 2), matRaya, bajo, 0, articulada ? -0.125 : -0.245, 0));
     raiz.add(p);
     piernas.push(p);
   }
@@ -222,9 +240,102 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   const haciaMano = new THREE.Vector3();
   const abajoBrazo = new THREE.Vector3(0, -1, 0);
   const giroBrazo = new THREE.Quaternion();
+
+
+  let calle = null;
+  function hacerCalle() {
+    const R = CALLE[nombre];
+    const ropa = [];
+    const malla = (g, m, padre) => { const o = poner(g, m, padre); o.receiveShadow = true; ropa.push(o); return o; };
+    const lisa = (rugosa) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rugosa });
+    const base = new THREE.Color();
+    const oscuro = new THREE.Color();
+    const banda = (y, alto) => Math.abs(Math.sin((Math.PI * y) / alto));
+    const tinte = (claro, costura, k) => color.copy(base.set(claro)).lerp(oscuro.set(costura), k);
+
+    const C0 = R.cuerpo;
+    const alto = C0.abrigo ? 0.075 : 0.085;
+    const cuerpo = (p) => {
+      let d = torso(p) - (C0.abrigo ? 0.034 : 0.03) - 0.012 * Math.sqrt(banda(p.y + 0.02, alto));
+      d = fundir(0.05, d, palo(p, [0, 0.36, 0], [0, 0.455, 0], 0.105, 0.098));
+      if (C0.abrigo) d = fundir(0.06, d, palo(p, [0, 0.02, 0], [0, -0.08, 0], 0.225, 0.235));
+      return Math.max(d, (C0.abrigo ? -0.1 : -0.05) - p.y);
+    };
+    malla(moldear(cuerpo, [-0.33, -0.14, -0.3], [0.33, 0.5, 0.3], 0.018, (p) => {
+      const costura = 1 - smoothstep(banda(p.y + 0.02, alto), 0, 0.35);
+      const cremallera = p.z > 0 && Math.abs(p.x) < 0.008 ? 0.7 : 0;
+      return { color: tinte(C0.color, C0.costura, Math.max(costura * 0.8, cremallera)), largo: 0 };
+    }), lisa(0.38), raiz);
+    if (C0.logo) {
+      const c = Object.assign(document.createElement("canvas"), { width: 128, height: 64 }).getContext("2d");
+      c.fillStyle = "#f4f4f4";
+      c.fillRect(6, 6, 44, 44);
+      c.strokeStyle = C0.color;
+      c.lineWidth = 5;
+      for (const r of [14, 26, 38]) { c.beginPath(); c.arc(6, 50, r, -Math.PI / 2, 0); c.stroke(); }
+      c.fillStyle = "#f4f4f4";
+      for (const [y, w] of [[10, 64], [25, 52], [40, 60]]) c.fillRect(58, y, w, 8);
+      const tex = new THREE.CanvasTexture(c.canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const q = { x: 0.085, y: 0.32, z: 0.4 };
+      for (let i = 0; i < 40; i++) q.z -= cuerpo(q) * 0.8;
+      const logo = malla(new THREE.PlaneGeometry(0.07, 0.035), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.6 }), raiz);
+      logo.position.set(q.x, q.y, q.z + 0.004);
+      logo.rotation.y = 0.4;
+      logo.castShadow = false;
+    }
+
+    const M = R.mangas;
+    for (const { grupo, largo, r0, r1, brazo, pie } of piezas) {
+      if (brazo) {
+        const hueco = M.acolchada ? 0.03 : 0.016;
+        const fin = largo + 0.025;
+        malla(moldear((p) => palo(p, [0, 0.02, 0], [0, -fin, 0], r0 + hueco, r1 + hueco * 0.8) - (M.acolchada ? 0.01 * Math.sqrt(banda(p.y, 0.07)) : 0),
+          [-0.15, -fin - 0.15, -0.15], [0.15, 0.15, 0.15], 0.016, (p) => {
+            const k = M.acolchada
+              ? 1 - smoothstep(banda(p.y, 0.07), 0, 0.35)
+              : smoothstep(-p.y, fin - 0.035, fin - 0.025) * (0.5 + 0.5 * Math.sin(Math.atan2(p.x, p.z) * 14));
+            return { color: tinte(M.color, M.costura, k * 0.8), largo: 0 };
+          }), lisa(M.acolchada ? 0.38 : 0.92), grupo);
+        continue;
+      }
+      const fin = pie === undefined ? largo + 0.01 : largo + 0.03;
+      malla(moldear((p) => palo(p, [0, 0.01, 0], [0, -fin, 0], r0 + 0.012, r1 + 0.016),
+        [-0.15, -fin - 0.15, -0.15], [0.15, 0.15, 0.15], 0.018, () => ({ color: color.set(R.pantalon), largo: 0 })), lisa(0.85), grupo);
+      if (pie !== undefined) {
+        const zapa = malla(new THREE.SphereGeometry(0.08, 22, 16).scale(0.95, 0.8, 1.45), new THREE.MeshStandardMaterial({ color: "#f3f1ec", roughness: 0.55 }), grupo);
+        zapa.position.set(0, pie + 0.005, 0.04);
+        const suela = malla(new THREE.CylinderGeometry(0.075, 0.075, 0.022, 24).scale(1, 1, 1.5), new THREE.MeshStandardMaterial({ color: "#c9c3b8", roughness: 0.8 }), grupo);
+        suela.position.set(0, pie - 0.045, 0.045);
+      }
+    }
+
+    if (R.gorro) {
+      const corte = (p) => CARA + 0.15 + 0.22 * p.z;
+      const gorro = (p) => {
+        const q = { x: p.x, y: p.y - CARA, z: p.z };
+        const copa = Math.max(fundir(0.08, elipsoide(q, 0, 0.05, -0.025, 0.372, 0.36, 0.347), elipsoide(q, 0, 0.3, -0.05, 0.2, 0.13, 0.2)), corte(p) - p.y);
+        const vuelta = Math.max(elipsoide(q, 0, 0.045, -0.02, 0.392, 0.38, 0.367), corte(p) - p.y - 0.012, p.y - corte(p) - 0.085);
+        return Math.min(copa, vuelta);
+      };
+      malla(moldear(gorro, [-0.45, CARA - 0.3, -0.45], [0.45, CARA + 0.5, 0.45], 0.016, (p) => {
+        const canale = 0.5 + 0.5 * Math.sin(Math.atan2(p.x, p.z) * (p.y - corte(p) < 0.08 ? 30 : 22));
+        return { color: tinte(R.gorro, "#7d7262", canale * 0.35), largo: 0 };
+      }), lisa(0.95), cuello);
+    }
+    return ropa;
+  }
+  function vestir(modo) {
+    const deCalle = modo === "calle";
+    if (deCalle && !calle) calle = hacerCalle();
+    for (const o of pijama) o.visible = !deCalle;
+    for (const o of calle || []) o.visible = deCalle;
+  }
+
   return {
     raiz,
     manos,
+    vestir,
     pintar(dt, t, { objetivo, habla = 0, cara = "normal", feliz = false, inclina = 0, depie = 0, paso = null, quieto, arrodilla = 0, manos: metasManos, pesoManos = 1, timida = 0 }) {
       const aire = Math.sin((quieto ? 0 : t) * 1.9 + (P.aro ? 0 : 2));
       tronco.scale.set(1 + aire * 0.008, 1 + aire * 0.01, 1 + aire * 0.014);
