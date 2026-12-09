@@ -5,10 +5,14 @@ const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const CALLE = {
   clara: { cuerpo: { color: "#1d2846", costura: "#121a30", abrigo: true }, mangas: { color: "#1d2846", costura: "#121a30", acolchada: true }, pantalon: "#4b6690" },
   morena: { cuerpo: { color: "#17171a", costura: "#08080a", abrigo: false, logo: true }, mangas: { color: "#8f8d94", costura: "#6f6d74", acolchada: false }, pantalon: "#222228", gorro: "#cbbfab" },
+  vecina: { cuerpo: { color: "#b8323a", costura: "#7e1f26", abrigo: true }, mangas: { color: "#b8323a", costura: "#7e1f26", acolchada: true }, pantalon: "#3a3340", gorro: "#f2efe6" },
+  chico: { cuerpo: { color: "#3b6e8f", costura: "#244a62", abrigo: true }, mangas: { color: "#3b6e8f", costura: "#244a62", acolchada: true }, pantalon: "#2c3145", gorro: "#e8c547" },
 };
 const ASPECTO = {
   morena: { piel: "#d9986c", rubor: "#d9694f", pelo: "#18161c", reflejo: "#4a4450", iris: ["#8a5a35", "#3b2115"], ceja: "#2a1a15", labio: "#b8564f", pijama: "#d42a3c", aro: true, raya: 0.03 },
   clara: { piel: "#f5c8ac", rubor: "#f08a80", pelo: "#18161c", reflejo: "#4a4450", iris: ["#a9b777", "#57683f"], ceja: "#241c1e", labio: "#cf6a6c", pijama: "#1f7a4d", aro: false, raya: -0.01 },
+  vecina: { piel: "#f2c9a8", rubor: "#ee8f7c", pelo: "#7a4a2c", reflejo: "#b07a50", iris: ["#6f8fb0", "#34506b"], ceja: "#5a3520", labio: "#c95c5e", pijama: "#b8323a", aro: false, raya: 0.02 },
+  chico: { piel: "#c98f68", rubor: "#c26a50", pelo: "#231a17", reflejo: "#4d3d36", iris: ["#6a4a30", "#2e1c10"], ceja: "#1e1512", labio: "#a85a4e", pijama: "#3b6e8f", aro: false, raya: 0.06, corto: true },
 };
 const CARAS = {
   normal: { arriba: 0.14, abajo: 0, ceja: 0, pena: 0.02, ojos: 1 },
@@ -50,7 +54,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   };
   const raiz = new THREE.Group();
   const matPiel = mat(P.piel, { roughness: 0.62 });
-
 
 
   const lunares = (p) => {
@@ -123,7 +126,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   }
 
 
-
   const cuello = new THREE.Group();
   cuello.position.y = CUELLO;
   raiz.add(cuello);
@@ -146,6 +148,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     const atras = palo({ x: q.x * 0.36, y: q.y, z: q.z }, [0, -0.05, -0.2], [0, -0.66, -0.255], 0.1, 0.058);
     const mechon = palo(a, [0.3, 0.02, 0.05], [0.165, -0.5, 0.16], 0.056, 0.026, 1.2);
     const lado = palo(a, [0.28, 0, -0.08], [0.2, -0.46, -0.15], 0.076, 0.04);
+    if (P.corto) return fundir(0.05, -fundir(0.035, -casco, arco), palo(q, [0, -0.02, -0.18], [0, -0.2, -0.2], 0.13, 0.11));
     return fundir(0.05, -fundir(0.035, -casco, arco), atras, mechon, lado);
   };
   const gPelo = moldear(melena, [-0.44, -0.56, -0.42], [0.44, 0.76, 0.4], ligera ? 0.032 : 0.025, (p) => {
@@ -155,7 +158,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     return { color: color.copy(C.pelo).lerp(C.reflejo, clamp(hebra * hebra * 0.5 + brillo * 0.7, 0, 1)), largo: 0 };
   });
   poner(gPelo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.9 }), cuello).receiveShadow = true;
-
 
   const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }).getContext("2d");
   c.fillStyle = "#fffdf9";
@@ -219,7 +221,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     return { abierto, cerrado, parpados, brillos, ceja, l };
   });
 
-
   const zNariz = frente(0, -0.095);
   poner(new THREE.SphereGeometry(0.03, 20, 14).scale(1, 0.8, 0.8), matPiel, cuello, 0, CARA - 0.095, zNariz + 0.008);
   if (P.aro) poner(new THREE.TorusGeometry(0.0125, 0.0032, 8, 20), mat("#f2f4f8", { metalness: 1, roughness: 0.15, emissive: "#8a8f9a", emissiveIntensity: 0.4 }), cuello, 0.029, CARA - 0.105, zNariz + 0.02).rotation.y = 0.9;
@@ -240,7 +241,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   const haciaMano = new THREE.Vector3();
   const abajoBrazo = new THREE.Vector3(0, -1, 0);
   const giroBrazo = new THREE.Quaternion();
-
 
   let calle = null;
   function hacerCalle() {

@@ -531,7 +531,7 @@ export function crearMaqueta(s, llave) {
     if (tLlave >= 0) tLlave += dt;
     if (tViaje >= 0) tViaje += dt;
     if (tBrindis >= 0) tBrindis += dt;
-    elHotel.pintar(n, tViaje - PUERTA, quieto ? 0 : t, resorte(tLlave - 1), { quien: charla?.linea.gato, habla: apertura(charla?.dicho), brindis: tBrindis, quieto });
+    elHotel.pintar(n, tViaje - PUERTA, quieto ? 0 : t, resorte(tLlave - 1), { quien: charla?.linea.gato, habla: apertura(charla?.dicho), cara: charla?.linea.cara, caraOtra: charla?.linea.caraOtro, brindis: tBrindis, quieto });
     if (tViaje > PUERTA - 0.15 && !sonoPuerta) {
       sonoPuerta = true;
       ruido.cerradura();

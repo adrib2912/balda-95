@@ -124,7 +124,7 @@ export function crearLlave({ hotel, detalle }) {
 }
 
 
-function retratar(renderer, nombre, lado) {
+function crearRetrato(renderer, nombre, lado) {
   const escena = new THREE.Scene();
   escena.add(new THREE.HemisphereLight("#fff4e6", "#a08070", 2.3));
   const sol = new THREE.DirectionalLight("#ffe2bf", 2.2);
@@ -144,30 +144,42 @@ function retratar(renderer, nombre, lado) {
   copa.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 8).translate(0, 0.045, 0), vidrio));
   escena.add(copa);
   const dentro = lado < 0 ? 1 : 0;
-  const meta = new THREE.Vector3(-lado * 0.28, 0.72, 0.4);
+  const meta = new THREE.Vector3(-lado * 0.3, 0.55, 0.45);
   const manos = [null, null];
   manos[dentro] = meta;
-  const mirar = new THREE.Vector3(-lado * 1.2, 0.95, 3);
+  const aLaOtra = new THREE.Vector3(-lado * 1.2, 0.95, 3);
+  const aNosotros = new THREE.Vector3(-lado * 0.3, 0.95, 4);
+  const mirar = aLaOtra.clone();
   const mano = new THREE.Vector3();
-  const antes = { color: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), relleno: relleno.value };
-  relleno.value = 0.45;
-  renderer.setClearColor(0x000000, 0);
-  const fotos = [0, 0.75].map((habla) => {
-    p.pintar(1, 0, { objetivo: mirar, habla, cara: "ilusion", depie: 1, quieto: true, manos, pesoManos: 1 });
+  const rt = new THREE.WebGLRenderTarget(400, 488, { samples: 4 });
+  let ultimo = -1;
+  function pintar(dt, reloj, { habla = 0, cara = "ilusion", feliz = false, hablaOtra = false, brinda = 0, quieto = false }) {
+    mirar.copy(hablaOtra || Math.sin(reloj * 0.7 + lado) < 0.3 ? aLaOtra : aNosotros);
+    p.pintar(dt, reloj, { objetivo: mirar, habla, cara, feliz, inclina: Math.sin(reloj * 0.9 + lado) * 0.05 + brinda * lado * -0.08, depie: 1, quieto, manos, pesoManos: 1 });
     p.raiz.updateMatrixWorld(true);
     p.manos[dentro].getWorldPosition(mano);
     copa.position.copy(mano).add(new THREE.Vector3(0, -0.03, 0.03));
-    const rt = new THREE.WebGLRenderTarget(480, 586, { samples: 4 });
+    copa.rotation.z = brinda * lado * 0.25;
+    const antes = { color: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), relleno: relleno.value, rt: renderer.getRenderTarget() };
+    relleno.value = 0.45;
+    renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(rt);
     renderer.clear();
     renderer.render(escena, camara);
-    return rt.texture;
-  });
-  renderer.setRenderTarget(null);
-  renderer.setClearColor(antes.color, antes.alfa);
-  relleno.value = antes.relleno;
-  escena.traverse((o) => { o.geometry?.dispose(); });
-  return fotos;
+    renderer.setRenderTarget(antes.rt);
+    renderer.setClearColor(antes.color, antes.alfa);
+    relleno.value = antes.relleno;
+  }
+  pintar(1, 0, { quieto: true });
+  return {
+    textura: rt.texture,
+    pintar(reloj, opciones) {
+      const dt = reloj - ultimo;
+      if (dt >= 0 && dt < 1 / 24) return;
+      ultimo = reloj;
+      pintar(clamp(dt, 0, 0.1), reloj, opciones);
+    },
+  };
 }
 
 
@@ -428,33 +440,50 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
     { nombre: "clara", piel: "#f5c8ac", rubor: "#f08a8080", pelo: "#18161c", reflejo: "#4a4450", pijama: "#1f7a4d", iris: ["#a9b777", "#57683f"] },
   ];
   const ellas = [-1, 1].map((l, i) => {
-    let mapas = null;
-    try { if (renderer) mapas = retratar(renderer, ASPECTO[i].nombre, l); } catch { mapas = null; }
-    mapas ||= [false, true].map((abre) => persona(ASPECTO[i], l, abre));
+    let retrato = null;
+    try { if (renderer) retrato = crearRetrato(renderer, ASPECTO[i].nombre, l); } catch { retrato = null; }
+    const mapas = retrato ? [retrato.textura, retrato.textura] : [false, true].map((abre) => persona(ASPECTO[i], l, abre));
     const m = poner(new THREE.PlaneGeometry(0.108, 0.132).translate(0, 0.066, 0), new THREE.MeshBasicMaterial({ map: mapas[0], alphaTest: 0.4 }), 0, 0, F + 0.006 + i * 0.0006);
     m.visible = false;
-    return { m, l, mapas, nombre: ASPECTO[i].nombre };
+    return { m, l, mapas, retrato, nombre: ASPECTO[i].nombre };
   });
-  const cava = poner(new THREE.PlaneGeometry(0.036, 0.066), new THREE.MeshBasicMaterial({ alphaTest: 0.4, map: textura(180, 330, (c) => {
-    c.strokeStyle = "#1c2a1e";
-    c.lineWidth = 6;
-    c.fillStyle = "#2c5a3a";
-    c.beginPath(); c.moveTo(74, 20); c.lineTo(106, 20); c.lineTo(108, 92); c.bezierCurveTo(136, 130, 138, 150, 138, 230); c.lineTo(42, 230); c.bezierCurveTo(42, 150, 44, 130, 72, 92); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = "#f2c14e";
-    c.beginPath(); c.roundRect(68, 8, 44, 78, 8); c.fill(); c.stroke();
-    c.fillStyle = "#fff6e0";
-    c.fillRect(46, 150, 88, 44);
-    c.fillStyle = "#8f1230";
-    c.font = '800 32px "Cabinet Grotesk", system-ui, sans-serif';
-    c.textAlign = "center";
-    c.fillText("CAVA", 90, 183);
-    c.fillStyle = "#dfe6ee";
-    c.beginPath(); c.moveTo(14, 206); c.lineTo(166, 206); c.lineTo(146, 324); c.lineTo(34, 324); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = "#ffffff";
-    for (const x of [34, 62, 90, 120, 146]) { c.beginPath(); c.roundRect(x - 14, 192, 26, 22, 6); c.fill(); }
-    c.fillStyle = "#b7c3d1";
-    c.fillRect(34, 236, 110, 8);
-  }) }), 0, suite - 0.062, F + 0.009);
+  const cava = new THREE.Group();
+  cava.position.set(0, suite - 0.095, F + 0.0092);
+  raiz.add(cava);
+  {
+    const plano = new THREE.Group();
+    plano.scale.z = 0.3;
+    cava.add(plano);
+    const vidrio = new THREE.MeshStandardMaterial({ color: "#1f4a2e", roughness: 0.15, metalness: 0.2, emissive: "#0d2416", emissiveIntensity: 0.6 });
+    const perfil = [[0, 0.02], [0.0094, 0.02], [0.0096, 0.022], [0.0096, 0.045], [0.0085, 0.049], [0.0048, 0.0525], [0.0036, 0.056], [0.0036, 0.0644], [0, 0.0644]].map(([x, y]) => new THREE.Vector2(x, y));
+    plano.add(new THREE.Mesh(new THREE.LatheGeometry(perfil, 28), vidrio));
+    const oro = new THREE.MeshStandardMaterial({ color: "#f2c14e", metalness: 0.7, roughness: 0.3, emissive: "#6b4b10", emissiveIntensity: 0.5 });
+    plano.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0041, 0.0049, 0.011, 20).translate(0, 0.0595, 0), oro));
+    const etiqueta = textura(256, 64, (c) => {
+      c.fillStyle = "#fff6e0";
+      c.fillRect(0, 0, 256, 64);
+      c.fillStyle = "#8f1230";
+      c.font = '800 34px "Cabinet Grotesk", system-ui, sans-serif';
+      c.textAlign = "center";
+      c.fillText("CAVA", 128, 44);
+      c.fillStyle = "#c9a13b";
+      c.fillRect(0, 0, 256, 6);
+      c.fillRect(0, 58, 256, 6);
+    });
+    etiqueta.wrapS = THREE.RepeatWrapping;
+    etiqueta.repeat.x = 2;
+    plano.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0099, 0.0099, 0.009, 28, 1, true).translate(0, 0.034, 0), new THREE.MeshStandardMaterial({ map: etiqueta, roughness: 0.6, emissive: "#ffffff", emissiveMap: etiqueta, emissiveIntensity: 0.25 })));
+    const metal = new THREE.MeshStandardMaterial({ color: "#dfe6ee", metalness: 0.85, roughness: 0.22, emissive: "#5a6470", emissiveIntensity: 0.4 });
+    plano.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0152, 0.0112, 0.0236, 28).translate(0, 0.0118, 0), metal));
+    plano.add(new THREE.Mesh(new THREE.TorusGeometry(0.0152, 0.0012, 6, 28).rotateX(Math.PI / 2).translate(0, 0.0236, 0), metal));
+    const hielo = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.1, transparent: true, opacity: 0.85, emissive: "#9fb8cc", emissiveIntensity: 0.5 });
+    for (const [x, z, g] of [[-0.011, 0.004, 0.4], [0.011, -0.002, 1.1], [-0.006, -0.008, 2], [0.009, 0.007, 2.7]]) {
+      const cubo = new THREE.Mesh(new THREE.BoxGeometry(0.0055, 0.0055, 0.0055), hielo);
+      cubo.position.set(x, 0.0245, z);
+      cubo.rotation.set(g, g * 1.3, 0);
+      plano.add(cubo);
+    }
+  }
   const antepecho = textura(440, 200, (c) => {
     c.fillStyle = "#8f9298";
     c.fillRect(0, 0, 440, 200);
@@ -478,7 +507,7 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
   return {
     raiz,
     cerradura: (v) => raiz.localToWorld(v.copy(cerradura)),
-    pintar(noche, t, reloj, nombre, { quien, habla, brindis, quieto }) {
+    pintar(noche, t, reloj, nombre, { quien, habla, cara, caraOtra, brindis, quieto }) {
       led.color.copy(t > -0.75 ? verde : rojo);
       const abre = quieto ? (t > 0 ? 1 : 0) : smoothstep(t, -0.1, 0.9);
       for (const { hoja, l } of puertas) hoja.position.set(l * (0.025 + abre * 0.044), 0, F + 0.006);
@@ -490,12 +519,16 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
       matCuarto.color.lerpColors(apagado, encendido, luz);
       matHalo.opacity = luz * 0.42;
       const b = quieto ? 9 : brindis;
-      for (const { m, l, mapas, nombre: suyo } of ellas) {
+      for (const { m, l, mapas, retrato, nombre: suyo } of ellas) {
         const sube = clamp(rebote((t - 1.3 - (l > 0 ? 0.3 : 0)) * 1.2), 0, 1.2);
         const suya = quien === suyo;
         const choca = brindis < 0 ? 0 : smoothstep(b, 0.75, 1.15) * (1 - 0.6 * smoothstep(b, 1.5, 2.2));
         m.visible = sube > 0;
         m.material.map = mapas[suya && habla > 0.25 ? 1 : 0];
+        if (retrato && m.visible && luz > 0) {
+          const brinda = choca;
+          retrato.pintar(reloj, { habla: suya ? habla : 0, cara: (suya ? cara : caraOtra) || "ilusion", feliz: brinda > 0.5, hablaOtra: !!quien && !suya, brinda, quieto });
+        }
         m.position.x = l * (0.056 - choca * 0.004);
         m.position.y = suite - VENTANA.h / 2 - 0.107 + sube * 0.1 + Math.sin(reloj * 2 + l) * 0.001 + (suya ? habla * 0.003 : 0);
         m.rotation.z = l * (0.02 + choca * 0.09 + Math.sin(reloj * 1.3) * 0.015);

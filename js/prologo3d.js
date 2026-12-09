@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
 import { crearAzar, juntar, muelle } from "./escena3d.js";
+import { crearPersona } from "./personas3d.js";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -25,7 +26,7 @@ const T = {
   sale: 12.4, para: 17.1, verde: 19.6, arranca: 20.0, llega: 26.0, baja: 26.7,
   asc: 27.3, subeAsc: [27.7, 32.0], primerPlano: [27.7, 30.0], pantalla: [28.15, 29.35], escribe: [27.9, 29.0], envia: 29.15, ding: 32.2,
   casa: 33.0, respuesta: 34.4,
-  lejos: 38.4, pliega: [41.4, 44.6], hunde: [43.8, 45.1], sube: 45.3,
+  lejos: 38.4, pliega: [42.6, 44.6], hunde: [43.8, 45.1], sube: 45.3,
   asoma: 49.7, entra: 49.8, fin: 54.3,
 };
 
@@ -1440,6 +1441,12 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     return { x: base[0] + azar(-0.5, 0.5) * base[2], z: base[1] + azar(-0.2, 0.3), y: azar(0.2, 1.8), ang: azar(0, 6.28), vel: azar(0.2, 0.7), sube: azar(0.15, 0.5), tarde: azar(0, 0.5), cuando };
   });
   mundo.add(polvo);
+  const esfuma = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.16, map: punto, color: "#fff4d6", transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+  esfuma.userData.granos = Array.from({ length: 140 }, () => ({ x: azar(-MEDIO + 0.3, MEDIO - 0.3), y: azar(0.05, 1.6), z: CALLE.z + azar(-1.4, 0.8), sube: azar(0.2, 0.7) }));
+  esfuma.geometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(140 * 3), 3));
+  esfuma.frustumCulled = false;
+  esfuma.visible = false;
+  mundo.add(esfuma);
   const apagada = new THREE.Color("#3a3440");
 
   const corazonEn = (c, x, y, t, color) => {
@@ -1862,43 +1869,23 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   ];
 
 
-  function paseante(abrigo, gorro, { piel = "#f1c6a5", pantalon = "#2c3145" } = {}) {
-    const g = new THREE.Group();
-    const cuerpo = new THREE.Group();
-    g.add(cuerpo);
-    const piernas = [-1, 1].map((l) => {
-      const p = new THREE.Group();
-      p.position.set(l * 0.021, 0.09, 0);
-      cuerpo.add(p);
-      pieza(new THREE.CylinderGeometry(0.014, 0.012, 0.09, 6), mate(pantalon), p, 0, -0.045, 0);
-      pieza(new THREE.BoxGeometry(0.03, 0.018, 0.045), mate("#1d1b22"), p, 0, -0.088, 0.008);
-      return p;
-    });
-    pieza(new THREE.CapsuleGeometry(0.042, 0.07, 4, 10), mate(abrigo), cuerpo, 0, 0.155, 0);
-    pieza(new THREE.TorusGeometry(0.03, 0.012, 6, 14).rotateX(Math.PI / 2), mate(gorro), cuerpo, 0, 0.222, 0);
-    pieza(new THREE.SphereGeometry(0.045, 14, 10), mate(piel), cuerpo, 0, 0.265, 0);
-    pieza(new THREE.SphereGeometry(0.048, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mate(gorro), cuerpo, 0, 0.272, -0.004);
-    pieza(new THREE.SphereGeometry(0.016, 8, 6), mate("#f6f4ee"), cuerpo, 0, 0.322, -0.004);
-    for (const l of [-1, 1]) pieza(new THREE.SphereGeometry(0.006, 6, 4), mate("#1d1b22"), cuerpo, l * 0.016, 0.266, 0.042);
-    const brazos = [-1, 1].map((l) => {
-      const b = new THREE.Group();
-      b.position.set(l * 0.05, 0.2, 0);
-      cuerpo.add(b);
-      pieza(new THREE.CylinderGeometry(0.012, 0.011, 0.08, 6), mate(abrigo), b, 0, -0.04, 0);
-      pieza(new THREE.SphereGeometry(0.013, 6, 5), mate(piel), b, 0, -0.085, 0);
-      return b;
-    });
-    mundo.add(g);
-    return { g, cuerpo, piernas, brazos, zancada: 0 };
+  function gente(nombre) {
+    const p = crearPersona(nombre, { ligera: true });
+    p.vestir("calle");
+    p.raiz.scale.setScalar(PERSONA);
+    mundo.add(p.raiz);
+    return { p, g: p.raiz, paso: 0 };
   }
-  function andarPaseante(p, quieto, anda, dt, ritmo = 10) {
-    if (anda && !quieto) p.zancada += dt * ritmo;
-    const s = anda && !quieto ? Math.sin(p.zancada) : 0;
-    p.piernas[0].rotation.x = s * 0.5;
-    p.piernas[1].rotation.x = -s * 0.5;
-    p.brazos[0].rotation.x = -s * 0.4;
-    if (!p.lleva) p.brazos[1].rotation.x = s * 0.4;
-    p.cuerpo.position.y = anda && !quieto ? Math.abs(Math.cos(p.zancada)) * 0.006 : 0;
+  const miraG = new THREE.Vector3();
+  const manoG1 = new THREE.Vector3();
+  const manoG2 = new THREE.Vector3();
+  function andarGente(q, dt, quieto, anda, x, z, giro, manos = [null, null], peso = 0) {
+    if (anda && !quieto) q.paso += dt * 8;
+    q.g.position.set(x, CADERA + (anda && !quieto ? Math.abs(Math.sin(q.paso)) * 0.006 : 0), z);
+    q.g.rotation.set(0, giro, 0);
+    q.g.updateWorldMatrix(true, false);
+    q.g.localToWorld(miraG.set(0, 0.5, 1.5));
+    q.p.pintar(dt, reloj, { objetivo: miraG, depie: 1, paso: anda ? q.paso : null, quieto, manos, pesoManos: peso });
   }
   function perrito() {
     const g = new THREE.Group();
@@ -1929,17 +1916,19 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     mundo.add(g);
     return { g, patas, cola, trote: 0 };
   }
-  const vecina = paseante("#b8323a", "#f2efe6", { pantalon: "#3a3340" });
+  const vecina = gente("vecina");
   const perro = perrito();
+  perro.g.scale.setScalar(1.35);
   const correa = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: "#2a2522" }));
   correa.frustumCulled = false;
   mundo.add(correa);
-  const regalos = paseante("#3b5d8f", "#e8c547", { piel: "#e0b08f" });
-  regalos.lleva = true;
-  regalos.brazos[1].rotation.x = -0.9;
+  const regalos = gente("chico");
   for (const [k, color, cinta] of [[0, "#d0303a", "#f2d24b"], [1, "#2f7a4a", "#f6f4ee"]]) {
-    pieza(new THREE.BoxGeometry(0.05 - k * 0.012, 0.04 - k * 0.008, 0.045 - k * 0.01), mate(color), regalos.brazos[1], -0.03, -0.09 + k * 0.038, 0.02);
-    pieza(new THREE.BoxGeometry(0.052 - k * 0.012, 0.042 - k * 0.008, 0.01), mate(cinta), regalos.brazos[1], -0.03, -0.09 + k * 0.038, 0.02);
+    const [an, al, fo] = [0.3 - k * 0.08, 0.2 - k * 0.05, 0.22 - k * 0.06];
+    const y = 0.1 + k * 0.175;
+    pieza(new THREE.BoxGeometry(an, al, fo), mate(color), regalos.g, 0, y, 0.33);
+    pieza(new THREE.BoxGeometry(an + 0.01, al + 0.01, 0.04), mate(cinta), regalos.g, 0, y, 0.33);
+    pieza(new THREE.BoxGeometry(0.04, al + 0.01, fo + 0.01), mate(cinta), regalos.g, 0, y, 0.33);
   }
   const CRUCE = { x: SEMAFORO - 0.36, desde: CALLE.z - CALLE.ancho / 2 - 0.08, hasta: CALLE.z + CALLE.ancho / 2 + 0.14, t: [16.4, 19.6], luego: 22.5 };
   const PASEO = { z: CALLE.z - CALLE.ancho / 2 - 0.12, desde: 2.4, hasta: -2.8, t: [10.5, 25] };
@@ -1953,26 +1942,25 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     const w = clamp((reloj - CRUCE.t[1] - 0.4) / (CRUCE.luego - CRUCE.t[1] - 0.4), 0, 1);
     const cruza = u > 0 && u < 1;
     const sigue = w > 0 && w < 1;
-    vecina.g.position.set(CRUCE.x - w * 1.2, 0, lerp(CRUCE.desde, CRUCE.hasta, u));
-    vecina.g.rotation.y = u < 1 ? 0 : lerp(0, -Math.PI / 2, smoothstep(reloj, CRUCE.t[1], CRUCE.t[1] + 0.4));
-    andarPaseante(vecina, quieto, cruza || sigue, dt, 10);
+    const giroV = u < 1 ? 0 : lerp(0, -Math.PI / 2, smoothstep(reloj, CRUCE.t[1], CRUCE.t[1] + 0.4));
+    vecina.g.updateWorldMatrix(true, false);
+    andarGente(vecina, dt, quieto, cruza || sigue, CRUCE.x - w * 1.2, lerp(CRUCE.desde, CRUCE.hasta, u), giroV, [null, vecina.g.localToWorld(manoG1.set(0.3, -0.1, 0.25))], 0.5);
     const lado = new THREE.Vector3(0.1, 0, 0.05).applyAxisAngle(THREE.Object3D.DEFAULT_UP, vecina.g.rotation.y);
     perro.g.position.copy(vecina.g.position).add(lado);
     perro.g.rotation.y = vecina.g.rotation.y;
     if ((cruza || sigue) && !quieto) perro.trote += dt * 22;
     perro.patas.forEach((p, i) => { p.rotation.x = (cruza || sigue) && !quieto ? Math.sin(perro.trote + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.6 : 0; });
     perro.cola.rotation.z = quieto ? 0 : Math.sin(reloj * 14) * 0.6;
-    vecina.brazos[1].updateWorldMatrix(true, false);
-    vecina.brazos[1].localToWorld(enMano.set(0, -0.085, 0));
+    vecina.p.manos[1].getWorldPosition(enMano);
     perro.g.updateWorldMatrix(true, false);
     perro.g.localToWorld(collar.set(0, 0.068, 0.036));
     correa.geometry.attributes.position.setXYZ(0, enMano.x, enMano.y, enMano.z);
     correa.geometry.attributes.position.setXYZ(1, collar.x, collar.y, collar.z);
     correa.geometry.attributes.position.needsUpdate = true;
     const v = clamp((reloj - PASEO.t[0]) / (PASEO.t[1] - PASEO.t[0]), 0, 1);
-    regalos.g.position.set(lerp(PASEO.desde, PASEO.hasta, v), 0, PASEO.z);
-    regalos.g.rotation.y = -Math.PI / 2;
-    andarPaseante(regalos, quieto, v > 0 && v < 1, dt, 9);
+    regalos.g.updateWorldMatrix(true, false);
+    const manos = [regalos.g.localToWorld(manoG1.set(-0.13, 0.12, 0.3)), regalos.g.localToWorld(manoG2.set(0.13, 0.12, 0.3))];
+    andarGente(regalos, dt, quieto, v > 0 && v < 1, lerp(PASEO.desde, PASEO.hasta, v), PASEO.z, -Math.PI / 2, manos, 1);
   }
 
   const X0 = APARCADO;
@@ -2024,7 +2012,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       const d = r.position.distanceTo(vA);
       if (d > 1e-5) {
         andando = true;
-        pasoAdri.x += d * 36;
+        pasoAdri.x += dt * 8;
         pasoAdri.rumbo = Math.atan2(hasta.x - desde.x, hasta.z - desde.z);
       }
     };
@@ -2294,12 +2282,18 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     }
 
     {
-      const f = suave((reloj - T.pliega[0]) / (T.pliega[1] - T.pliega[0]));
-      medio.scale.x = Math.max(0.001, 1 - f);
-      medio.visible = f < 0.995;
-      solar.scale.x = 1 - f * (1 - HUECO / MEDIO);
-      izq.position.x = (MEDIO - HUECO) * f;
-      der.position.x = -(MEDIO - HUECO) * f;
+      medio.visible = reloj < T.pliega[0];
+      una("esfuma", () => ruido.desplegar?.(2), T.pliega[0]);
+      {
+        const u = (reloj - T.pliega[0]) / 1.4;
+        esfuma.visible = u > 0 && u < 1 && !quieto;
+        if (esfuma.visible) {
+          const p = esfuma.geometry.attributes.position;
+          esfuma.userData.granos.forEach(({ x, y, z, sube }, i) => p.setXYZ(i, x, y + sube * (1 - (1 - u) ** 2), z));
+          p.needsUpdate = true;
+          esfuma.material.opacity = 1 - u * u;
+        }
+      }
       const h = clamp((reloj - T.hunde[0]) / (T.hunde[1] - T.hunde[0]), 0, 1);
       const encoge = 2.70158 * h ** 3 - 1.70158 * h ** 2;
       for (const g of hunden) {
@@ -2368,6 +2362,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const DIST_VENTANA = 0.16;
   const [qAntes, qVentana, DE_FRENTE] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
   const delante = new THREE.Vector3();
+  const [camIda, camAntes] = [new THREE.Vector3(), new THREE.Vector3()];
   let enCabinaPlano = null;
   let objetivo = null;
   function filmar(camara) {
@@ -2388,11 +2383,15 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     if (entrar > 0) {
       casa.localToWorld(mirar.copy(ventanaCasa));
       qAntes.copy(camara.quaternion);
+      const u = suave(entrar);
+      camIda.copy(camara.position);
+      camAntes.copy(mirar).add(delante.set(0, 0, 1.1));
       dir.copy(mirar).add(delante.set(0, 0, DIST_VENTANA));
-      camara.position.lerp(dir, e);
+      camara.position.copy(camIda).multiplyScalar((1 - u) ** 2).addScaledVector(camAntes, 2 * (1 - u) * u).addScaledVector(dir, u * u);
       camara.lookAt(mirar);
       qVentana.copy(camara.quaternion);
-      camara.quaternion.copy(qAntes).slerp(qVentana, suave(entrar / 0.4)).slerp(DE_FRENTE, suave((entrar - 0.35) / 0.45));
+      camara.quaternion.copy(qAntes).slerp(qVentana, suave(entrar / 0.3));
+      if (entrar >= 1) camara.quaternion.copy(DE_FRENTE);
     }
   }
 
