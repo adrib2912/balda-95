@@ -18,15 +18,15 @@ const APARCADO = MARIA.ventana + 1.85;
 const CASA = { x: 0, z: -0.45, ancho: 2.1, alto: 1.45, fondo: 1.5 };
 
 const T = {
-  frases: [3.0, 9.4, 14.9, 27.0, 37.2, 42.9, 45.8],
-  calla: [7.4, 19.8, 31.8],
-  deMaria: 4, beso: [5.2, 6.2], terraza: [6.3, 6.85], corte: 6.9, escalera: [6.95, 7.5], rodea: [7.5, 8.4],
-  abre: [8.25, 8.55], montarse: [8.5, 9.1], cierra: [9.05, 9.3], adios: 9.35,
-  sale: 10, para: 14.7, verde: 17.2, arranca: 17.6, llega: 23.6, baja: 24.3,
-  asc: 24.9, subeAsc: [25.3, 29.6], primerPlano: [25.3, 27.6], pantalla: [25.75, 26.95], escribe: [25.5, 26.6], envia: 26.75, ding: 29.8,
-  casa: 30.6, respuesta: 32.0,
-  lejos: 36.0, pliega: [39, 42.2], hunde: [41.4, 42.7], sube: 42.9,
-  asoma: 47.3, entra: 47.4, fin: 49.8,
+  frases: [3.0, 11.8, 17.3, 29.4, 39.6, 45.3, 48.2],
+  calla: [7.4, 22.2, 34.2],
+  deMaria: 4, beso: [5.2, 6.2], terraza: [6.3, 7.4], corte: 7.5, escalera: [7.55, 8.6], rodea: [8.6, 10.6],
+  abre: [10.45, 10.75], montarse: [10.7, 11.4], cierra: [11.35, 11.6], adios: 11.65,
+  sale: 12.4, para: 17.1, verde: 19.6, arranca: 20.0, llega: 26.0, baja: 26.7,
+  asc: 27.3, subeAsc: [27.7, 32.0], primerPlano: [27.7, 30.0], pantalla: [28.15, 29.35], escribe: [27.9, 29.0], envia: 29.15, ding: 32.2,
+  casa: 33.0, respuesta: 34.4,
+  lejos: 38.4, pliega: [41.4, 44.6], hunde: [43.8, 45.1], sube: 45.3,
+  asoma: 49.7, entra: 49.8, fin: 52.2,
 };
 
 export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, luces }) {
@@ -840,7 +840,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const enfrente = CALLE.z + CALLE.ancho / 2 + 0.12;
   farolas(medio, [[-2.3, acera], [-0.1, acera], [2.6, acera]]);
   farolas(der, [[3.3, acera], [6.4, acera], [8.6, acera]]);
-  farolas(izq, [[-3.35, acera], [-6.6, acera], [-8.6, acera]]);
+  farolas(izq, [[-4.15, acera], [-6.6, acera], [-8.6, acera]]);
   farolas(medio, [[-1.2, enfrente], [1.2, enfrente]], { brazos: true });
   farolas(der, [[4.6, enfrente], [7.4, enfrente]], { brazos: true });
   farolas(izq, [[-4.4, enfrente], [-7.6, enfrente]], { brazos: true });
@@ -1430,14 +1430,14 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     g.userData.x = g.position.x;
   }
   const POLVO = 120;
-  const polvo = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.22, map: punto, color: "#f4f6ff", transparent: true, depthWrite: false, toneMapped: false }));
+  const polvo = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.2, map: punto, color: "#ffe7a8", transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
   polvo.geometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(POLVO * 3), 3));
   polvo.frustumCulled = false;
   polvo.visible = false;
   polvo.userData.granos = Array.from({ length: POLVO }, (_, i) => {
     const cuando = i < 80 ? 0 : 1;
     const base = cuando ? [CASA.x, CASA.z + 0.3, CASA.ancho] : i % 2 ? [ADRI.x, ADRI.z + 0.4, ADRI.ancho] : [MARIA.x, MARIA.z + 0.4, MARIA.ancho];
-    return { x: base[0] + azar(-0.5, 0.5) * base[2], z: base[1] + azar(-0.2, 0.3), ang: azar(0, 6.28), vel: azar(0.2, 0.7), sube: azar(0.15, 0.5), cuando };
+    return { x: base[0] + azar(-0.5, 0.5) * base[2], z: base[1] + azar(-0.2, 0.3), y: azar(0.2, 1.8), ang: azar(0, 6.28), vel: azar(0.2, 0.7), sube: azar(0.15, 0.5), tarde: azar(0, 0.5), cuando };
   });
   mundo.add(polvo);
   const apagada = new THREE.Color("#3a3440");
@@ -1680,7 +1680,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     morena.raiz.position.set(0.02, ventanaMaria.suelo + CADERA, 0.12);
     morena.raiz.rotation.set(0, 0.15, 0);
     morena.raiz.scale.setScalar(PERSONA);
-    for (const [g, x] of [[naranja, -0.28], [negro, 0.3]]) {
+    for (const [g, x] of [[naranja, -0.34], [negro, -0.17]]) {
       vm.add(g.raiz);
       g.raiz.position.set(x, ventanaMaria.suelo, 0.12);
       g.raiz.rotation.set(0, 0, 0);
@@ -1852,9 +1852,9 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const una = (nombre, f, cuando = T[nombre]) => { if (!hecho.has(nombre) && reloj >= cuando) { hecho.add(nombre); f(); } };
   const arpegio = (fs, bajo, paso = 0.32, dura = 1.6) => ruido.cajita?.([[0, bajo, 2.8, 0.06], ...fs.map((f, i) => [i * paso, f, dura, 0.045])]);
   const MUSICA = [
-    [0.8, [220, 262, 330, 440], 110], [5.2, [175, 220, 262, 349], 87], [10, [262, 330, 392, 523], 131], [14.8, [196, 247, 294, 392], 98],
-    [19.8, [220, 262, 330, 440], 110], [T.asc, [175, 220, 262, 349], 87], [T.casa, [196, 247, 294, 392], 98], [T.respuesta + 1.2, [175, 220, 262, 349], 87],
-    [37.2, [220, 262, 330, 440], 87, 0.42, 2.8], [T.sube, [262, 330, 392, 523, 659], 131, 0.1, 2.6], [46, [262, 330, 392, 523], 131, 0.3, 2.6],
+    [0.8, [220, 262, 330, 440], 110], [5.2, [175, 220, 262, 349], 87], [12.4, [262, 330, 392, 523], 131], [17.2, [196, 247, 294, 392], 98],
+    [22.2, [220, 262, 330, 440], 110], [T.asc, [175, 220, 262, 349], 87], [T.casa, [196, 247, 294, 392], 98], [T.respuesta + 1.2, [175, 220, 262, 349], 87],
+    [39.6, [220, 262, 330, 440], 87, 0.42, 2.8], [T.sube, [262, 330, 392, 523, 659], 131, 0.1, 2.6], [48.4, [262, 330, 392, 523], 131, 0.3, 2.6],
   ];
 
   const X0 = APARCADO;
@@ -1906,7 +1906,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       const d = r.position.distanceTo(vA);
       if (d > 1e-5) {
         andando = true;
-        pasoAdri.x += d * 48;
+        pasoAdri.x += d * 36;
         pasoAdri.rumbo = Math.atan2(hasta.x - desde.x, hasta.z - desde.z);
       }
     };
@@ -1920,8 +1920,8 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     else if (reloj < T.rodea[0]) ir(p1, p2, tramo(...T.escalera));
     else if (reloj < T.montarse[0]) {
       const u = tramo(...T.rodea);
-      if (u < 0.45) ir(p2, p3, u / 0.45);
-      else ir(p3, p4, (u - 0.45) / 0.55);
+      if (u < 0.32) ir(p2, p3, u / 0.32);
+      else ir(p3, p4, (u - 0.32) / 0.68);
       if (u > 0.98) pasoAdri.rumbo = Math.PI;
     } else {
       const u = tramo(...T.montarse);
@@ -2061,15 +2061,15 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     if (!vueltas) {
       vCoche.copy(coche.position).setY(0.4);
       coche.parent.localToWorld(vCoche.copy(coche.position).setY(0.4));
-      const despedida = reloj > 6 && reloj < 12.5;
+      const despedida = reloj > 6 && reloj < T.sale + 2.5;
       const patita = (a, b) => smoothstep(reloj, a, a + 0.4) * (1 - smoothstep(reloj, b, b + 0.5));
       una("miau", () => ruido.maullar("naranja"), 7.0);
       una("miau2", () => ruido.maullar("negro", 0.05), 8.1);
-      naranja.pintar(dt, reloj, { objetivo: vCoche, habla: 0, cara: despedida ? "ilusion" : "normal", feliz: reloj > 7 && reloj < 7.6, inclina: 0.12, rapidez: 3, quieto, saluda: patita(6.6, 11.6) });
-      negro.pintar(dt, reloj + 3, { objetivo: vCoche, habla: 0, cara: reloj > 12 ? "pena" : "normal", feliz: reloj > 8.1 && reloj < 8.7, inclina: -0.1, rapidez: 3, quieto, saluda: patita(7.6, 11.2) });
+      naranja.pintar(dt, reloj, { objetivo: vCoche, habla: 0, cara: despedida ? "ilusion" : "normal", feliz: reloj > 7 && reloj < 7.6, inclina: 0.12, rapidez: 3, quieto, saluda: patita(6.6, T.sale + 1.6) });
+      negro.pintar(dt, reloj + 3, { objetivo: vCoche, habla: 0, cara: reloj > T.sale + 2 ? "pena" : "normal", feliz: reloj > 8.1 && reloj < 8.7, inclina: -0.1, rapidez: 3, quieto, saluda: patita(7.6, T.sale + 1.2) });
 
       {
-        const adios = smoothstep(reloj, 6.5, 6.9) * (1 - smoothstep(reloj, 11.6, 12.1));
+        const adios = smoothstep(reloj, 6.5, 6.9) * (1 - smoothstep(reloj, T.sale + 1.6, T.sale + 2.1));
         const arrima = smoothstep(reloj, 4.6, T.beso[0] + 0.1) * (1 - smoothstep(reloj, T.beso[1], T.beso[1] + 0.5));
         const besa = Math.sin(clamp((reloj - T.beso[0]) / (T.beso[1] - T.beso[0]), 0, 1) * Math.PI);
         morena.raiz.position.x = lerp(0.02, ventanaMaria.ancho / 2 - 0.1, arrima);
@@ -2079,7 +2079,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
         else ventanaMaria.pasamanos(0.1, manoM2);
         clara.raiz.updateWorldMatrix(true, false);
         const aAdri = reloj < T.terraza[1] + 0.3 || (reloj > T.adios && reloj < T.sale);
-        morena.pintar(dt, reloj, { objetivo: aAdri ? clara.raiz.localToWorld(caraAdri.set(0, 0.52, 0.1)) : vCoche, cara: reloj > 12 ? "pena" : "ilusion", feliz: besa > 0.35 || (reloj > 9.5 && reloj < 10.3), timida: besa, inclina: 0.08 + besa * 0.12, quieto, depie: 1, manos: [manoM, manoM2], pesoManos: 1 - arrima * 0.6 });
+        morena.pintar(dt, reloj, { objetivo: aAdri ? clara.raiz.localToWorld(caraAdri.set(0, 0.52, 0.1)) : vCoche, cara: reloj > T.sale + 2 ? "pena" : "ilusion", feliz: besa > 0.35 || (reloj > T.adios + 0.15 && reloj < T.sale + 0.3), timida: besa, inclina: 0.08 + besa * 0.12, quieto, depie: 1, manos: [manoM, manoM2], pesoManos: 1 - arrima * 0.6 });
       }
       ventanaMaria.v.localToWorld(cM.set(0, 0.05, 0));
       if (reloj < T.cierra[0]) pintarAdriFuera(dt, quieto);
@@ -2090,9 +2090,9 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
           clara.raiz.rotation.set(0, Math.PI / 2, 0);
           clara.raiz.scale.setScalar(0.24);
         }, T.cierra[0]);
-        const saluda = smoothstep(reloj, T.adios, T.adios + 0.3) * (1 - smoothstep(reloj, 10.1, 10.5));
+        const saluda = smoothstep(reloj, T.adios, T.adios + 0.3) * (1 - smoothstep(reloj, T.sale + 0.1, T.sale + 0.5));
         coche.localToWorld(mano.set(0.05 + Math.sin(reloj * 9) * 0.06, 0.52, -0.38));
-        clara.pintar(dt, reloj, { objetivo: reloj < 10.2 ? cM : coche.localToWorld(caraAdri.set(2, 0.3, 0)), cara: "ilusion", feliz: reloj > 9.4 && reloj < 10.2, quieto, manos: [mano, null], pesoManos: saluda });
+        clara.pintar(dt, reloj, { objetivo: reloj < T.sale + 0.2 ? cM : coche.localToWorld(caraAdri.set(2, 0.3, 0)), cara: "ilusion", feliz: reloj > T.adios && reloj < T.sale + 0.2, quieto, manos: [mano, null], pesoManos: saluda });
         una("baja", () => { clara.raiz.visible = false; ruido.enganche?.(); });
       } else {
         const tecleando = reloj > T.escribe[0] && reloj < T.escribe[1] && !quieto;
@@ -2175,13 +2175,14 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       solar.scale.x = 1 - f * (1 - HUECO / MEDIO);
       izq.position.x = (MEDIO - HUECO) * f;
       der.position.x = -(MEDIO - HUECO) * f;
-      const h = (reloj - T.hunde[0]) / (T.hunde[1] - T.hunde[0]);
-      const baja = clamp(h, 0, 1) ** 2;
-      const tiembla = h > 0 && h < 1 && !quieto ? Math.sin(reloj * 47) * 0.02 * (1 - baja) : 0;
+      const h = clamp((reloj - T.hunde[0]) / (T.hunde[1] - T.hunde[0]), 0, 1);
+      const encoge = 2.70158 * h ** 3 - 1.70158 * h ** 2;
       for (const g of hunden) {
-        g.position.y = -g.userData.alto * 1.05 * baja;
-        g.position.x = g.userData.x + tiembla;
-        g.visible = baja < 0.995;
+        const lado = g.userData.x < 0 ? 1 : -1;
+        g.scale.setScalar(Math.max(0.001, 1 - encoge));
+        g.rotation.y = lado * h * h * Math.PI * 1.5;
+        g.position.y = Math.sin(h * Math.PI) * 0.35;
+        g.visible = h < 0.995;
       }
       if (reloj > T.hunde[0]) luzA.intensity *= 1 - clamp(h, 0, 1);
       {
@@ -2189,21 +2190,32 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
         let algo = false;
         for (let i = 0; i < POLVO; i++) {
           const { x, z, ang, vel, sube, cuando } = polvo.userData.granos[i];
-          const u = (reloj - (cuando === 0 ? T.hunde[0] + 0.2 : T.sube)) / 1.8;
+          const { y, tarde } = polvo.userData.granos[i];
+          if (cuando === 0) {
+            const u = (reloj - T.hunde[0] - 0.25 - tarde) / 1.3;
+            if (u < 0 || u > 1 || quieto) { p.setXYZ(i, 0, -50, 0); continue; }
+            algo = true;
+            const v = suave(u);
+            const ox = (x < 0 ? izq : der).position.x;
+            p.setXYZ(i, lerp(x + ox, CASA.x + Math.cos(ang) * 0.25, v), lerp(y, 0.8 + Math.sin(ang) * 0.2, v) + Math.sin(v * Math.PI) * 0.9, lerp(z, CASA.z + 0.4, v));
+            continue;
+          }
+          const u = (reloj - T.sube) / 1.8;
           if (u < 0 || u > 1 || quieto) { p.setXYZ(i, 0, -50, 0); continue; }
           algo = true;
-          const r = vel * (1 - (1 - u) ** 3);
-          const ox = cuando === 0 ? (x < 0 ? izq : der).position.x : 0;
-          p.setXYZ(i, x + ox + Math.cos(ang) * r, sube * Math.sin(u * Math.PI) + u * 0.1, z + Math.sin(ang) * r * 0.6);
+          const r = vel * 1.6 * (1 - (1 - u) ** 3);
+          p.setXYZ(i, x + Math.cos(ang) * r, 0.7 + sube * 1.4 * Math.sin(u * Math.PI) - u * 0.4, z + Math.sin(ang) * r * 0.6);
         }
         p.needsUpdate = true;
         polvo.visible = algo;
-        polvo.material.opacity = 0.85;
+        polvo.material.opacity = 0.9;
       }
-      una("brota", () => { casa.visible = true; casa.scale.setScalar(1); ruido.brotar?.(); luzA.position.set(0, 0.9, CASA.z + CASA.fondo / 2 + 0.6); }, T.sube);
+      una("brota", () => { casa.visible = true; ruido.brotar?.(); luzA.position.set(0, 0.9, CASA.z + CASA.fondo / 2 + 0.6); }, T.sube);
       if (casa.visible) {
         const k = quieto ? 1 : muelle((reloj - T.sube) * 0.9);
-        casa.position.y = -(CASA.alto + 1.1) * (1 - k);
+        casa.position.y = 0;
+        casa.scale.setScalar(Math.max(0.001, k));
+        casa.rotation.y = (1 - clamp(k, 0, 1.2)) * -0.9;
         const n = quieto ? 99 : Math.floor((reloj - T.sube - 1.1) / 0.07);
         if (n !== bombillasCasa.encendidas && bombillasCasa.malla) {
           bombillasCasa.encendidas = n;
