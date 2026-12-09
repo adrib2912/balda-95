@@ -14,12 +14,15 @@ const PA = { bajo: 0.7, alto: 0.55 };
 const ADRI = { x: -5.3, z: -0.5, ancho: 1.5, alto: PA.bajo + PA.alto * 7, fondo: 1.3, ventana: -5.3 };
 const VA = { ancho: 0.5, alto: 0.4, y: PA.bajo + PA.alto * 5.5 };
 const SEMAFORO = -0.6;
+const APARCADO = MARIA.ventana + 1.85;
 const CASA = { x: 0, z: -0.45, ancho: 2.1, alto: 1.45, fondo: 1.5 };
 
 const T = {
   frases: [3.0, 9.4, 14.9, 27.0, 37.2, 42.9, 45.8],
   calla: [7.4, 19.8, 31.8],
-  deMaria: 5, sale: 10, para: 14.7, verde: 17.2, arranca: 17.6, llega: 23.6, baja: 24.3,
+  deMaria: 4, beso: [5.2, 6.2], terraza: [6.3, 6.85], corte: 6.9, escalera: [6.95, 7.5], rodea: [7.5, 8.4],
+  abre: [8.25, 8.55], montarse: [8.5, 9.1], cierra: [9.05, 9.3], adios: 9.35,
+  sale: 10, para: 14.7, verde: 17.2, arranca: 17.6, llega: 23.6, baja: 24.3,
   asc: 24.9, subeAsc: [25.3, 29.6], primerPlano: [25.3, 27.6], pantalla: [25.75, 26.95], escribe: [25.5, 26.6], envia: 26.75, ding: 29.8,
   casa: 30.6, respuesta: 32.0,
   lejos: 36.0, pliega: [39, 42.2], hunde: [41.4, 42.7], sube: 42.9,
@@ -35,7 +38,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const medio = new THREE.Group();
   const der = new THREE.Group();
   mundo.add(izq, medio, der);
-
 
 
   const mates = new Map();
@@ -69,7 +71,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
 
   const MENSAJE = textos.mensaje || "";
   const RESPUESTA = textos.respuesta || "";
-
 
 
   const tablero = (padre, x0, x1) => {
@@ -116,7 +117,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     });
     pieza(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: luna, transparent: true, depthWrite: false, toneMapped: false }), mundo, 4.2, 7.2, -11.8).renderOrder = -1;
   }
-
 
 
   function fachada(ancho, alto, pintar, huecos = []) {
@@ -413,7 +413,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   ]) edificio(padre, { x, z, ancho: w, alto: h, fondo: 0.9 }, matBloque, lados);
 
 
-
   {
     const terminal = new THREE.Group();
     terminal.position.set(7.3, 0, -3.25);
@@ -443,7 +442,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     pieza(new THREE.CylinderGeometry(0.33, 0.33, 0.16, 14), new THREE.MeshStandardMaterial({ color: "#2a4a6a", emissive: "#69e0ff", emissiveIntensity: 0.35 }), torre, 0, 3.94, 0);
     pieza(new THREE.ConeGeometry(0.3, 0.22, 14), mate("#e8e6e1"), torre, 0, 4.13, 0);
   }
-
 
   const horizonte = new THREE.Group();
   mundo.add(horizonte);
@@ -582,7 +580,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   mundo.add(fila);
 
 
-
   function pinos(padre, sitios) {
     const tronco = new THREE.CylinderGeometry(0.028, 0.05, 1, 7);
     tronco.translate(0, 0.5, 0);
@@ -692,7 +689,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     for (const [g, m] of piezas) s.copias(g, m, xs.length, padre, (o, i) => o.position.set(xs[i][0], 0, xs[i][1]), false);
     halos.push([padre, xs.flatMap(([x, z]) => luces.map((dx) => [x + dx, alto, z]))]);
   }
-
 
 
   {
@@ -809,7 +805,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     horizonte.add(o);
     balizasTorres.push(o);
   }
-
 
 
   {
@@ -1016,11 +1011,13 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   }
 
 
-
   const coche = new THREE.Group();
   const cuerpoCoche = new THREE.Group();
   coche.add(cuerpoCoche);
   const haz = new THREE.Group();
+  const puerta = new THREE.Group();
+  const ruedas = [];
+  const ventanilla = [];
   {
     const forma = (pts) => {
       const f = new THREE.Shape();
@@ -1049,7 +1046,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     const azulClaro = mate("#4f92e8", { roughness: 0.25, metalness: 0.3 });
     const blanco = mate("#f4f5f7", { roughness: 0.25 });
     const negro = mate("#14161d", { roughness: 0.45 });
-    const lunas = mate("#1b2130", { roughness: 0.12, metalness: 0.4 });
+    const lunas = mate("#1b2130", { roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.6, depthWrite: false });
     const plata = mate("#d3d7de", { metalness: 0.85, roughness: 0.22 });
     const cromo = mate("#e2e6ee", { metalness: 0.9, roughness: 0.15 });
     pieza(perfil([[-0.6, 0.1, 0.03], [0.6, 0.1, 0.03], [0.655, 0.15, 0.05], [0.66, 0.235, 0.07], [0.6, 0.29, 0.1], [0.24, 0.335, 0.05], [-0.48, 0.355, 0.05], [-0.615, 0.33, 0.05], [-0.635, 0.16, 0.03]], 0.5, 0.035), azul, cuerpoCoche);
@@ -1060,7 +1057,10 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     ];
     pieza(perfil([[0.25, 0.335, 0.02], [-0.01, 0.49, 0.07], [-0.47, 0.49, 0.07], [-0.575, 0.355, 0.03]], 0.42, 0.03, ventanillas), lunas, cuerpoCoche);
     const cristal = new THREE.MeshStandardMaterial({ color: "#5d7fb0", roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
-    for (const z of [-0.215, 0.215]) for (const h of ventanillas) pieza(new THREE.ShapeGeometry(new THREE.Shape(h.map(([x, y]) => new THREE.Vector2(x, y)))), cristal, cuerpoCoche, 0, 0, z);
+    for (const z of [-0.215, 0.215]) for (const h of ventanillas) {
+      const c = pieza(new THREE.ShapeGeometry(new THREE.Shape(h.map(([x, y]) => new THREE.Vector2(x, y)))), cristal, cuerpoCoche, 0, 0, z);
+      if (z < 0 && h === ventanillas[0]) ventanilla.push(c);
+    }
     const techo = pieza(new RoundedBoxGeometry(0.5, 0.032, 0.46, 3, 0.015), blanco, cuerpoCoche, -0.245, 0.513, 0);
     techo.rotation.z = -0.012;
     for (const l of [-1, 1]) {
@@ -1113,11 +1113,19 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     }
     pieza(new THREE.BoxGeometry(0.01, 0.045, 0.15), mate("#f4f4f4"), cuerpoCoche, -0.672, 0.2, 0);
     pieza(new THREE.BoxGeometry(0.012, 0.045, 0.42), negro, cuerpoCoche, -0.665, 0.13, 0);
+    puerta.position.set(0.2, 0, -0.293);
+    cuerpoCoche.add(puerta);
+    pieza(new RoundedBoxGeometry(0.4, 0.255, 0.016, 2, 0.006), azul, puerta, -0.2, 0.235, 0);
+    pieza(new THREE.BoxGeometry(0.4, 0.008, 0.004), azulClaro, puerta, -0.2, 0.29, -0.009);
+    pieza(new THREE.BoxGeometry(0.055, 0.012, 0.008), cromo, puerta, -0.26, 0.3, -0.01);
+    ventanilla.push(pieza(new THREE.ShapeGeometry(new THREE.Shape(ventanillas[0].map(([x, y]) => new THREE.Vector2(x - 0.2, y)))), cristal, puerta, 0, 0, 0.004));
+    pieza(new THREE.BoxGeometry(0.37, 0.012, 0.012), negro, puerta, -0.21, 0.364, 0);
     const gRadio = new THREE.BoxGeometry(0.056, 0.006, 0.011);
     gRadio.translate(0.036, 0.046, 0);
     for (const [x, z] of [[0.38, -0.26], [0.38, 0.26], [-0.38, -0.26], [-0.38, 0.26]]) {
       const r = pieza(new THREE.CylinderGeometry(0.105, 0.105, 0.09, 20), mate("#15161c"), coche, x, 0.105, z);
       r.rotation.x = Math.PI / 2;
+      ruedas.push(r);
       const cara = z > 0 ? 1 : -1;
       pieza(new THREE.CylinderGeometry(0.072, 0.072, 0.092, 20), mate("#3b3f48", { metalness: 0.5 }), r);
       pieza(new THREE.TorusGeometry(0.07, 0.006, 6, 24).rotateX(Math.PI / 2), plata, r, 0, cara * 0.046, 0);
@@ -1134,11 +1142,10 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     pieza(cono, new THREE.MeshBasicMaterial({ color: "#fff1c2", transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }), haz);
     cuerpoCoche.add(haz);
     coche.rotation.y = Math.PI;
-    coche.position.set(MARIA.ventana + 0.95, 0, CALLE.z - 0.18);
+    coche.position.set(APARCADO, 0, CALLE.z - 0.18);
     mundo.add(coche);
   }
-  const ASIENTO = new THREE.Vector3(-0.03, 0.15, -0.08);
-
+  const ASIENTO = new THREE.Vector3(-0.03, 0.235, -0.09);
 
 
   const casa = new THREE.Group();
@@ -1384,7 +1391,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   }
 
 
-
   const punto = lienzo(64, 64, (c) => {
     const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, "rgba(255,255,255,1)");
@@ -1501,7 +1507,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   mensaje.scale.set(0.001, 0.001, 1);
   mensaje.position.set(ADRI.ventana + 0.25, VA.y + 0.55, 0.35);
   mundo.add(mensaje);
-
 
 
 
@@ -1652,6 +1657,13 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   juntar(der, { salvo: [casaMaria.g, ...bocas] });
 
 
+  const besito = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: lienzo(128, 128, (c) => { Object.assign(c, { fillStyle: "#ff4f7f", font: "700 104px system-ui, sans-serif", textAlign: "center", textBaseline: "middle" }); c.fillText("♥︎", 64, 70); }),
+    transparent: true, depthWrite: false,
+  }));
+  besito.visible = false;
+  mundo.add(besito);
+
 
   const PERSONA = 0.26;
   const CADERA = 0.345 * PERSONA;
@@ -1674,10 +1686,24 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       g.raiz.rotation.set(0, 0, 0);
       g.raiz.scale.setScalar(GATO);
     }
-    cuerpoCoche.add(clara.raiz);
-    clara.raiz.position.copy(ASIENTO);
-    clara.raiz.rotation.set(0, Math.PI / 2, 0);
-    clara.raiz.scale.setScalar(0.24);
+    mundo.add(clara.raiz);
+    clara.raiz.position.copy(rutaAdri()[0]);
+    clara.raiz.rotation.set(0, -Math.PI / 2, 0);
+    clara.raiz.scale.setScalar(PERSONA);
+  }
+  let ruta = null;
+  function rutaAdri() {
+    if (ruta) return ruta;
+    mundo.updateWorldMatrix(true, true);
+    const v = ventanaMaria;
+    const p0 = mundo.worldToLocal(v.v.localToWorld(new THREE.Vector3(v.ancho / 2 + 0.11, v.suelo + CADERA, 0.13)));
+    const escalera = MARIA.x + 0.62;
+    const p1 = new THREE.Vector3(escalera, p0.y, p0.z);
+    const p2 = new THREE.Vector3(escalera, CADERA, MARIA.z + MARIA.fondo / 2 + 0.5);
+    const p3 = new THREE.Vector3(APARCADO - 0.86, CADERA, CALLE.z + 0.28);
+    const p4 = new THREE.Vector3(APARCADO + 0.1, CADERA, CALLE.z + 0.33);
+    ruta = [p0, p1, p2, p3, p4];
+    return ruta;
   }
   const escondida = [];
   const enseñarAdri = () => { for (const [o, v] of escondida.splice(0)) o.visible = v; };
@@ -1765,7 +1791,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   }
 
 
-
   const enCabina = new THREE.Vector3();
   const planoAscensor = () => {
     cabina.getWorldPosition(enCabina);
@@ -1798,9 +1823,12 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     alto: [1.5, 0.3, -0.3, 0.3, 1.0, 1, 6.2, 3.4],
     general: [2.6, 1.25, -0.6, 0.45, 0.36, 1, 3.6, 2.4],
     maria: [MARIA.ventana + 0.2, VM.y + 0.12, 0.4, 0.3, 0.18, 1, 0.8, 0.72],
+    beso: [MARIA.ventana + 0.38, VM.y + 0.1, 0.4, 0.12, 0.12, 1, 0.42, 0.42],
     adri: [ADRI.ventana + 0.1, VA.y - 0.05, 0.4, -0.25, 0.12, 1, 0.9, 0.95],
     lejos: [0, 1.8, -0.8, 0, 0.35, 1, 5.0, 3.0],
     portal: [ADRI.x + 0.2, 0.45, 0.3, 0.15, 0.22, 1, 1.0, 0.8],
+    puerta: [APARCADO - 0.4, 0.28, CALLE.z + 0.12, -0.3, 0.62, 1, 0.74, 0.56],
+    adios: [APARCADO - 0.55, 0.4, 0.85, -0.45, 0.1, 1, 0.8, 0.58],
     casa: [0, 1.15, 0, 0, 0.3, 1, 1.5, 1.35],
   };
   let ahora = [...PLANOS.alto];
@@ -1810,8 +1838,8 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const mirar = new THREE.Vector3();
   const dir = new THREE.Vector3();
   const vCoche = new THREE.Vector3();
+  let giroRuedas = 0;
   let entrar = 0;
-
 
 
   const frases = [...textos.antes, textos.pero, ...textos.despues].map((texto) => ({ gato: "narra", nombre: "", texto: texto.replace(/\*/g, "") }));
@@ -1829,7 +1857,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     [37.2, [220, 262, 330, 440], 87, 0.42, 2.8], [T.sube, [262, 330, 392, 523, 659], 131, 0.1, 2.6], [46, [262, 330, 392, 523], 131, 0.3, 2.6],
   ];
 
-  const X0 = MARIA.ventana + 0.95;
+  const X0 = APARCADO;
   const X1 = ADRI.ventana;
   function posicionCoche() {
     if (reloj < T.sale) return X0;
@@ -1861,6 +1889,65 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const manoM = new THREE.Vector3();
   const manoM2 = new THREE.Vector3();
 
+  const pasoAdri = { x: 0, rumbo: -Math.PI / 2 };
+  const vA = new THREE.Vector3();
+  const vB = new THREE.Vector3();
+  const asiento = new THREE.Vector3();
+  function pintarAdriFuera(dt, quieto) {
+    const [p0, p1, p2, p3, p4] = rutaAdri();
+    const tramo = (a, b) => suave((reloj - a) / (b - a));
+    const r = clara.raiz;
+    let andando = false;
+    let objetivo = null;
+    let depie = 1;
+    const ir = (desde, hasta, u) => {
+      vA.copy(r.position);
+      r.position.lerpVectors(desde, hasta, u);
+      const d = r.position.distanceTo(vA);
+      if (d > 1e-5) {
+        andando = true;
+        pasoAdri.x += d * 48;
+        pasoAdri.rumbo = Math.atan2(hasta.x - desde.x, hasta.z - desde.z);
+      }
+    };
+    const besa = Math.sin(clamp((reloj - T.beso[0]) / (T.beso[1] - T.beso[0]), 0, 1) * Math.PI);
+    if (reloj < T.terraza[0]) {
+      r.position.copy(p0);
+      pasoAdri.rumbo = -Math.PI / 2;
+      morena.raiz.updateWorldMatrix(true, false);
+      objetivo = morena.raiz.localToWorld(vB.set(0, 0.52, 0.1));
+    } else if (reloj < T.escalera[0]) ir(p0, p1, tramo(...T.terraza));
+    else if (reloj < T.rodea[0]) ir(p1, p2, tramo(...T.escalera));
+    else if (reloj < T.montarse[0]) {
+      const u = tramo(...T.rodea);
+      if (u < 0.45) ir(p2, p3, u / 0.45);
+      else ir(p3, p4, (u - 0.45) / 0.55);
+      if (u > 0.98) pasoAdri.rumbo = Math.PI;
+    } else {
+      const u = tramo(...T.montarse);
+      cuerpoCoche.updateWorldMatrix(true, false);
+      mundo.worldToLocal(cuerpoCoche.localToWorld(asiento.copy(ASIENTO)));
+      r.position.lerpVectors(p4, asiento, u);
+      r.position.y += Math.sin(u * Math.PI) * 0.03;
+      pasoAdri.rumbo = lerp(Math.PI, Math.PI * 1.5, u);
+      r.scale.setScalar(lerp(PERSONA, 0.24, u));
+      depie = 1 - smoothstep(u, 0.4, 0.95);
+    }
+    if (andando && !quieto) r.position.y += Math.abs(Math.sin(pasoAdri.x)) * 0.01;
+    r.rotation.set(besa * 0.2, pasoAdri.rumbo, besa * 0.12);
+    if (!objetivo) objetivo = r.localToWorld(vB.set(0, 0.45, 1));
+    clara.pintar(dt, reloj, { objetivo, cara: "ilusion", feliz: besa > 0.35, timida: besa * 0.6, quieto, depie, paso: andando ? pasoAdri.x : null, manos: [null, null], pesoManos: 0 });
+    const enBeso = reloj - (T.beso[0] + 0.35);
+    una("besito", () => ruido.beso?.(), T.beso[0] + 0.35);
+    besito.visible = enBeso > 0 && enBeso < 1.8;
+    if (besito.visible) {
+      besito.position.lerpVectors(objetivo, r.localToWorld(vA.set(0, 0.52, 0.1)), 0.5);
+      mundo.worldToLocal(besito.position).add(vA.set(0, 0.08 + enBeso * 0.12, 0.05));
+      besito.scale.setScalar(0.09 * muelle(enBeso * 1.4));
+      besito.material.opacity = Math.min(1, (1.8 - enBeso) * 2);
+    }
+  }
+
   function pintar(dt, quieto) {
     if (terminado) return true;
     if (quieto) dt = 1 / 60;
@@ -1883,6 +1970,10 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     for (const [t, fs, bajo, paso, dura] of MUSICA) una("musica" + t, () => arpegio(fs, bajo, paso, dura), t);
 
     una("deMaria", () => { meta = PLANOS.maria; ritmo = 0.9; });
+    una("besoCerca", () => { meta = PLANOS.beso; ritmo = 1.6; }, T.beso[0] - 0.6);
+    una("fundidoPuerta", () => fundido(), T.corte - 0.35);
+    una("corte", () => { meta = PLANOS.puerta; ahora = [...meta]; ritmo = 1; });
+    una("adios", () => { meta = PLANOS.adios; ritmo = 1.4; });
     if (reloj > T.sale + 0.4 && reloj < T.llega - 0.8) {
       const x = coche.position.x;
       meta = [x - 0.25, 0.62, CALLE.z - 0.45, 0.32, 0.3, 1, 1.45, 1.05];
@@ -1913,7 +2004,13 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
 
     const x = posicionCoche();
     const va = Math.abs(x - coche.position.x) / Math.max(dt, 1e-3);
+    giroRuedas += Math.abs(x - coche.position.x) / 0.105;
+    for (const r of ruedas) r.rotation.y = -giroRuedas;
     coche.position.x = x;
+    puerta.rotation.y = -1.05 * (suave((reloj - T.abre[0]) / (T.abre[1] - T.abre[0])) - suave((reloj - T.cierra[0]) / (T.cierra[1] - T.cierra[0])));
+    una("abre", () => ruido.enganche?.(), T.abre[0]);
+    for (const c of ventanilla) c.visible = reloj < T.cierra[1] || reloj > T.llega;
+    una("cierra", () => ruido.enganche?.(), T.cierra[1] - 0.05);
     cuerpoCoche.position.y = va > 0.05 && !quieto ? Math.sin(reloj * 23) * 0.004 : 0;
     cuerpoCoche.rotation.z = va > 0.05 ? -0.015 : 0;
     if (reloj > T.para - 3 && reloj < T.para - 2) semaforo("ambar");
@@ -1972,17 +2069,30 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       negro.pintar(dt, reloj + 3, { objetivo: vCoche, habla: 0, cara: reloj > 12 ? "pena" : "normal", feliz: reloj > 8.1 && reloj < 8.7, inclina: -0.1, rapidez: 3, quieto, saluda: patita(7.6, 11.2) });
 
       {
-        const adios = smoothstep(reloj, 5.6, 6.0) * (1 - smoothstep(reloj, 11.6, 12.1));
+        const adios = smoothstep(reloj, 6.5, 6.9) * (1 - smoothstep(reloj, 11.6, 12.1));
+        const arrima = smoothstep(reloj, 4.6, T.beso[0] + 0.1) * (1 - smoothstep(reloj, T.beso[1], T.beso[1] + 0.5));
+        const besa = Math.sin(clamp((reloj - T.beso[0]) / (T.beso[1] - T.beso[0]), 0, 1) * Math.PI);
+        morena.raiz.position.x = lerp(0.02, ventanaMaria.ancho / 2 - 0.1, arrima);
+        morena.raiz.rotation.set(0, lerp(0.15, 1.15, arrima), -besa * 0.16);
         ventanaMaria.pasamanos(-0.08, manoM);
         if (adios > 0.02) ventanaMaria.v.localToWorld(manoM2.set(0.2 + Math.sin(reloj * 8) * 0.06, 0.25, 0.3));
         else ventanaMaria.pasamanos(0.1, manoM2);
-        morena.pintar(dt, reloj, { objetivo: vCoche, cara: reloj > 12 ? "pena" : "ilusion", feliz: reloj > 7.4 && reloj < 8.2, inclina: 0.08, quieto, depie: 1, manos: [manoM, manoM2], pesoManos: 1 });
+        clara.raiz.updateWorldMatrix(true, false);
+        const aAdri = reloj < T.terraza[1] + 0.3 || (reloj > T.adios && reloj < T.sale);
+        morena.pintar(dt, reloj, { objetivo: aAdri ? clara.raiz.localToWorld(caraAdri.set(0, 0.52, 0.1)) : vCoche, cara: reloj > 12 ? "pena" : "ilusion", feliz: besa > 0.35 || (reloj > 9.5 && reloj < 10.3), timida: besa, inclina: 0.08 + besa * 0.12, quieto, depie: 1, manos: [manoM, manoM2], pesoManos: 1 - arrima * 0.6 });
       }
       ventanaMaria.v.localToWorld(cM.set(0, 0.05, 0));
-      if (reloj < T.asc) {
-        const saluda = smoothstep(reloj, 6.0, 6.4) * (1 - smoothstep(reloj, 9.4, 9.8));
+      if (reloj < T.cierra[0]) pintarAdriFuera(dt, quieto);
+      else if (reloj < T.asc) {
+        una("sentada", () => {
+          cuerpoCoche.add(clara.raiz);
+          clara.raiz.position.copy(ASIENTO);
+          clara.raiz.rotation.set(0, Math.PI / 2, 0);
+          clara.raiz.scale.setScalar(0.24);
+        }, T.cierra[0]);
+        const saluda = smoothstep(reloj, T.adios, T.adios + 0.3) * (1 - smoothstep(reloj, 10.1, 10.5));
         coche.localToWorld(mano.set(0.05 + Math.sin(reloj * 9) * 0.06, 0.52, -0.38));
-        clara.pintar(dt, reloj, { objetivo: reloj < 10 ? cM : coche.localToWorld(caraAdri.set(2, 0.3, 0)), cara: "ilusion", feliz: reloj > 8 && reloj < 9.4, quieto, manos: [mano, null], pesoManos: saluda });
+        clara.pintar(dt, reloj, { objetivo: reloj < 10.2 ? cM : coche.localToWorld(caraAdri.set(2, 0.3, 0)), cara: "ilusion", feliz: reloj > 9.4 && reloj < 10.2, quieto, manos: [mano, null], pesoManos: saluda });
         una("baja", () => { clara.raiz.visible = false; ruido.enganche?.(); });
       } else {
         const tecleando = reloj > T.escribe[0] && reloj < T.escribe[1] && !quieto;
