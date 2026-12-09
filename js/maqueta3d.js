@@ -20,7 +20,6 @@ export function crearMaqueta(s, llave) {
   const { mapa, luces, grano } = dibujarLamina();
 
 
-
   const uLuz = { value: 0 };
   const uFoco = { value: 0 };
   const uT = { value: 0 };
@@ -70,7 +69,6 @@ export function crearMaqueta(s, llave) {
   const M = { casas: papel(false), alhambra: papel(true) };
 
 
-
   const mat4 = new THREE.Matrix4();
   const resorte = (t) => (t <= 0 ? 0 : t > 2 ? 1 : 1 - Math.exp(-4.2 * t) * Math.cos(6.5 * t));
   const lotes = [];
@@ -105,7 +103,6 @@ export function crearMaqueta(s, llave) {
       raiz.add(m);
     }
   }
-
 
 
   const onda = (x, k) => 0.11 * Math.sin(x * 1.7 + k * 1.3) + 0.07 * Math.sin(x * 3.9 + k * 2.1);
@@ -160,7 +157,6 @@ export function crearMaqueta(s, llave) {
   raiz.add(mesa);
 
 
-
   const RIO = (x) => -1.14 + 0.07 * Math.sin(x * 1.3);
   const corrientes = [];
   function cinta(nombre, z, ancho, y) {
@@ -183,7 +179,6 @@ export function crearMaqueta(s, llave) {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, lerp(u0, u1, clamp(uv.getX(i) * 1.6 + 0.5, 0, 1)), lerp(v0, v1, clamp(uv.getY(i) * 2.5, 0, 1)));
     levantar(g, M.casas, [{ x: 0.34, y: 0.02, z: RIO(0.34), hora: 0 }, { x: -1.9, y: 0.02, z: RIO(-1.9), hora: 1.5 }]);
   }
-
 
 
   const tipos = [
@@ -234,7 +229,6 @@ export function crearMaqueta(s, llave) {
   }
 
 
-
   const alhambra = (x, z, hora, hacer, y = CIMA + 0.01) => levantar(hacer(new Recortable()).hacer(), M.alhambra, [{ x, y, z, hora: 2.1 + hora * 1.3, turno: azar(0.2, 0.9) }]);
   const torre = (w, h, d, frente, lado = "tapial") => (r) => r.caja(w, h, d, { frente, lado }).almenas(w, d, h, { t: 0.034, tela: frente === "clara" ? "clara" : "tapial" });
   const torrecilla = (w, h) => (r) => r.caja(w, h, w, { frente: "torre" }).tejado(w, 0.07, w, { y: h, vuelo: 0.018, aguas: 4 });
@@ -277,7 +271,6 @@ export function crearMaqueta(s, llave) {
   reservar(0.56, -0.4, 0.12);
 
 
-
   const cruz = (nombre, w, h) => new Recortable()
     .cara(nombre, [-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, h, 0], [-w / 2, h, 0])
     .cara(nombre, [0, 0, w / 2], [0, 0, -w / 2], [0, h, -w / 2], [0, h, w / 2]).hacer();
@@ -299,7 +292,6 @@ export function crearMaqueta(s, llave) {
     reservar(x, z, 0.09);
     plantar(azar(0, 1) < 0.55 ? "cipres" : ["arbol0", "arbol1"][i % 2], x, z, azar(0.24, 0.36), 0.35 + onda2(x, z) * 0.72 + azar(0, 0.2));
   }
-
 
 
   const SUELO = NIVELES * PISO;
@@ -359,7 +351,6 @@ export function crearMaqueta(s, llave) {
   });
   halos.frustumCulled = charcos.frustumCulled = false;
   raiz.add(halos, charcos);
-
 
 
   const ola = (x, ...o) => o.reduce((s, [f, a, d]) => s + a * Math.sin(x * f + d), 0);
@@ -463,7 +454,6 @@ export function crearMaqueta(s, llave) {
   for (const [x, y, z, t] of [[-1.25, 3.0, -4.7, 0.95], [0.5, 2.85, -5.2, 0.7], [2.5, 3.3, -4.9, 1.1], [-3.3, 3.5, -5, 1.2]]) colgar("nube", x, y, z, t);
 
 
-
   const gAla = new THREE.BufferGeometry();
   gAla.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.05, 0, 0, 0.05, 0.16, 0, 0.035], 3));
   gAla.computeVertexNormals();
@@ -482,7 +472,6 @@ export function crearMaqueta(s, llave) {
   });
 
 
-
   const gatos = [["naranja", -1], ["negro", 1]].map(([nombre, lado]) => {
     const gato = crearGato(nombre, -lado, true);
     gato.raiz.position.set(lado * 0.165, SUELO + MURO.alto, MURO.z);
@@ -490,7 +479,6 @@ export function crearMaqueta(s, llave) {
     raiz.add(gato.raiz);
     return { gato, lado };
   });
-
 
 
   const VUELO = [

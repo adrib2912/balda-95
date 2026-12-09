@@ -19,6 +19,7 @@ const PLANOS = {
   lomos: { a: [E.x, 1.98, E.z], desde: [-0.1, 0.03, 1], ancho: 0.66, alto: 1.12 },
   radio: { a: [E.x + 0.05, 1.02, E.z], desde: [-0.16, 0.12, 1], ancho: 0.62, alto: 0.62 },
   juntas: { a: [0, 1.03, 0.05], desde: [0.03, 0.1, 1], ancho: 0.82, alto: 1.12 },
+  postal: { a: [-0.15, 1.2, 0.05], desde: [0.1, 0.13, 1], ancho: 1.3, alto: 1.5 },
 };
 const SOFA = { asiento: 0.6, x: 0.52, z: 0.02 };
 const DE_PIE = 0.345;
@@ -27,7 +28,6 @@ export function crear(lienzo, { vale, decir }) {
   const s = crearEscena(lienzo, { encuadre: { ancho: 1, alto: 1, centro: 1 }, alPintar });
   s.giroMeta = 0;
   const { escena, grupo, malla, sol } = s;
-
 
 
   escena.background = new THREE.Color("#232a55");
@@ -41,7 +41,6 @@ export function crear(lienzo, { vale, decir }) {
   grupo.add(luzArbol, luzTele);
 
   const salon = crearSalon(s, vale.cintas || [], vale.flores);
-
 
 
   const morena = crearPersona("morena");
@@ -111,7 +110,6 @@ export function crear(lienzo, { vale, decir }) {
   }
 
 
-
   const plano = (nombre) => { const { a, desde, ancho, alto } = PLANOS[nombre]; return [...a, ...desde, ancho, alto]; };
   let ahora = plano(vale.final ? "radio" : "tele");
   let meta = plano(vale.final ? "radio" : "teleCerca");
@@ -133,15 +131,19 @@ export function crear(lienzo, { vale, decir }) {
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
     const d = Math.max(alto / tan, ancho / (tan * camara.aspect));
     if (salida) baja = salida.baja * (1 - salida.u);
-    else baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : fase === "juntas" || fase === "radio" ? (vale.audio ? 0.08 : 0.28) : 0, 2, 0.016);
+    else baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : fase === "juntas" || fase === "radio" ? (vale.audio ? 0.08 : 0.28) : fase === "postal" ? 0.12 : 0, 2, 0.016);
     mirar.set(x, y - baja * d * tan, z);
     dir.set(dx, dy, dz).normalize();
     camara.position.copy(mirar).addScaledVector(dir, d);
     camara.lookAt(mirar);
   }
   s.filmar = (camara) => (fase === "prologo" ? prologo.filmar(camara) : filmarSalon(camara));
+  const ESCALA_SALON = 2.6;
   const camSalon = new THREE.PerspectiveCamera();
+  const [relVentana, ndcVentana, finalP, finalQ, atras] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
   function pintarPortal(entrar, dt, quieto) {
+    prologo.filmar(s.camara);
+    prologo.enVentana(relVentana, ndcVentana);
     prologo.verSalon(true);
     reloj += dt;
     fase = "tele";
@@ -149,13 +151,19 @@ export function crear(lienzo, { vale, decir }) {
     fase = "prologo";
     camSalon.copy(s.camara);
     [camSalon.fov, camSalon.near] = OBJETIVO;
-    camSalon.updateProjectionMatrix();
     filmarSalon(camSalon);
-    camSalon.position.sub(mirar).multiplyScalar(1 + 0.9 * (1 - suaviza(entrar))).add(mirar);
+    finalP.copy(camSalon.position);
+    finalQ.copy(camSalon.quaternion);
+    camSalon.fov = s.camara.fov;
+    camSalon.updateProjectionMatrix();
+    camSalon.position.copy(finalP).add(atras.set(0, 0, 1).applyQuaternion(finalQ).multiplyScalar(relVentana.length() * ESCALA_SALON));
+    const m = camSalon.projectionMatrix.elements;
+    m[8] -= ndcVentana.x;
+    m[9] -= ndcVentana.y;
+    camSalon.projectionMatrixInverse.copy(camSalon.projectionMatrix).invert();
     prologo.retratar(camSalon);
     prologo.verSalon(false);
   }
-
 
 
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
@@ -177,10 +185,10 @@ export function crear(lienzo, { vale, decir }) {
   function caminar(u, dt) {
     const r = clara.raiz;
     const salto = suaviza(u / 0.65);
-    const va = suaviza((u - 0.75) / 2.3);
+    const va = suaviza((u - 0.75) / 3.3);
     anda.depie = smoothstep(u, 0.08, 0.4);
-    anda.paso = va > 0 && va < 1 ? (u - 0.75) * 13 : null;
-    const bote = anda.paso === null ? 0 : Math.abs(Math.sin(anda.paso)) * 0.035;
+    anda.paso = va > 0 && va < 1 ? (u - 0.75) * 8 : null;
+    const bote = anda.paso === null ? 0 : Math.abs(Math.sin(anda.paso)) * 0.025;
     r.position.set(
       lerp(lerp(SOFA.x, SOFA.x + 0.1, salto), E.x + 0.1, va),
       lerp(SOFA.asiento, DE_PIE, salto) + Math.sin(clamp(u / 0.65, 0, 1) * Math.PI) * 0.3 + bote,
@@ -189,8 +197,8 @@ export function crear(lienzo, { vale, decir }) {
     r.rotation.y = damp(r.rotation.y, rumbo, 8, dt);
     r.rotation.z = anda.paso === null ? 0 : Math.sin(anda.paso) * 0.05;
     anda.manos = [null, TECLA];
-    anda.pesoManos = smoothstep(u, 3.05, 3.35) * (1 - smoothstep(u, 3.6, 3.9));
-    if (u > 3.4 && !parado) {
+    anda.pesoManos = smoothstep(u, 4.05, 4.35) * (1 - smoothstep(u, 4.6, 4.9));
+    if (u > 4.4 && !parado) {
       parado = true;
       ruido.tecla();
       ruido.villancico(false);
@@ -199,7 +207,7 @@ export function crear(lienzo, { vale, decir }) {
   function perseguir(u) {
     const r = naranja.raiz;
     const salto = suaviza((u - 0.9) / 0.6);
-    const va = clamp((u - 1.6) / 2.1, 0, 1);
+    const va = clamp((u - 1.6) / 3.1, 0, 1);
     const bote = va > 0 && va < 1 ? Math.abs(Math.sin(va * Math.PI * 6)) * 0.14 : 0;
     r.position.set(
       lerp(lerp(0, 0.9, salto), E.x - 0.72, suaviza(va)),
@@ -278,7 +286,7 @@ export function crear(lienzo, { vale, decir }) {
       const p = r.position;
       p.lerpVectors(LLEVA.desde, LLEVA.hasta, anda);
       const andando = anda > 0 && anda < 1 && !quieto;
-      if (andando) p.y += Math.abs(Math.sin(reloj * 12)) * 0.035;
+      if (andando) p.y += Math.abs(Math.sin(reloj * 8)) * 0.025;
       const sentada = new THREE.Vector3(0.4, SOFA.asiento, SOFA.z);
       p.lerp(sentada, sienta);
       p.y += Math.sin(sienta * Math.PI) * 0.22;
@@ -288,7 +296,7 @@ export function crear(lienzo, { vale, decir }) {
       clara.raiz.localToWorld(derC.set(x0 + ANCHO_CAJA, y0, z0));
       clara.pintar(dt, reloj, {
         objetivo: coge > 0.5 ? cM : da > 0 ? cM : cajaCinta.position, inclina: -0.06, cara: "ilusion", feliz: coge > 0.6, quieto,
-        depie: 1 - smoothstep(sienta, 0.2, 0.8), paso: andando ? reloj * 12 : null,
+        depie: 1 - smoothstep(sienta, 0.2, 0.8), paso: andando ? reloj * 8 : null,
         manos: [izqC, derC], pesoManos: 1 - coge,
       });
     } else {
@@ -330,6 +338,13 @@ export function crear(lienzo, { vale, decir }) {
       meta = plano("juntas");
       ritmo = 0.9;
     }
+    if (fase === "juntas" && t > 5.5) {
+      pasar("postal");
+      meta = plano("postal");
+      ritmo = 0.6;
+      avisar("ambiente", "maqueta salon casa postal");
+      avisar("paso", 1);
+    }
     if (fase === "tele" && t > 3.3) {
       pasar("sofa");
       ahora = plano("salon");
@@ -344,7 +359,7 @@ export function crear(lienzo, { vale, decir }) {
         meta[0] = Math.min(meta[0], clara.raiz.position.x + 0.55);
         ritmo = 3;
       }
-      if (t > 3.9) {
+      if (t > 4.9) {
         pasar("pregunta");
         meta = plano("lomos");
         ritmo = 1.5;
@@ -355,7 +370,7 @@ export function crear(lienzo, { vale, decir }) {
       salida.u = quieto ? 1 : suaviza(t / 1.9);
       const va = suaviza(t / 1.1);
       clara.raiz.position.x = E.x + 0.1 + va * 0.95;
-      anda.paso = va > 0 && va < 1 && !quieto ? t * 13 : null;
+      anda.paso = va > 0 && va < 1 && !quieto ? t * 8 : null;
       if (t > 2) { pasar("fin"); avisar("fin"); }
     }
     vivir(dt, quieto);
@@ -388,11 +403,11 @@ export function crear(lienzo, { vale, decir }) {
       cara: va ? "pillo" : cara("morena"), inclina: suya("morena") ? 0.1 : 0, feliz: tCamina > 1,
     });
     clara.pintar(dt, reloj, {
-      objetivo: tCamina > 2.9 && tCamina < 3.7 ? TECLA : tCamina > 0.7 ? CINTAS : charla ? cM : TELE, habla: suya("clara") ? boca : 0, quieto,
+      objetivo: tCamina > 3.9 && tCamina < 4.7 ? TECLA : tCamina > 0.7 ? CINTAS : charla ? cM : TELE, habla: suya("clara") ? boca : 0, quieto,
       cara: cara("clara"), inclina: suya("clara") ? -0.08 : 0, ...anda,
     });
     const interes = va ? cC : charla ? (suya("morena") ? cM : cC) : TELE;
-    naranja.pintar(dt, reloj, { objetivo: tCamina > 3.4 ? CINTAS : interes, habla: 0, cara: va ? "ilusion" : "normal", feliz: false, inclina: 0, rapidez: 4, quieto });
+    naranja.pintar(dt, reloj, { objetivo: tCamina > 4.4 ? CINTAS : interes, habla: 0, cara: va ? "ilusion" : "normal", feliz: false, inclina: 0, rapidez: 4, quieto });
     negro.pintar(dt, reloj + 3, { objetivo: interes, habla: 0, cara: "normal", feliz: tCamina > 2.2, inclina: 0.06, rapidez: 4, quieto });
   }
 
@@ -413,7 +428,24 @@ export function crear(lienzo, { vale, decir }) {
       s.renderer.forceContextLoss();
     },
     responder() {},
+    foto() {
+      const r = s.renderer;
+      const antes = r.getPixelRatio();
+      r.setPixelRatio(Math.min(3, Math.max(antes, 2.5)));
+      s.filmar(s.camara);
+      r.shadowMap.needsUpdate = true;
+      r.render(escena, s.camara);
+      const c = r.domElement;
+      const foto = Object.assign(document.createElement("canvas"), { width: c.width, height: Math.round(c.height / (s.camara.userData.deMas || 1)) });
+      foto.getContext("2d").drawImage(c, 0, 0);
+      r.setPixelRatio(antes);
+      return foto;
+    },
     tocar(conBoton) {
+      if (vale.final) {
+        if (fase === "postal" && conBoton) avisar("postal");
+        return false;
+      }
       if (fase === "prologo") prologo.tocar();
       else if (fase === "tele") t = 9;
       else if (fase === "charla" && dicho) {

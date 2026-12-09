@@ -11,7 +11,6 @@ const cuerpo = document.body.classList;
 const caja = $("caja");
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
-
 const descubiertas = new Set();
 const valesEscuchados = new Set();
 const papelitosEnCurso = new Set();
@@ -42,7 +41,6 @@ function actualizarGuardian() {
   marcarSiguiente();
   guardian?.actualizar(cumpleGuardian(), !cuerpo.contains("con-cinta"), !$("entrada").open && !$("sorpresa").open && !$("estanteria").classList.contains("entrando"));
 }
-
 
 
 function letraSobre(color) {
@@ -147,7 +145,6 @@ function rellenarFicha(cinta) {
   $("marco").hidden = Boolean(cinta.audio) || !cinta.youtube;
   pintarRadio();
 }
-
 
 
 let abierta = null;
@@ -344,7 +341,6 @@ async function voltear() {
 }
 
 
-
 let metida = false;
 const suelta = $("suelta");
 
@@ -503,7 +499,6 @@ function pintarRadio() {
 }
 
 
-
 function ofrecerVale() {
   const cinta = C?.cintas[abierta];
   const vale = cinta?.vale;
@@ -607,8 +602,39 @@ function prepararEscena(esta) {
       abrirEscena(Object.assign(C.final, { final: true, cintas: C.cintas, flores: !$("jarron").hidden }));
     });
     esta.lienzo.addEventListener("fin", () => { if (sorpresa === esta) terminarSorpresa(); });
+    esta.lienzo.addEventListener("postal", () => { if (sorpresa === esta) hacerPostal(esta); });
     await esta.modelo.calentar?.();
   })();
+}
+
+let postalLista = null;
+async function hacerPostal(esta) {
+  const foto = esta.modelo.foto?.();
+  if (!foto) return;
+  $("sorpresa").classList.remove("flash");
+  void $("sorpresa").offsetWidth;
+  $("sorpresa").classList.add("flash");
+  ruido.idea?.();
+  const { componerPostal, pdfDePostal } = await import("./postal.js");
+  const lienzo = await componerPostal(foto, C.final?.postal);
+  const jpg = await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.92));
+  postalLista = { lienzo, jpg };
+  if ($("postal-foto").src.startsWith("blob:")) URL.revokeObjectURL($("postal-foto").src);
+  $("postal-foto").src = URL.createObjectURL(jpg);
+  const archivo = new File([jpg], "postal-de-navidad.jpg", { type: "image/jpeg" });
+  $("postal-compartir").hidden = !navigator.canShare?.({ files: [archivo] });
+  $("postal-imagen").onclick = () => descargar(jpg, "postal-de-navidad.jpg");
+  $("postal-pdf").onclick = () => descargar(pdfDePostal(lienzo), "postal-de-navidad.pdf");
+  $("postal-compartir").onclick = () => navigator.share({ files: [archivo] }).catch(() => {});
+  $("postal-cerrar").onclick = () => $("postal").close();
+  if (!$("postal").open) $("postal").showModal();
+}
+function descargar(blob, nombre) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: nombre });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
 async function abrirEscena(vale) {
@@ -618,6 +644,7 @@ async function abrirEscena(vale) {
   pintarPaso();
   pintarFrase();
   $("sorpresa").dataset.ambiente = esta.ambiente || "";
+  $("postal-titulo").textContent = vale.final ? C.final?.postal?.titulo || "" : "";
   pintarFinal();
   $("sorpresa-escena").replaceChildren(esta.lienzo);
   if (!$("sorpresa").open) $("sorpresa").showModal();
@@ -846,7 +873,6 @@ function tocarSorpresa(e) {
 }
 
 
-
 const tieneCasete = (cinta) => Boolean(cinta?.audio || cinta?.youtube);
 const tieneMusica = (cinta) => tieneCasete(cinta) && (cinta.vale?.tipo !== "granada" || viajeDescubierto);
 
@@ -1031,7 +1057,6 @@ setInterval(() => {
   $("dentro").querySelector(".rollo-a")?.setAttribute("r", 70 - 34 * avance);
   $("dentro").querySelector(".rollo-b")?.setAttribute("r", 36 + 34 * avance);
 }, 1000);
-
 
 
 async function caerCintas() {

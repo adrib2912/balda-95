@@ -47,7 +47,6 @@ function montar() {
     return m;
   }
 
-
   const W = 1.6, H = 1.02, D = 0.17;
   const colgante = new THREE.Group();
   escena.add(colgante);
@@ -116,7 +115,6 @@ function montar() {
       pieza(new THREE.CylinderGeometry(0.006, 0.004, 0.2, 5), matCordon, borla, Math.cos(a) * 0.022, -0.15, Math.sin(a) * 0.022, false);
     }
   }
-
 
   const LETRA = getComputedStyle(document.documentElement).getPropertyValue("--titulos").trim() || "system-ui, sans-serif";
   function pintarEtiqueta(c, k) {
@@ -205,7 +203,6 @@ function montar() {
   }
   const letras = Promise.all([document.fonts.load("700 40px Caveat"), document.fonts.load(`700 20px ${LETRA}`)]).catch(() => {});
 
-
   let ancho = 0, alto = 0;
   function encuadrar() {
     const r = lienzo.getBoundingClientRect();
@@ -252,7 +249,6 @@ function montar() {
     },
     foto,
   };
-
 
   const reloj = new THREE.Clock();
   function bucle() {

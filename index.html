@@ -111,6 +111,7 @@
     </div>
     <div class="sorpresa-escena" id="sorpresa-escena" aria-hidden="true"></div>
     <div class="telon"></div>
+    <div class="postal-marco" aria-hidden="true"><p class="postal-titulo" id="postal-titulo"></p></div>
     <div class="sorpresa-pie">
       <div class="tele" id="tele"><div id="tele-video"></div></div>
       <button class="poner" id="sorpresa-tocar" type="button"></button>
@@ -127,6 +128,17 @@
         <button class="dialogo-seguir" id="dialogo-seguir" type="button" aria-label="Seguir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-8 11z"/></svg></button>
         <div class="dialogo-opciones" id="dialogo-opciones"></div>
       </div>
+    </div>
+  </dialog>
+
+  <dialog class="postal" id="postal" aria-labelledby="postal-nombre">
+    <h2 class="oculto" id="postal-nombre">Tu postal de Navidad</h2>
+    <img class="postal-foto" id="postal-foto" alt="La postal: el salón con las dos y los gatitos bajo la manta, y «Feliz Navidad»">
+    <div class="postal-botones">
+      <button class="accion" id="postal-imagen" type="button">Guardar imagen</button>
+      <button class="accion" id="postal-pdf" type="button">Guardar PDF</button>
+      <button class="accion" id="postal-compartir" type="button" hidden>Compartir</button>
+      <button class="pildora" id="postal-cerrar" type="button">Cerrar</button>
     </div>
   </dialog>
   <script src="js/cifrado.js"></script>

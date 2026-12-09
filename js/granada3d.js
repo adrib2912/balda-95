@@ -40,7 +40,6 @@ export function crear(lienzo, { vale, decir }) {
   }
 
 
-
   let charla = null;
   let musicaPedida = false;
   function conversar(lineas, quien, alAcabar) {
@@ -63,7 +62,6 @@ export function crear(lienzo, { vale, decir }) {
     decir(null);
     alAcabar();
   }
-
 
 
   let cerca = false;
@@ -98,7 +96,6 @@ export function crear(lienzo, { vale, decir }) {
     if (mango && !cerca) acercarse();
     return mango;
   };
-
 
 
   let hotel = "";

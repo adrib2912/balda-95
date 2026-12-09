@@ -34,7 +34,6 @@ function lineas(c, texto, ancho) {
 }
 
 
-
 export function crearLlave({ hotel, detalle }) {
   const raiz = new THREE.Group();
   raiz.visible = false;
@@ -125,7 +124,6 @@ export function crearLlave({ hotel, detalle }) {
 }
 
 
-
 function retratar(renderer, nombre, lado) {
   const escena = new THREE.Scene();
   escena.add(new THREE.HemisphereLight("#fff4e6", "#a08070", 2.3));
@@ -171,7 +169,6 @@ function retratar(renderer, nombre, lado) {
   escena.traverse((o) => { o.geometry?.dispose(); });
   return fotos;
 }
-
 
 
 export const HOTEL = { x: -0.78, y: 0.015, z: -1.45, w: 0.68, h: 0.56, d: 0.24, suite: 0.405 };

@@ -41,7 +41,6 @@ export function crear(lienzo, { vale }) {
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
 
 
-
   escena.background = new THREE.Color("#232a55");
   iluminar(s);
   Object.assign(sol.shadow.camera, { left: -3.4, right: 3, top: 3.8, bottom: -2.6 });
@@ -52,7 +51,6 @@ export function crear(lienzo, { vale }) {
   luzTele.position.set(0, 1.2, 2.5);
   grupo.add(luzArbol, luzTele);
   const salon = crearSalon(s, [], false);
-
 
 
   const maria = crearPersona("morena", { articulada: true, ligera: true });
@@ -89,7 +87,6 @@ export function crear(lienzo, { vale }) {
   grupo.add(besito);
 
 
-
   let ahora = [...plano(0)];
   const mirar = new THREE.Vector3();
   const dir = new THREE.Vector3();
@@ -102,7 +99,6 @@ export function crear(lienzo, { vale }) {
     camara.position.copy(mirar).addScaledVector(dir, d);
     camara.lookAt(mirar);
   };
-
 
 
   const tmp = Array.from({ length: 8 }, () => new THREE.Vector3());
@@ -170,13 +166,11 @@ export function crear(lienzo, { vale }) {
     salon.pintar(reloj, { haciaTele: false, aviso: false });
     luzTele.intensity = 3.2 + (quieto ? 0 : Math.sin(T * 9) * 0.5 + Math.sin(T * 23) * 0.4);
 
-
     const andando = e.andar > 0 && e.andar < 1 && !quieto;
     const zancada = (T - 0.5) * 7;
     adri.raiz.position.lerpVectors(ENTRADA, ADRI, e.andar);
     if (andando) adri.raiz.position.y += Math.abs(Math.sin(zancada)) * 0.045;
     adri.raiz.rotation.set((andando ? 0.14 : 0.06) * (1 - e.ensenar), lerp(1.22, RUMBO_ADRI, smoothstep(T, 3.1, 3.8)), -e.juntas * 0.03);
-
 
     const lev = e.levantar;
     maria.raiz.position.lerpVectors(SOFA, FRENTE, lev);
@@ -219,7 +213,6 @@ export function crear(lienzo, { vale }) {
       manos: [manoM, manoM], pesoManos: e.aceptar,
     });
 
-
     adri.manos[0].getWorldPosition(manoA);
     maria.manos[1].getWorldPosition(manoM);
     if (!quieto) for (let i = 0; i < 2; i++) {
@@ -233,7 +226,6 @@ export function crear(lienzo, { vale }) {
       lerp(0.35, 0, e.ensenar) * (1 - e.aceptar) - 0.45 * e.juntas + bamboleo.z * 0.55);
     flores.copy(portador.position).setY(portador.position.y + 0.3);
     caerPetalos(dt, quieto);
-
 
     for (const [t0, nombre] of ZARPAZOS) {
       if (T < t0 || sucedido.has(t0)) continue;
@@ -294,7 +286,6 @@ export function crear(lienzo, { vale }) {
       if (posan > 0 && mimo < 0.5) { meta.lerp(metaGato.copy(s.camara.position), posan); feliz = posan > 0.6; }
       gato.pintar(dt, reloj, { objetivo: meta, habla: g.golpe < 0.8 ? va : 0, cara: g.golpe < 1 ? "ilusion" : cara, feliz, inclina: posan * (nombre === "naranja" ? 0.12 : -0.12), rapidez: 6, quieto, tumbado, estira });
     }
-
 
     if (T > 5.3) unaVez("pillada", () => !quieto && ruido.pillada());
     if (T > 6.1) unaVez("idea", () => !quieto && ruido.idea());
