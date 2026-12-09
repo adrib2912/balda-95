@@ -1,13 +1,10 @@
-// Radiocasete en 3D (Three.js). Solo dibuja: el estado lo lleva app.js y aquí se lee en cada fotograma.
-// Los botones de verdad siguen siendo los del HTML, colocados transparentes encima del modelo.
-// Si el móvil no tiene WebGL, se queda el radiocasete plano de estilo.css.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "./three/RoomEnvironment.js";
 
 const seccion = $("radio");
-const ANCHO = 3.78; // unidades del modelo que ocupan el ancho de la sección
-const FRENTE = 0.45; // z de la cara delantera
+const ANCHO = 3.78;
+const FRENTE = 0.45;
 const REPOSO_GIRO = -0.3;
 
 let renderer;
@@ -44,7 +41,7 @@ function montar() {
   sol.shadow.normalBias = 0.02;
   escena.add(sol);
 
-  /* ---------- Materiales ---------- */
+
 
   const material = (color, roughness = 0.5, metalness = 0, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -77,7 +74,6 @@ function montar() {
     return m;
   };
   const caja = (w, h, d, r, mat, x, y, z, padre) => poner(new RoundedBoxGeometry(w, h, d, 4, r), mat, x, y, z, padre);
-  // Cilindro que mira al frente
   const disco = (r, d, mat, x, y, z, padre, r2 = r) =>
     poner(new THREE.CylinderGeometry(r, r2, d, 48).rotateX(Math.PI / 2), mat, x, y, z, padre);
 
@@ -94,7 +90,7 @@ function montar() {
     depth, curveSegments: 32, bevelEnabled: bisel > 0, bevelSize: bisel, bevelThickness: bisel, bevelSegments: 5,
   });
 
-  /* ---------- Cuerpo, con huecos de verdad ---------- */
+
 
   const HUECO = { w: 1.3, h: 0.84, y: 0.03 };
   const ALTAVOZ = { x: 1.2, y: -0.15, r: 0.47 };
@@ -104,10 +100,9 @@ function montar() {
     forma.holes.push(new THREE.Path().absarc(lado * ALTAVOZ.x, ALTAVOZ.y, ALTAVOZ.r + 0.03, 0, Math.PI * 2, true));
   }
   poner(extruir(forma, 0.78, 0.05), M.cuerpo, 0, 0, FRENTE - 0.83);
-  caja(3.3, 1.5, 0.12, 0.05, M.oscuro, 0, 0, -0.36);           // espalda
-  caja(HUECO.w + 0.14, HUECO.h + 0.14, 0.06, 0.02, M.negro, 0, HUECO.y, 0.1); // fondo del hueco
+  caja(3.3, 1.5, 0.12, 0.05, M.oscuro, 0, 0, -0.36);
+  caja(HUECO.w + 0.14, HUECO.h + 0.14, 0.06, 0.02, M.negro, 0, HUECO.y, 0.1);
 
-  // Asa con agarre de goma
   const curva = new THREE.CurvePath();
   const v = (x, y) => new THREE.Vector3(x, y, 0);
   curva.add(new THREE.LineCurve3(v(-1.32, 0.72), v(-1.32, 1.0)));
@@ -118,12 +113,11 @@ function montar() {
   poner(new THREE.TubeGeometry(curva, 120, 0.045, 14), M.metal);
   poner(new THREE.CapsuleGeometry(0.075, 1.5, 8, 20).rotateZ(Math.PI / 2), M.goma, 0, 1.14, 0);
   for (const x of [-1.32, 1.32]) poner(new THREE.CylinderGeometry(0.1, 0.12, 0.08, 32), M.oscuro, x, 0.88, 0);
-  for (const x of [-1.3, 1.3]) caja(0.4, 0.07, 0.5, 0.03, M.goma, x, -0.88, 0); // patas
-  // Antena plegada
+  for (const x of [-1.3, 1.3]) caja(0.4, 0.07, 0.5, 0.03, M.goma, x, -0.88, 0);
   poner(new THREE.CylinderGeometry(0.016, 0.022, 1.7, 12).rotateZ(Math.PI / 2), M.metal, 0.1, 0.92, -0.28);
   poner(new THREE.SphereGeometry(0.035, 16, 12), M.metal, -0.76, 0.92, -0.28);
 
-  /* ---------- Altavoces ---------- */
+
 
   const conos = [-1, 1].map((lado) => {
     const g = new THREE.Group();
@@ -145,7 +139,7 @@ function montar() {
     return cono;
   });
 
-  /* ---------- Pantalla, vúmetro y ruedas ---------- */
+
 
   caja(1.34, 0.23, 0.05, 0.03, M.oscuro, 0, 0.65, FRENTE + 0.005);
   const lcd = document.createElement("canvas");
@@ -198,7 +192,7 @@ function montar() {
     caja(0.018, 0.075, 0.02, 0.006, M.oscuro, 0, 0.045, 0.15, rueda);
   }
 
-  /* ---------- Teclas ---------- */
+
 
   const triangulo = (puntos) => new THREE.ShapeGeometry(new THREE.Shape(puntos.map(([x, y]) => new THREE.Vector2(x, y))));
   caja(1.36, 0.31, 0.04, 0.02, M.negro, 0, -0.61, FRENTE - 0.005);
@@ -223,7 +217,7 @@ function montar() {
   simbolo(triangulo([[-0.065, -0.01], [0.065, -0.01], [0, 0.065]]), M.oscuro, 0, 0, teclaExpulsar);
   simbolo(new THREE.PlaneGeometry(0.13, 0.024), M.oscuro, 0, -0.045, teclaExpulsar);
 
-  /* ---------- Cinta de dentro ---------- */
+
 
   const CINTA = { w: 1.2, h: 0.756 };
   const casete = new THREE.Group();
@@ -247,7 +241,7 @@ function montar() {
     return g;
   });
 
-  /* ---------- Tapa con bisagra abajo ---------- */
+
 
   const tapa = new THREE.Group();
   tapa.position.set(0, HUECO.y - HUECO.h / 2 - 0.02, FRENTE + 0.02);
@@ -257,13 +251,12 @@ function montar() {
   poner(extruir(marco, 0.025, 0.01), M.marco, 0, HUECO.h / 2 + 0.02, 0, tapa);
   poner(new THREE.PlaneGeometry(HUECO.w - 0.04, HUECO.h - 0.05), M.cristal, 0, HUECO.h / 2 + 0.02, 0.015, tapa);
 
-  // Suelo: solo recoge la sombra
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(9, 5).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.17 }));
   suelo.position.y = -0.915;
   suelo.receiveShadow = true;
   escena.add(suelo);
 
-  /* ---------- Tamaño y botones encima ---------- */
+
 
   let ancho = 0;
   function medir() {
@@ -300,7 +293,7 @@ function montar() {
     el.style.height = `${alto}px`;
   }
 
-  /* ---------- Girarlo con el dedo ---------- */
+
 
   const dedo = { id: null, x: 0, giro: 0, movido: false };
   seccion.addEventListener("pointerdown", (e) => {
@@ -320,13 +313,12 @@ function montar() {
   };
   addEventListener("pointerup", soltarRadio);
   addEventListener("pointercancel", soltarRadio);
-  // Si se estaba girando, que no cuente como un toque en la tapa.
   seccion.addEventListener("click", (e) => {
     if (dedo.movido && !e.target.closest("button")) e.stopPropagation();
     dedo.movido = false;
   }, true);
 
-  /* ---------- Cada fotograma ---------- */
+
 
   const estado = { giro: REPOSO_GIRO, tapa: 0.6, dentro: 0, play: 0, expulsar: 0, nivel: 0, cerca: 0, inclina: 0, bote: 0, velBote: 0 };
   let estabaCargada = false;
@@ -361,12 +353,10 @@ function montar() {
     const suena = cuerpo.contains("sonando");
     const cintaEnMano = !$("suelta").hidden;
 
-    // Con la cinta en la mano se pone de frente para recibirla.
     radio.rotation.y = hacia("giro", cintaEnMano ? 0 : REPOSO_GIRO + dedo.giro, dedo.id === null ? 6 : 16);
     tapa.rotation.x = hacia("tapa", cargada ? 0 : 0.6, cargada ? 9 : 7);
     M.marco.emissiveIntensity = hacia("cerca", $("hueco").classList.contains("cerca") ? 1.2 : 0, 14);
 
-    // Se asoma a por la cinta y da un botecito al tragársela.
     radio.rotation.x = hacia("inclina", $("hueco").classList.contains("cerca") ? 0.09 : 0, 9);
     if (cargada !== estabaCargada) estado.velBote = quieto ? 0 : -0.9;
     estabaCargada = cargada;
@@ -384,12 +374,10 @@ function montar() {
     iconoPlay.visible = !suena;
     iconoPausa.visible = suena;
 
-    // Área de cinta en cada bobina: pasa de una a otra según avanza la canción.
     rollos[0].scale.set(0.21 - 0.1 * avance, 0.21 - 0.1 * avance, 1);
     rollos[1].scale.set(0.11 + 0.1 * avance, 0.11 + 0.1 * avance, 1);
     if (suena && !quieto) for (const b of bobinas) b.rotation.z += dt * 1.9;
 
-    // Pulso inventado: YouTube no deja leer el sonido. Con audio propio se puede hacer real.
     const golpe = Math.pow(1 - ((t * 1.9) % 1), 3);
     const nivel = hacia("nivel", suena ? 0.35 + 0.4 * golpe + 0.2 * Math.abs(Math.sin(t * 5.3) * Math.sin(t * 2.1)) : 0, 18);
     for (const c of conos) c.position.z = quieto ? 0 : nivel * 0.045;
@@ -403,7 +391,6 @@ function montar() {
     $("dentro").style.width = `${($("hueco").offsetWidth * CINTA.w) / HUECO.w}px`;
     renderer.render(escena, camara);
   }
-  // Un primer dibujo escondido, para que sacar la primera cinta vaya fino.
   casete.visible = true;
   medir();
   renderer.render(escena, camara);

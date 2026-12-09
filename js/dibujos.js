@@ -1,4 +1,3 @@
-// Dibujos de las portadas y de la cinta (SVG). Cada portada usa los dos colores de su cinta.
 
 const repetir = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
 const textoSVG = (t = "") => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -36,7 +35,6 @@ const PORTADAS = {
       <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
     </g>
     <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#f4eedf" stroke-width=".25" opacity=".11"/>`,
-  // Una gota cae y el agua baila: ondas, gotitas que saltan y el título debajo.
   agua: ({ portada = {}, titulo = "" } = {}) => `
     <g font-family="Satoshi, system-ui, sans-serif">
       ${(portada.autores || []).slice(0, 2).map((t, i) => `<text x="8" y="${11 + i * 5}" font-size="3.4" font-weight="700" letter-spacing=".45">${textoSVG(t)}</text>`).join("")}
@@ -51,7 +49,6 @@ const PORTADAS = {
       <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
     </g>
     <path d="${repetir(90, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#0b2d6b" stroke-width=".25" opacity=".14"/>`,
-  // Colores que se van quedando en gris y un «3» enorme, como el de su título.
   tres: ({ portada = {}, titulo = "" } = {}) => `
     <defs>${["#ff4f7b", "#ffd21f", "#4fc3ff", "#6be08a", "#b9a5ff"].map((c, i) => `<linearGradient id="gris${i}"><stop offset=".25" stop-color="${c}"/><stop offset=".85" stop-color="#3b3b3f"/></linearGradient>`).join("")}</defs>
     <text x="96" y="104" font-family="Cabinet Grotesk, system-ui, sans-serif" font-size="118" font-weight="800" text-anchor="end" letter-spacing="-4" opacity=".95" transform="rotate(-7 70 70)">3</text>
@@ -63,7 +60,6 @@ const PORTADAS = {
       <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
     </g>
     <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#f4eedf" stroke-width=".25" opacity=".1"/>`,
-  // La cinta ultra secreta: carpeta negra precintada con cinta de peligro, candado y sello rojo.
   secreto: ({ portada = {} } = {}) => `
     <g font-family="Cabinet Grotesk, system-ui, sans-serif">
       <text x="8" y="12" font-family="ui-monospace, monospace" font-size="3.6" fill="#f4eedf" letter-spacing=".6">EXPEDIENTE Nº 0007 · CLASIFICADO</text>
@@ -84,7 +80,6 @@ const PORTADAS = {
       <text x="50" y="146" font-family="ui-monospace, monospace" font-size="3.4" fill="#f4eedf" text-anchor="middle" letter-spacing=".5">${textoSVG(portada.pie)}</text>
     </g>
     <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#f4eedf" stroke-width=".25" opacity=".1"/>`,
-  // Ya descubierta: una granada abierta sobre el atardecer, con la Alhambra al fondo.
   granada: ({ portada = {}, titulo = "" } = {}) => `
     <defs><linearGradient id="tarde" x2="0" y2="1"><stop offset="0" stop-color="#ffb36b"/><stop offset="1" stop-color="var(--c1)"/></linearGradient></defs>
     <rect width="100" height="92" fill="url(#tarde)"/>
@@ -111,8 +106,6 @@ const dibujarPortada = (nombre, cinta) =>
     <rect width="100" height="156" fill="var(--c1)"/><g fill="var(--c2)">${(PORTADAS[nombre] || PORTADAS.liso)(cinta)}</g>
   </svg>`;
 
-// Casete transparente. Se dibuja tumbado (400 x 252), como entra en el radiocasete;
-// en vertical, como va en la caja, es el mismo dibujo girado.
 function dibujarCasete(vertical, titulo = "") {
   const etiqueta = titulo.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const bobina = (x) => `

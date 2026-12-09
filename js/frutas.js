@@ -1,7 +1,5 @@
-// Dibujos planos de las frutas, en casillas de 200 x 200. Los usan la tragaperras y los vales de papel.
 const TINTA = "#1b1d22";
 
-// Un grano: gota de rubí con su brillo y su pepita al trasluz.
 export function pintarGrano(c, x, y, r, giro = 0) {
   c.save();
   c.translate(x, y);
@@ -92,7 +90,6 @@ export function pintarFruta(c, fruta) {
       brillo(126, 122, 7, 11);
     },
     granada() {
-      // Una entera con su corona y, delante, media abierta con los granos: así no se confunde con una manzana o un tomate.
       const piel = (cx, cy, r) => {
         const g = c.createRadialGradient(cx - r * 0.4, cy - r * 0.45, r * 0.1, cx, cy, r * 1.05);
         g.addColorStop(0, "#ff8a73");
@@ -101,7 +98,6 @@ export function pintarFruta(c, fruta) {
         g.addColorStop(1, "#7a0624");
         return g;
       };
-      // Corona: cuello corto y seis sépalos en punta que se abren hacia fuera
       const corona = (cx, y, s) => {
         c.save();
         c.translate(cx, y);
@@ -121,13 +117,12 @@ export function pintarFruta(c, fruta) {
         c.closePath();
         c.fill();
         c.stroke();
-        c.fillStyle = "#4a0716"; // la boca de la corona
+        c.fillStyle = "#4a0716";
         c.beginPath();
         c.ellipse(0, -11, 7, 3, 0, 0, 7);
         c.fill();
         c.restore();
       };
-      // La entera, algo achatada y con hombros
       corona(86, 52, 1);
       c.beginPath();
       c.moveTo(72, 58);
@@ -141,10 +136,9 @@ export function pintarFruta(c, fruta) {
       c.save();
       c.clip();
       for (const [x, y, r, k] of [[120, 96, 26, "#f6b35a33"], [52, 150, 20, "#ffd07033"], [102, 150, 16, "#6a031c40"]]) forma(k, () => c.arc(x, y, r, 0, 7));
-      for (let i = 0; i < 26; i++) forma("#ffd9b066", () => c.arc(34 + ((i * 37) % 110), 70 + ((i * 53) % 96), 1.3, 0, 7)); // pecas
+      for (let i = 0; i < 26; i++) forma("#ffd9b066", () => c.arc(34 + ((i * 37) % 110), 70 + ((i * 53) % 96), 1.3, 0, 7));
       c.restore();
       brillo(48, 98, 7, 22, 0.3);
-      // Media granada abierta, delante a la derecha: corteza, carne clara, tabiques y granos
       c.save();
       c.translate(140, 146);
       c.rotate(-0.18);

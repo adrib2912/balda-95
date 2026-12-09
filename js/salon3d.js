@@ -1,5 +1,3 @@
-// El salón en Navidad. En la intro ven la tele, una pide música, la otra se levanta y se investiga la estantería.
-// Con vale.final es la última escena: suena la música y están todos acurrucados bajo la manta.
 import * as THREE from "three";
 import { crearEscena } from "./escena3d.js";
 import { apertura, crearGato } from "./gatos3d.js";
@@ -12,7 +10,6 @@ import { iluminar } from "./ventana3d.js";
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const E = ESTANTERIA;
-// Cada plano: a qué punto mira, desde qué dirección y cuánto tiene que caber (medio ancho y medio alto).
 const PLANOS = {
   tele: { a: [0, 1.62, 1.6], desde: [0.12, 0.14, -1], ancho: 1.2, alto: 1.25 },
   teleCerca: { a: [0, 1.66, 2], desde: [0, 0.12, -1], ancho: 1.06, alto: 1.1 },
@@ -24,14 +21,14 @@ const PLANOS = {
   juntas: { a: [0, 1.03, 0.05], desde: [0.03, 0.1, 1], ancho: 0.82, alto: 1.12 },
 };
 const SOFA = { asiento: 0.6, x: 0.52, z: 0.02 };
-const DE_PIE = 0.345; // altura de la cadera
+const DE_PIE = 0.345;
 
 export function crear(lienzo, { vale, decir }) {
   const s = crearEscena(lienzo, { encuadre: { ancho: 1, alto: 1, centro: 1 }, alPintar });
-  s.giroMeta = 0; // aquí el dedo no gira nada
+  s.giroMeta = 0;
   const { escena, grupo, malla, sol } = s;
 
-  /* ---------- Luz de noche: lámpara, árbol y el reflejo de la tele ---------- */
+
 
   escena.background = new THREE.Color("#232a55");
   iluminar(s);
@@ -45,7 +42,7 @@ export function crear(lienzo, { vale, decir }) {
 
   const salon = crearSalon(s, vale.cintas || [], vale.flores);
 
-  /* ---------- Ellas y los gatitos ---------- */
+
 
   const morena = crearPersona("morena");
   const clara = crearPersona("clara");
@@ -57,18 +54,17 @@ export function crear(lienzo, { vale, decir }) {
   clara.raiz.position.set(SOFA.x, SOFA.asiento, SOFA.z);
   morena.raiz.rotation.y = 0.1;
   clara.raiz.rotation.y = -0.1;
-  naranja.raiz.position.set(0, 1.2, -0.6); // en el respaldo
+  naranja.raiz.position.set(0, 1.2, -0.6);
   negro.raiz.position.set(0, SOFA.asiento, 0.08);
 
-  // Mantita sobre las piernas: de la que se queda o, al final, de las dos. ancho: la mitad de lo que mide. piernas: dónde hace bulto.
   function manta(ancho, bulto) {
     const g = new THREE.PlaneGeometry(1, 1, 36, 36);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) * 2; // de lado a lado
-      const v = p.getY(i) + 0.5; // de la tripa a los pies
-      const sobre = Math.min(v / 0.55, 1); // encima de las piernas
-      const cuelga = Math.max(0, v - 0.55) / 0.45; // por delante del cojín
+      const u = p.getX(i) * 2;
+      const v = p.getY(i) + 0.5;
+      const sobre = Math.min(v / 0.55, 1);
+      const cuelga = Math.max(0, v - 0.55) / 0.45;
       const alto = (0.15 + 0.05 * sobre + bulto(u)) * (1 - smoothstep(Math.abs(u), 1 - 0.15 / ancho, 1));
       g.attributes.uv.setX(i, 0.5 + u * ancho * 1.5);
       p.setXYZ(i, u * (ancho + 0.02 * v), lerp(0.025 + alto, 0.01, smoothstep(cuelga, 0, 0.25)) - cuelga * 0.26, 0.13 + sobre * 0.31 + Math.sin(Math.min(1, cuelga * 3) * 1.57) * 0.06 + cuelga * 0.012 * Math.sin(u * ancho * 42));
@@ -80,7 +76,6 @@ export function crear(lienzo, { vale, decir }) {
     manta(0.84, (u) => 0.03 * Math.cos(Math.abs(u) * 7.5 - 3.7)).position.set(0, SOFA.asiento, SOFA.z + 0.02);
     morena.raiz.position.x = -0.4;
     clara.raiz.position.x = 0.4;
-    // Los gatitos, entre las dos, asoman la cabeza por la manta
     naranja.raiz.position.set(-0.17, SOFA.asiento - 0.06, 0.12);
     negro.raiz.position.set(0.17, SOFA.asiento - 0.06, 0.12);
     for (const g of [naranja, negro]) g.raiz.scale.setScalar(0.52);
@@ -90,11 +85,9 @@ export function crear(lienzo, { vale, decir }) {
     m.position.copy(morena.raiz.position);
     m.rotation.y = 0.05;
   }
-  const OBJETIVO = [s.camara.fov, s.camara.near]; // los del salón (el prólogo los cambia)
-  // Antes de la intro, el Madrid de juguete (prologo3d.js): usa a las dos, los gatitos y dos de estas luces, y luego las devuelve. Va después de la manta: la manta se pone donde está María.
+  const OBJETIVO = [s.camara.fov, s.camara.near];
   const prologo = !vale.final && vale.prologo ? crearPrologo(s, { textos: vale.prologo, decir, clara, morena, naranja, negro, luces: [luzArbol, luzTele] }) : null;
 
-  // Notas que salen del radiocasete y corazones
   const flota = (vale.final ? ["♪", "♥", "♫", "♪", "♥", "♫", "♥"] : []).map((signo, i) => {
     const c = Object.assign(document.createElement("canvas"), { width: 96, height: 96 }).getContext("2d");
     Object.assign(c, { fillStyle: signo === "♥" ? "#ff5f7f" : ["#ffd21f", "#fff6e8"][i % 2], font: "700 78px system-ui, sans-serif", textAlign: "center", textBaseline: "middle" });
@@ -117,15 +110,14 @@ export function crear(lienzo, { vale, decir }) {
     }
   }
 
-  /* ---------- Cámara ---------- */
+
 
   const plano = (nombre) => { const { a, desde, ancho, alto } = PLANOS[nombre]; return [...a, ...desde, ancho, alto]; };
   let ahora = plano(vale.final ? "radio" : "tele");
   let meta = plano(vale.final ? "radio" : "teleCerca");
   let ritmo = 0.35;
   let baja = 0;
-  // El último plano se calcula para que las cintas queden justo donde están las de la portada, que espera detrás.
-  let salida = null; // { de, a, baja }
+  let salida = null;
   function encajar() {
     const r = vale.encaje?.();
     const alto = lienzo.clientHeight;
@@ -140,7 +132,6 @@ export function crear(lienzo, { vale, decir }) {
     const [x, y, z, dx, dy, dz, ancho, alto] = ahora;
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
     const d = Math.max(alto / tan, ancho / (tan * camara.aspect));
-    // El cuadro de diálogo y el botón tapan lo de abajo: se mira un poco más bajo para que ellas queden arriba. Al final, solo si hay vídeo.
     if (salida) baja = salida.baja * (1 - salida.u);
     else baja = damp(baja, ["sofa", "charla", "pregunta"].includes(fase) ? 0.22 : fase === "juntas" || fase === "radio" ? (vale.audio ? 0.08 : 0.28) : 0, 2, 0.016);
     mirar.set(x, y - baja * d * tan, z);
@@ -149,13 +140,11 @@ export function crear(lienzo, { vale, decir }) {
     camara.lookAt(mirar);
   }
   s.filmar = (camara) => (fase === "prologo" ? prologo.filmar(camara) : filmarSalon(camara));
-  // Al final del prólogo el salón ya se ve por el ventanal de la casa: se pinta aparte, con su cámara,
-  // que va acercándose a la vez que la del prólogo y acaba justo en el primer plano del salón.
   const camSalon = new THREE.PerspectiveCamera();
   function pintarPortal(entrar, dt, quieto) {
     prologo.verSalon(true);
     reloj += dt;
-    fase = "tele"; // lo que se ve por el ventanal es el principio del salón: mirando a la tele
+    fase = "tele";
     vivir(dt, quieto);
     fase = "prologo";
     camSalon.copy(s.camara);
@@ -167,12 +156,12 @@ export function crear(lienzo, { vale, decir }) {
     prologo.verSalon(false);
   }
 
-  /* ---------- Guion ---------- */
+
 
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
   const lineas = vale.dialogo;
   let fase = vale.final ? "radio" : prologo ? "prologo" : "tele";
-  let encendida = false; // tele, sofa, charla, camina, pregunta, entra, fin. Al final: radio, juntas
+  let encendida = false;
   let t = 0;
   let reloj = 0;
   let tCamina = -1;
@@ -182,9 +171,8 @@ export function crear(lienzo, { vale, decir }) {
   const pasar = (f) => { fase = f; t = 0; };
   const seguir = () => { dicho = decir(lineas[++i]); };
 
-  // Salta del sofá, anda hasta la estantería, le da a parar al villancico y se queda mirando. u: segundos desde que se levanta.
   const anda = { depie: 0, paso: null, manos: null, pesoManos: 0 };
-  const TECLA = new THREE.Vector3(E.x - 0.22, 0.83, -0.6); // la tecla de parar del radiocasete
+  const TECLA = new THREE.Vector3(E.x - 0.22, 0.83, -0.6);
   let parado = false;
   function caminar(u, dt) {
     const r = clara.raiz;
@@ -200,7 +188,6 @@ export function crear(lienzo, { vale, decir }) {
     const rumbo = va <= 0 ? 0 : va < 1 ? lerp(1.6, 2.5, smoothstep(va, 0.4, 0.85)) : Math.PI * 0.94;
     r.rotation.y = damp(r.rotation.y, rumbo, 8, dt);
     r.rotation.z = anda.paso === null ? 0 : Math.sin(anda.paso) * 0.05;
-    // Al llegar alarga la mano y le da a parar: se acaba el villancico.
     anda.manos = [null, TECLA];
     anda.pesoManos = smoothstep(u, 3.05, 3.35) * (1 - smoothstep(u, 3.6, 3.9));
     if (u > 3.4 && !parado) {
@@ -209,7 +196,6 @@ export function crear(lienzo, { vale, decir }) {
       ruido.villancico(false);
     }
   }
-  // El gato naranja la sigue a saltitos.
   function perseguir(u) {
     const r = naranja.raiz;
     const salto = suaviza((u - 0.9) / 0.6);
@@ -228,10 +214,9 @@ export function crear(lienzo, { vale, decir }) {
   const caraDe = (p, v) => v.copy(p.raiz.position).setY(p.raiz.position.y + 0.72);
   const [cM, cC] = [new THREE.Vector3(), new THREE.Vector3()];
 
-  // Al final, Adri viene desde el radiocasete con la caja de la cinta que suena y se la da a María.
   const LLEVA = { desde: new THREE.Vector3(E.x + 0.55, DE_PIE, -0.12), hasta: new THREE.Vector3(-0.04, DE_PIE, 0.8) };
   const ENTREGA = { anda: [2.6, 5.9], da: [5.9, 6.6], coge: [6.5, 7.0], sienta: [7.1, 7.8] };
-  const REGAZO = new THREE.Vector3(-0.4, 1.02, 0.44); // donde María la sostiene, mirándola
+  const REGAZO = new THREE.Vector3(-0.4, 1.02, 0.44);
   const cajaCinta = new THREE.Group();
   if (vale.final) {
     const secreta = (vale.cintas || []).find((c) => c.vale?.tipo === "granada");
@@ -242,7 +227,6 @@ export function crear(lienzo, { vale, decir }) {
     pinta.fillRect(0, 0, 200, 312);
     const tapa = new THREE.CanvasTexture(lienzoCaja);
     tapa.colorSpace = THREE.SRGBColorSpace;
-    // La misma portada de la estantería (dibujos.js), pasada a imagen
     if (cinta && typeof dibujarPortada === "function") {
       const svg = dibujarPortada(cinta.dibujo, cinta).replace(/var(--c1)/g, cinta.colores[0]).replace(/var(--c2)/g, cinta.colores[1])
         .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="312" ');
@@ -258,8 +242,7 @@ export function crear(lienzo, { vale, decir }) {
   }
   const [manoC, manoM, metaM] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const [izqC, derC, izqM, derM, ladoM] = Array.from({ length: 5 }, () => new THREE.Vector3());
-  const ANCHO_CAJA = 0.1; // de cada mano al centro de la caja: la sujetan por los cantos, sin atravesarla
-  // Punto medio entre las dos manos de verdad, un poco hacia delante
+  const ANCHO_CAJA = 0.1;
   const entreManos = (p, v) => {
     p.manos[0].getWorldPosition(v);
     p.manos[1].getWorldPosition(manoM);
@@ -267,7 +250,6 @@ export function crear(lienzo, { vale, decir }) {
   };
   const tramo = ([a, b]) => smoothstep(reloj, a, b);
 
-  // Cabeza con cabeza, meciéndose con la música.
   function acurrucar(dt, quieto) {
     const vaiven = quieto ? 0 : Math.sin(reloj * 1.5) * 0.018;
     const rato = quieto ? 0.9 : (reloj * 0.1) % 1;
@@ -280,7 +262,6 @@ export function crear(lienzo, { vale, decir }) {
     const sienta = quieto ? 1 : tramo(ENTREGA.sienta);
     const llegando = sienta < 1;
     morena.raiz.rotation.set(0, lerp(0.3, 0.12, sienta), (-0.07 + vaiven) * sienta);
-    // María alarga las manos hacia la caja, la coge y se la queda en el regazo, mirándola
     metaM.copy(coge > 0 ? REGAZO : cajaCinta.position);
     const yM = morena.raiz.rotation.y;
     ladoM.set(Math.cos(yM), 0, -Math.sin(yM)).multiplyScalar(ANCHO_CAJA);
@@ -293,7 +274,6 @@ export function crear(lienzo, { vale, decir }) {
       manos: [izqM, derM], pesoManos: Math.max(da * 0.9, coge),
     });
     if (llegando) {
-      // Viene andando con la caja en las manos, se la da y se sienta a su lado
       const r = clara.raiz;
       const p = r.position;
       p.lerpVectors(LLEVA.desde, LLEVA.hasta, anda);
@@ -316,7 +296,6 @@ export function crear(lienzo, { vale, decir }) {
       clara.raiz.rotation.set(0, -0.12, 0.07 + vaiven);
       clara.pintar(dt, reloj, { objetivo: rato > 0.3 && rato < 0.5 ? cM : TELE, inclina: 0.17, feliz: rato < 0.26 || rato > 0.55, cara: "ilusion", quieto });
     }
-    // La caja va de las manos de Adri a las de María
     entreManos(clara, manoC);
     entreManos(morena, metaM);
     cajaCinta.position.copy(manoC).lerp(metaM, coge);
@@ -327,14 +306,13 @@ export function crear(lienzo, { vale, decir }) {
 
   let primero = true;
   function alPintar(dt) {
-    const quieto = dt > 1; // "reducir movimiento"
+    const quieto = dt > 1;
     if (primero) { primero = false; dt = Math.min(dt, 0.016); }
     if (fase === "prologo") {
       const listo = prologo.pintar(dt, quieto);
       const entrar = prologo.asoma();
       if (entrar !== null) pintarPortal(entrar, dt, quieto);
       if (!listo) return;
-      // Se ha entrado por la ventana: empieza el salón de siempre, con su villancico
       prologo.quitar();
       pasar("tele");
       ruido.villancico(encendida && !parado);
@@ -343,7 +321,7 @@ export function crear(lienzo, { vale, decir }) {
     t += dt;
     if (vale.final && !telon && reloj > 0.25) { telon = true; avisar("ambiente", "maqueta salon casa"); }
     if (fase === "radio" && t > 3.1) {
-      pasar("lleva"); // Adri se va hacia el sofá con la caja
+      pasar("lleva");
       meta = plano("salon");
       ritmo = 1.1;
     }
@@ -363,7 +341,7 @@ export function crear(lienzo, { vale, decir }) {
     } else if (fase === "camina") {
       if (t > 0.5) {
         meta = plano("estanteria");
-        meta[0] = Math.min(meta[0], clara.raiz.position.x + 0.55); // sin perderla de vista
+        meta[0] = Math.min(meta[0], clara.raiz.position.x + 0.55);
         ritmo = 3;
       }
       if (t > 3.9) {
@@ -375,7 +353,6 @@ export function crear(lienzo, { vale, decir }) {
       }
     } else if (fase === "entra") {
       salida.u = quieto ? 1 : suaviza(t / 1.9);
-      // Se aparta para dejar ver las cintas
       const va = suaviza(t / 1.1);
       clara.raiz.position.x = E.x + 0.1 + va * 0.95;
       anda.paso = va > 0 && va < 1 && !quieto ? t * 13 : null;
@@ -384,7 +361,6 @@ export function crear(lienzo, { vale, decir }) {
     vivir(dt, quieto);
   }
 
-  // Lo que pasa en el salón en cada fotograma: la cámara, los muebles, ellas y los gatitos
   function vivir(dt, quieto) {
     ahora = salida ? salida.de.map((v, k) => lerp(v, salida.a[k], salida.u)) : ahora.map((v, k) => damp(v, meta[k], ritmo, dt));
     salon.pintar(quieto ? 0 : reloj, { haciaTele: fase === "tele", aviso: fase === "pregunta" });
@@ -405,7 +381,6 @@ export function crear(lienzo, { vale, decir }) {
     caraDe(clara, cC);
     const suya = (nombre) => linea?.gato === nombre;
     const cara = (nombre) => (linea ? (suya(nombre) ? linea.cara : linea.caraOtro) : "normal");
-    // Al hablar se giran un poco la una hacia la otra.
     morena.raiz.rotation.y = damp(morena.raiz.rotation.y, charla || va ? 0.24 : 0.1, 4, dt);
     if (!va) clara.raiz.rotation.y = damp(clara.raiz.rotation.y, charla ? -0.3 : -0.1, 4, dt);
     morena.pintar(dt, reloj, {
@@ -416,7 +391,6 @@ export function crear(lienzo, { vale, decir }) {
       objetivo: tCamina > 2.9 && tCamina < 3.7 ? TECLA : tCamina > 0.7 ? CINTAS : charla ? cM : TELE, habla: suya("clara") ? boca : 0, quieto,
       cara: cara("clara"), inclina: suya("clara") ? -0.08 : 0, ...anda,
     });
-    // Los gatos miran a quien habla, y luego a la que se va.
     const interes = va ? cC : charla ? (suya("morena") ? cM : cC) : TELE;
     naranja.pintar(dt, reloj, { objetivo: tCamina > 3.4 ? CINTAS : interes, habla: 0, cara: va ? "ilusion" : "normal", feliz: false, inclina: 0, rapidez: 4, quieto });
     negro.pintar(dt, reloj + 3, { objetivo: interes, habla: 0, cara: "normal", feliz: tCamina > 2.2, inclina: 0.06, rapidez: 4, quieto });
@@ -425,13 +399,11 @@ export function crear(lienzo, { vale, decir }) {
   return {
     activar(si) {
       if (si) relleno.value = 0.3;
-      // En la intro suena un villancico en el radiocasete hasta que Adri le da a parar.
       encendida = si;
       if (!vale.final) ruido.villancico(si && !parado && fase !== "prologo");
       s.activar(si);
     },
     calentar: s.calentar,
-    // Solo se ve una vez por visita: al cerrar se suelta la memoria de la tarjeta gráfica.
     quitar() {
       if (fase === "prologo") prologo.quitar(false);
       ruido.villancico(false);
@@ -458,12 +430,12 @@ export function crear(lienzo, { vale, decir }) {
       } else if (fase === "pregunta" && conBoton) {
         pasar("entra");
         const [x, y, z, dx, dy, dz, ancho, alto] = ahora;
-        const d = Math.max(alto, ancho / s.camara.aspect); // medio alto que se ve ahora
+        const d = Math.max(alto, ancho / s.camara.aspect);
         salida = { de: [x, y, z, dx, dy, dz, 0.01, d], a: encajar(), baja, u: 0 };
         ruido.idea();
         avisar("paso", 0);
       }
-      return false; // el final lo da el aviso "fin"
+      return false;
     },
   };
 }

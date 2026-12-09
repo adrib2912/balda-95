@@ -1,13 +1,11 @@
-// Granadas (la fruta): enteras y abiertas por la mitad, y la avalancha que llena la pantalla.
 import * as THREE from "three";
 import { crearAzar } from "./escena3d.js";
 import { pintarGrano } from "./frutas.js";
 
 const { clamp, lerp } = THREE.MathUtils;
 
-/* ---------- Piel y corte, en una sola lámina de 1024 x 1024: arriba la piel, abajo el corte ---------- */
 
-// Sitios de los granos dentro de un círculo de radio 1, en seis gajos.
+
 function sitiosGranos(paso, azar) {
   const sitios = [];
   for (let f = -9; f <= 9; f++) for (let k = -9; k <= 9; k++) {
@@ -34,7 +32,6 @@ function piezas() {
   fondo.addColorStop(1, "#cf5a3c");
   c.fillStyle = fondo;
   c.fillRect(0, 0, 1024, 512);
-  // Rubor amarillento, vetas de arriba abajo y pecas
   for (let i = 0; i < 26; i++) {
     const [x, y, r] = [azar(0, 1024), azar(60, 480), azar(50, 130)];
     for (const dx of [-1024, 0, 1024]) {
@@ -46,7 +43,6 @@ function piezas() {
       c.fillRect(x + dx - r, y - r, r * 2, r * 2);
     }
   }
-  // Sin vetas de arriba abajo (con ellas parecía una cebolla): piel lisa, con pecas y la parte de arriba más oscura
   const cuello = c.createLinearGradient(0, 0, 0, 120);
   cuello.addColorStop(0, "rgba(110, 8, 28, 0.55)");
   cuello.addColorStop(1, "rgba(110, 8, 28, 0)");
@@ -58,7 +54,6 @@ function piezas() {
     c.arc(azar(0, 1024), azar(0, 512), azar(0.8, 2.6), 0, 7);
     c.fill();
   }
-  // Corte: corteza, carne clara, tabiques y granos
   c.save();
   c.translate(256, 768);
   c.fillStyle = "#b3122f";
@@ -79,10 +74,10 @@ function piezas() {
   mapa.colorSpace = THREE.SRGBColorSpace;
   mapa.anisotropy = 4;
 
-  /* ---------- Formas ---------- */
 
-  const punto = (polar, a) => { // esfera con seis costados suaves, hombros y cuello
-    const r = 1 + 0.045 * Math.cos(6 * a) * Math.sin(polar) ** 2; // seis costados, como las de verdad
+
+  const punto = (polar, a) => {
+    const r = 1 + 0.045 * Math.cos(6 * a) * Math.sin(polar) ** 2;
     const rho = r * Math.sin(polar);
     const arriba = polar < Math.PI / 2;
     const y = r * Math.cos(polar) * 0.93 + (arriba ? 0.06 * Math.exp(-((rho / 0.2) ** 2)) : -0.03 * Math.exp(-((rho / 0.15) ** 2)));
@@ -100,7 +95,6 @@ function piezas() {
         caras.push(n, n + 1, n + gajos + 1, n + 1, n + gajos + 2, n + gajos + 1);
       }
     }
-    // Corona: sépalos que suben y se abren hacia fuera
     const sepalos = Math.round((6 * vuelta) / (Math.PI * 2));
     for (let s = 0; s < sepalos; s++) {
       const a = desde + ((s + 0.5) / sepalos) * vuelta;
@@ -118,7 +112,7 @@ function piezas() {
         antes = fila;
       }
     }
-    if (corte) { // cara plana en z = 0
+    if (corte) {
       const uvCorte = ([x, y]) => [0.25 + (x / 1.02) * 0.24, 0.25 + (y / 1.0) * 0.24];
       const centro = poner([0, 0, 0], 0.25, 0.25);
       let antes = null;
@@ -140,7 +134,6 @@ function piezas() {
   }
   mapa.wrapS = THREE.RepeatWrapping;
 
-  // Granos de la mitad abierta, en relieve
   const grano = new THREE.IcosahedronGeometry(0.078, 1);
   const [gp, gn] = [[], []];
   const [m, v, n] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Vector3()];
@@ -161,7 +154,7 @@ function piezas() {
 
   comun = {
     entera: fruta(0, Math.PI * 2, 24, false),
-    media: fruta(Math.PI, Math.PI, 12, true), // el corte mira hacia +Z
+    media: fruta(Math.PI, Math.PI, 12, true),
     granos,
     matFruta: new THREE.MeshStandardMaterial({ map: mapa, vertexColors: true, roughness: 0.45, side: THREE.DoubleSide }),
     matGrano: new THREE.MeshStandardMaterial({ color: "#d00a34", roughness: 0.1, emissive: "#8a0020", emissiveIntensity: 0.45 }),
@@ -169,7 +162,6 @@ function piezas() {
   return comun;
 }
 
-// Una granada suelta, entera o abierta, de radio 1.
 export function crearGranada(abierta = false) {
   const P = piezas();
   const g = new THREE.Group();
@@ -178,28 +170,27 @@ export function crearGranada(abierta = false) {
   return g;
 }
 
-/* ---------- Avalancha: salen de la máquina, llueven, llenan la pantalla y se van por abajo ---------- */
+
 
 const CUANTAS = 150;
-const MEDIAS = 42; // muchas abiertas, para que se vean los granos y se entienda que son granadas
-const CHORRO = 34; // las que escupe la bandeja antes de que empiece a llover
-const SEMILLAS = 320; // los granos que saltan cuando una se revienta al caer
+const MEDIAS = 42;
+const CHORRO = 34;
+const SEMILLAS = 320;
 export function crearAvalancha({ grupo, camara }) {
   const P = piezas();
   const malla = (g, m, n) => {
     const i = new THREE.InstancedMesh(g, m, n);
-    i.instanceMatrix.array.fill(0); // las que aún no han salido, sin tamaño
+    i.instanceMatrix.array.fill(0);
     i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     i.castShadow = i.receiveShadow = true;
     i.frustumCulled = false;
     i.visible = false;
-    grupo.parent.add(i); // fuera del grupo, para que no gire con el dedo
+    grupo.parent.add(i);
     return i;
   };
   const enteras = malla(P.entera, P.matFruta, CUANTAS - MEDIAS);
   const medias = malla(P.media, P.matFruta, MEDIAS);
   const granos = malla(P.granos, P.matGrano, MEDIAS);
-  // Al chocar, algunas se abren y les saltan los granos: así se ve que son granadas.
   const geoSemilla = new THREE.IcosahedronGeometry(1, 1).scale(0.75, 1, 0.75);
   const sueltas = malla(geoSemilla, P.matGrano, SEMILLAS);
   sueltas.castShadow = false;
@@ -240,13 +231,12 @@ export function crearAvalancha({ grupo, camara }) {
   }
   const bolas = [];
   let t = -1;
-  let abierto = false; // sin suelo
+  let abierto = false;
   let caja = null;
   let boca = null;
   let golpeAntes = 0;
   const [eje, q, ficha] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Object3D()];
 
-  // Lo que se ve a la altura de las granadas, para que la lluvia llene justo la pantalla.
   function medir() {
     const z = 1.05;
     const d = camara.position.z - z;
@@ -306,8 +296,7 @@ export function crearAvalancha({ grupo, camara }) {
             b.p.y = caja.abajo + b.r;
             if (!b.toco) {
               b.toco = true;
-              b.v.y = Math.abs(b.v.y) * 0.45; // un bote
-              // Una de cada tres se revienta al caer (las del chorro, casi todas)
+              b.v.y = Math.abs(b.v.y) * 0.45;
               if (abiertas < MEDIAS && (b.nace === 0 ? Math.random() < 0.6 : Math.random() < 0.33)) reventar(b);
               const ahora = performance.now();
               if (ahora - golpeAntes > 55) { golpeAntes = ahora; ruido.granada(); }
@@ -318,7 +307,6 @@ export function crearAvalancha({ grupo, camara }) {
       for (const b of bolas) {
         b.v.copy(b.p).sub(b.a).divideScalar(paso).clampLength(0, 9);
         if (b.toco) b.v.multiplyScalar(0.985);
-        // Rueda según avanza
         eje.set(b.v.z, 0, -b.v.x);
         const giro = eje.length();
         if (giro > 0.15) b.q.premultiply(q.setFromAxisAngle(eje.divideScalar(giro), (giro / b.r) * paso));
@@ -352,7 +340,7 @@ export function crearAvalancha({ grupo, camara }) {
         ficha.quaternion.copy(b.q);
         ficha.scale.setScalar(b.r * 0.93);
         const abierta = b.abierta && m < MEDIAS;
-        if (abierta) { // la cara abierta, siempre hacia quien mira
+        if (abierta) {
           ficha.rotation.set(Math.sin(i) * 0.5, Math.cos(i * 2) * 0.5, i + b.p.x * 2);
           ficha.translateZ(-b.r * 0.35);
         }

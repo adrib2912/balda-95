@@ -1,10 +1,8 @@
-// Sonidos de objetos (tapa, teclas, papel, palanca...) fabricados con Web Audio, sin archivos.
-// El navegador no deja sonar nada hasta el primer toque: antes de eso, estas funciones no hacen nada.
 const ruido = (() => {
   const Contexto = window.AudioContext || window.webkitAudioContext;
   let ctx = null;
   let salida;
-  let blanco; // dos segundos de ruido blanco, la materia prima de casi todo
+  let blanco;
   let soplido = null;
 
   function despertar() {
@@ -37,7 +35,6 @@ const ruido = (() => {
     g.connect(salida);
     return g;
   }
-  // Ráfaga de ruido filtrado: roces, golpes secos, crujidos.
   function roce({ en = 0, f = 2000, hasta = f, q = 1, dura = 0.05, vol = 0.3, ataque = 0.002, tipo = "bandpass" }) {
     if (!hay()) return;
     const t = ctx.currentTime + en;
@@ -72,15 +69,15 @@ const ruido = (() => {
     nota({ en, f: f * 2.76, dura: 0.3, vol: vol * 0.35 });
   };
 
-  /* Villancico del radiocasete en la intro: «Jingle Bells» (de dominio público) como una cajita de música, con un bajo suave. */
+
   const HZ = { C: 523.25, D: 587.33, E: 659.26, F: 698.46, G: 783.99 };
   const MELODIA = (
     "E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 " +
     "E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4"
   ).split(" ").map((n) => [HZ[n[0]], Number(n.slice(1))]);
-  const BAJOS = "CCCCFCGGCCCCFCGC".split("").map((n) => HZ[n] / 4); // un acorde por compás de cuatro tiempos
-  const PULSO = 0.34; // segundos por tiempo
-  let villa = null; // { t, i, pulsos, g, reloj }
+  const BAJOS = "CCCCFCGGCCCCFCGC".split("").map((n) => HZ[n] / 4);
+  const PULSO = 0.34;
+  let villa = null;
   function sonar(f, t, dura, vol, tipo) {
     const o = ctx.createOscillator();
     o.type = tipo;
@@ -98,14 +95,14 @@ const ruido = (() => {
     while (villa.t < ctx.currentTime + 0.4) {
       const [f, tiempos] = MELODIA[villa.i];
       sonar(f, villa.t, 0.5 + tiempos * 0.25, 0.09, "triangle");
-      sonar(f * 2, villa.t, 0.25, 0.025, "sine"); // el brillo de la púa
+      sonar(f * 2, villa.t, 0.25, 0.025, "sine");
       for (let k = 0; k < tiempos; k += 0.5) {
         const p = villa.pulsos + k;
         if (p % 2 === 0) sonar(BAJOS[Math.floor(p / 4) % BAJOS.length], villa.t + k * PULSO, 0.6, 0.06, "sine");
       }
       villa.t += tiempos * PULSO;
       villa.pulsos += tiempos;
-      if (++villa.i === MELODIA.length) { villa.i = 0; villa.pulsos = 0; villa.t += PULSO * 2; } // un respiro y vuelta a empezar
+      if (++villa.i === MELODIA.length) { villa.i = 0; villa.pulsos = 0; villa.t += PULSO * 2; }
     }
   }
 
@@ -134,7 +131,6 @@ const ruido = (() => {
       [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => campana(0.1 + i * 0.11, f));
       for (let i = 0; i < 26; i++) campana(0.9 + i * 0.05 + azar(0, 0.03), azar(1900, 3400), 0.035);
     },
-    // Los gatitos: vocecita con cada letra, maullido y gestos.
     voz: (gato) => { const f = ({ negro: 400, morena: 335, clara: 372, narra: 340 }[gato] || 590) * azar(0.88, 1.16); nota({ f, hasta: f * 1.12, dura: 0.045, ataque: 0.006, vol: 0.11, tipo: "triangle" }); },
     maullar(gato, en = 0) {
       const f = gato === "negro" ? 520 : 690;
@@ -145,13 +141,11 @@ const ruido = (() => {
     cartel: () => { nota({ en: 0.3, f: 170, hasta: 80, dura: 0.12, vol: 0.4, tipo: "triangle" }); clac(0.3, 0.7, 0.4); clac(0.5, 0.9, 0.15); },
     zarpazo: () => { roce({ f: 1500, hasta: 3800, q: 0.8, dura: 0.12, ataque: 0.01, vol: 0.22 }); nota({ en: 0.03, f: 240, hasta: 110, dura: 0.1, vol: 0.25, tipo: "triangle" }); },
     patitas: () => { nota({ f: 210, hasta: 90, dura: 0.09, vol: 0.3 }); roce({ f: 700, q: 0.7, dura: 0.06, vol: 0.12, tipo: "lowpass" }); },
-    // Cajita de música del prólogo: [segundos, frecuencia, duración, volumen] por nota.
     cajita: (notas) => notas.forEach(([en, f, dura, vol]) => { nota({ en, f, dura, vol, ataque: 0.012, tipo: "triangle" }); nota({ en, f: f * 2, dura: dura * 0.35, vol: vol * 0.3 }); }),
     idea: () => { campana(0, 1047, 0.08); campana(0.08, 1568, 0.08); },
     brotar: () => { nota({ f: 180, hasta: 620, dura: 0.16, vol: 0.2, tipo: "triangle" }); clac(0.16, 0.7, 0.3); },
     beso: () => { nota({ f: 1250, hasta: 1900, dura: 0.07, vol: 0.12, tipo: "sine" }); roce({ en: 0.02, f: 3200, q: 1.4, dura: 0.03, vol: 0.12 }); campana(0.12, 2093, 0.04); },
     pillada: () => { nota({ f: 988, dura: 0.07, vol: 0.1, tipo: "square" }); nota({ en: 0.09, f: 1319, dura: 0.28, vol: 0.1, tipo: "square" }); },
-    // La maqueta de papel: láminas que se levantan, unas notas de guitarra y las luces de la noche.
     desplegar: (n) => { for (let i = 0; i < 7; i++) roce({ en: azar(0, 0.6), f: azar(2200, 3600) + n * 180, hasta: azar(3800, 5600), q: 1.1, dura: azar(0.05, 0.13), ataque: 0.02, vol: azar(0.05, 0.11) }); },
     guitarra: () => [[220, 330, 440, 523], [196, 294, 392, 494], [175, 262, 349, 440], [165, 247, 330, 415, 494, 659]].forEach((acorde, a) => acorde.forEach((f, i) => {
       const en = a * 0.78 + i * 0.1;
@@ -160,7 +154,6 @@ const ruido = (() => {
       roce({ en, f: 2800, q: 1, dura: 0.012, vol: 0.05 });
     })),
     anochecer: () => [1319, 988, 831, 659, 831, 988, 1319, 1661].forEach((f, i) => campana(0.9 + i * 0.36, f, 0.06)),
-    // El villancico de fondo de la intro: suena hasta que Adri le da a parar.
     villancico(si) {
       if (!si) {
         if (!villa) return;
@@ -177,7 +170,6 @@ const ruido = (() => {
       villa = { t: ctx.currentTime + 0.2, i: 0, pulsos: 0, g, reloj: setInterval(programar, 100) };
       programar();
     },
-    // Zumbido de la cinta corriendo, muy bajito.
     soplo(si) {
       if (si === Boolean(soplido) || (si && !hay())) return;
       const t = ctx.currentTime;

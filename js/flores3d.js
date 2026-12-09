@@ -1,12 +1,10 @@
-// El ramo de margaritas, ya preparado: flores, hojas, paniculata, papel y lazo.
-// El origen está 0,85 por encima del nudo; así lo llevan las manos (ver ramo3d.js).
 import * as THREE from "three";
 import { crearAzar, juntar } from "./escena3d.js";
 
 const FLORES = 18;
-const TANDAS = 6; // grupos de hojas, repartidos alrededor del ramo
+const TANDAS = 6;
 const AUREO = Math.PI * (3 - Math.sqrt(5));
-const ATADO = new THREE.Vector3(0, -0.85, 0); // donde se juntan los tallos
+const ATADO = new THREE.Vector3(0, -0.85, 0);
 
 export function crearRamo({ malla, copias }) {
   const azar = crearAzar(7);
@@ -23,13 +21,13 @@ export function crearRamo({ malla, copias }) {
     papel: mate("#a9c3ff", { ...DOBLE, roughness: 0.8 }),
     lazo: mate("#ff5fa2", { ...DOBLE, roughness: 0.35 }),
   };
-  /* Hoja o pétalo: una lámina que sale del origen hacia +Z, abombada y con la punta caída. */
+
   function lamina(largo, ancho, forma, caida, hueco) {
     const g = new THREE.PlaneGeometry(1, 1, 3, 5);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) * 2;        // de lado a lado, -1 a 1
-      const t = p.getY(i) + 0.5;      // de la base a la punta, 0 a 1
+      const u = p.getX(i) * 2;
+      const t = p.getY(i) + 0.5;
       p.setXYZ(i, (u * ancho * forma(t)) / 2, 0.1 * largo * Math.sin(t * 2.2) - caida * t * t - hueco * (1 - u * u) * forma(t), t * largo);
     }
     g.computeVertexNormals();
@@ -58,7 +56,6 @@ export function crearRamo({ malla, copias }) {
   const tallo = (puntos, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 12, r, 5);
   const ARRIBA = new THREE.Vector3(0, 1, 0);
 
-  // Dirección desde el atado, repartida en abanico.
   const direccion = (i, n, apertura) => {
     const polar = apertura * Math.sqrt((i + 0.35) / n);
     const a = i * AUREO;
@@ -98,7 +95,6 @@ export function crearRamo({ malla, copias }) {
     malla(geoCaliz, M.tallo, flor).position.y = -0.06;
   }
 
-  // Hojas: un colchón verde que rellena los huecos y asoma por el borde
   for (let i = 0; i < TANDAS; i++) {
     const g = nuevaPieza();
     copias(geoHoja, M.hoja, 20, g, (o, k) => {
@@ -121,7 +117,7 @@ export function crearRamo({ malla, copias }) {
     });
   }
 
-  /* Papel: un cono con vuelo, más alto por detrás, y la falda de abajo */
+
   function papel(alto, radio, pliegues, vuelo) {
     const g = new THREE.PlaneGeometry(1, 1, 48, 10);
     const p = g.attributes.position;
@@ -138,7 +134,6 @@ export function crearRamo({ malla, copias }) {
   malla(papel((a) => 0.84 - 0.2 * Math.cos(a) + 0.04 * Math.sin(a * 5), (t, h) => 0.15 + h * 1.12, 9, 0.045), M.papel, ramo);
   malla(papel(() => -0.72, (t) => 0.15 + 0.34 * Math.pow(t, 0.8), 8, 0.04), M.papel, ramo);
 
-  // Lazo del ramo ya preparado
   const lazo = new THREE.Group();
   lazo.position.copy(ATADO);
   ramo.add(lazo);
@@ -165,8 +160,7 @@ export function crearRamo({ malla, copias }) {
   }
   const nudo = malla(new THREE.SphereGeometry(0.07, 20, 14), M.lazo, lazo);
   nudo.position.z = 0.22;
-  juntar(ramo, { hondo: true }); // el ramo no se mueve por dentro: unos pocos dibujos en vez de cientos
-  // Un pétalo suelto, para los que caen con el zarpazo.
+  juntar(ramo, { hondo: true });
   return { ramo, petalo: { geometria: geoPetalo, material: M.petalo } };
 }
 

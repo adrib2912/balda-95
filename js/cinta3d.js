@@ -1,7 +1,3 @@
-// La cinta en 3D, como un amuleto: carcasa con contorno de tinta, etiqueta escrita a mano, bobinas y cordón con borla.
-// Es la cinta que va dentro de la caja de la ficha: la caja (portada, lomo y, por detrás, las notas) sigue siendo la de
-// siempre y esta cinta sustituye a la dibujada. El estado y los gestos los lleva app.js; aquí solo se dibuja.
-// Si el móvil no tiene WebGL, se queda la cinta dibujada.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
 
@@ -20,7 +16,7 @@ function montar() {
   const lienzo = renderer.domElement;
   lienzo.className = "lienzo-cinta";
   lienzo.setAttribute("aria-hidden", "true");
-  escenario.prepend(lienzo); // detrás de la caja: la parte de la cinta que sigue dentro queda tapada
+  escenario.prepend(lienzo);
   caja.classList.add("cinta-3d");
 
   const TINTA = "#1d1b24";
@@ -33,12 +29,10 @@ function montar() {
   sol.position.set(2, 3, 4);
   escena.add(sol);
 
-  // Sombreado de dibujo: tres tonos, sin degradado
   const tonos = new THREE.DataTexture(new Uint8Array([90, 175, 255]), 3, 1, THREE.RedFormat);
   tonos.minFilter = tonos.magFilter = THREE.NearestFilter;
   tonos.needsUpdate = true;
   const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: tonos, ...extra });
-  // El contorno de tinta: la misma pieza, hinchada por sus normales y vista por dentro
   const matTinta = new THREE.ShaderMaterial({
     uniforms: { grosor: { value: 0.011 }, color: { value: new THREE.Color(TINTA) } },
     vertexShader: "uniform float grosor; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); vec3 n = normalize(normalMatrix * normal); p.xyz += n * grosor; gl_Position = projectionMatrix * p; }",
@@ -53,11 +47,11 @@ function montar() {
     return m;
   }
 
-  /* ---------- La cinta ---------- */
+
   const W = 1.6, H = 1.02, D = 0.17;
-  const colgante = new THREE.Group(); // cuelga del cordón y se mece
+  const colgante = new THREE.Group();
   escena.add(colgante);
-  const cinta = new THREE.Group(); // lo que se gira con el dedo
+  const cinta = new THREE.Group();
   colgante.add(cinta);
   const matCuerpo = toon("#25232b");
   const matCuerpoOscuro = toon("#1b1a20");
@@ -67,13 +61,10 @@ function montar() {
   const matHumo = new THREE.MeshToonMaterial({ color: "#2b2733", gradientMap: tonos, transparent: true, opacity: 0.55 });
   pieza(new RoundedBoxGeometry(W, H, D / 2, 4, 0.035), matCuerpo, cinta, 0, 0, D / 4);
   pieza(new RoundedBoxGeometry(W, H, D / 2, 4, 0.035), matCuerpoOscuro, cinta, 0, 0, -D / 4);
-  // La etiqueta de delante (con su hueco para la ventana) y la de detrás
   const etiqueta = pieza(new THREE.PlaneGeometry(1.42, 0.7), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.5 }), cinta, 0, 0.1, D / 2 + 0.032, false);
-  // El canto de la etiqueta, un pelo por detrás de ella: si coinciden, parpadea
   for (const [w, h, x, y] of [[1.38, 0.02, 0, 0.435], [1.38, 0.02, 0, -0.235], [0.02, 0.66, -0.695, 0.1], [0.02, 0.66, 0.695, 0.1]]) pieza(new THREE.BoxGeometry(w, h, 0.026), toon(PAPEL), cinta, x, y, D / 2 + 0.013, false);
   const dorso = pieza(new THREE.PlaneGeometry(1.42, 0.86), new THREE.MeshBasicMaterial({ transparent: true }), cinta, 0, 0.02, -D / 2 - 0.003, false);
   dorso.rotation.y = Math.PI;
-  // La ventanita con las dos bobinas
   const ventana = new THREE.Group();
   cinta.add(ventana);
   ventana.position.set(0, -0.02, D / 2 + 0.012);
@@ -92,7 +83,6 @@ function montar() {
     }
     bobinas.push(b);
   }
-  // La pieza de abajo, con sus agujeros
   {
     const s = new THREE.Shape();
     s.moveTo(-0.6, -0.5); s.lineTo(0.6, -0.5); s.lineTo(0.5, -0.27); s.lineTo(-0.5, -0.27); s.closePath();
@@ -100,12 +90,10 @@ function montar() {
     const placa = pieza(g, matAcento, cinta, 0, 0, D / 2 - 0.01);
     for (const x of [-0.36, -0.12, 0.12, 0.36]) pieza(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 20).rotateX(Math.PI / 2), matCuerpoOscuro, placa, x, -0.39, 0.035, false);
   }
-  // Tornillos en las esquinas
   for (const [x, y] of [[-0.72, 0.43], [0.72, 0.43], [-0.72, -0.43], [0.72, -0.43], [0, -0.43]]) {
     const t = pieza(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 16).rotateX(Math.PI / 2), matBlanco, cinta, x, y, D / 2 + 0.004, false);
     pieza(new THREE.BoxGeometry(0.035, 0.006, 0.004), matCuerpoOscuro, t, 0, 0, 0.007, false).rotation.z = 0.7;
   }
-  // El ojal, el cordón con su lazada (más corta que en la maqueta: aquí hay menos sitio), el nudo y la borla
   const matCordon = toon("#ff4f7b");
   pieza(new THREE.TorusGeometry(0.05, 0.016, 10, 24), matBlanco, cinta, -0.62, 0.43, D / 2 + 0.01);
   {
@@ -129,7 +117,7 @@ function montar() {
     }
   }
 
-  /* ---------- Pintar una cinta ---------- */
+
   const LETRA = getComputedStyle(document.documentElement).getPropertyValue("--titulos").trim() || "system-ui, sans-serif";
   function pintarEtiqueta(c, k) {
     const [w, h] = [c.canvas.width, c.canvas.height];
@@ -137,7 +125,6 @@ function montar() {
     c.fillStyle = PAPEL;
     c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 26); c.fill();
     c.lineWidth = 6; c.strokeStyle = TINTA; c.stroke();
-    // Franja de color con la letra de la cara
     c.fillStyle = k.acento;
     c.fillRect(6, 70, w - 12, 34);
     c.fillStyle = TINTA;
@@ -146,21 +133,18 @@ function montar() {
     c.textAlign = "right";
     c.fillText(k.anio ? String(k.anio) : "", w - 30, 54);
     c.textAlign = "left";
-    // Renglones y el título a mano
     c.strokeStyle = "#7d8db055"; c.lineWidth = 2;
     for (let y = 150; y < h - 20; y += 40) { c.beginPath(); c.moveTo(30, y); c.lineTo(w - 30, y); c.stroke(); }
     c.fillStyle = "#26346e";
     let t = 80;
     do c.font = `700 ${t--}px Caveat`; while (c.measureText(k.titulo).width > w - 80 && t > 30);
     c.fillText(k.titulo, 40, 156);
-    // El hueco de la ventana: se ve lo de dentro
     c.globalCompositeOperation = "destination-out";
     c.beginPath(); c.roundRect(w / 2 - 300, h - 236, 600, 140, 70); c.fill();
     c.globalCompositeOperation = "source-over";
     c.lineWidth = 5; c.strokeStyle = TINTA;
     c.beginPath(); c.roundRect(w / 2 - 300, h - 236, 600, 140, 70); c.stroke();
   }
-  // Detrás, la dedicatoria a mano (la de leer en grande sigue siendo la de «Por detrás»)
   function pintarDorso(c, k) {
     const [w, h] = [c.canvas.width, c.canvas.height];
     c.clearRect(0, 0, w, h);
@@ -176,7 +160,6 @@ function montar() {
       c.fillText("Cara B", 40, 110);
       return;
     }
-    // Encajada por palabras, con la letra más grande que quepa
     let t = 44, lineas;
     for (; t > 18; t -= 1) {
       c.font = `700 ${t}px Caveat`;
@@ -200,7 +183,6 @@ function montar() {
   for (const t of [texEtiqueta, texDorso]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
   etiqueta.material.map = texEtiqueta;
   dorso.material.map = texDorso;
-  // Los colores son los de la cinta (contenido.js). Si los dos son casi blancos (la carta), papel y rojo.
   const claro = (k) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(k.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 235; };
   let actual = null;
   function aplicar() {
@@ -209,7 +191,7 @@ function montar() {
     const k = {
       titulo: actual.titulo || "",
       anio: actual.anio,
-      nota: [], // las notas van por detrás de la caja: la cinta, por detrás, solo dice «Cara B»
+      nota: [],
       cuerpo: blanca ? "#f4efe4" : c1,
       acento: blanca ? "#d42a3c" : claro(c2) ? c1 : c2,
     };
@@ -223,10 +205,7 @@ function montar() {
   }
   const letras = Promise.all([document.fonts.load("700 40px Caveat"), document.fonts.load(`700 20px ${LETRA}`)]).catch(() => {});
 
-  /* ---------- Encaje con la caja ---------- */
-  // La cinta 3D se dibuja justo donde está #cinta (la de la caja, que se queda transparente: sigue siendo la que se toca
-  // y se arrastra, y la que sale y entra de la caja con su transición). Va de pie, como dentro de la caja, ladeada como ella.
-  // Cámara ortográfica en píxeles: una unidad, un píxel del lienzo.
+
   let ancho = 0, alto = 0;
   function encuadrar() {
     const r = lienzo.getBoundingClientRect();
@@ -240,8 +219,8 @@ function montar() {
   }
   new ResizeObserver(encuadrar).observe(escenario);
   encuadrar();
-  colgante.rotation.y = 0.28; // como la caja (rotateY 16°)
-  cinta.rotation.z = -Math.PI / 2; // de pie: al meterla en el radiocasete gira un cuarto y queda tumbada
+  colgante.rotation.y = 0.28;
+  cinta.rotation.z = -Math.PI / 2;
   function colocar() {
     const r = lienzo.getBoundingClientRect();
     const c = $("cinta").getBoundingClientRect();
@@ -252,7 +231,6 @@ function montar() {
     matTinta.uniforms.grosor.value = 0.011 * escala;
     return true;
   }
-  // Foto de la cinta, para la copia que va del dedo al radiocasete
   function foto() {
     colocar();
     const meces = colgante.rotation.z;
@@ -275,14 +253,13 @@ function montar() {
     foto,
   };
 
-  /* ---------- Bucle ---------- */
+
   const reloj = new THREE.Clock();
   function bucle() {
     requestAnimationFrame(bucle);
     const dt = Math.min(0.05, reloj.getDelta()), t = reloj.elapsedTime;
     if (!caja.classList.contains("visible")) return;
     encuadrar();
-    // Se ve mientras está fuera de la caja (o saliendo y entrando); no mientras vuela ni con la caja del revés
     colgante.visible = colocar() && !cuerpo.contains("volando") && !cuerpo.contains("volteada") && !caja.classList.contains("sin-cinta");
     colgante.rotation.z = sinMovimiento.matches ? 0 : Math.sin(t * 0.9) * 0.015;
     if (!sinMovimiento.matches) for (const b of bobinas) b.rotation.z -= dt * 1.4;

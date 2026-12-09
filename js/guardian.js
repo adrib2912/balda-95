@@ -1,5 +1,3 @@
-// El guardián vive dentro del último lomo: acompaña su desplazamiento y el scroll.
-// Dormido es un solo dibujo con respiración CSS; no hay bucle 3D en reposo.
 import * as THREE from "three";
 import { crearGato } from "./gatos3d.js";
 
@@ -45,7 +43,6 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida =
   } catch {
     renderer?.dispose();
     renderer = null;
-    // Sin WebGL sigue habiendo gato y exactamente la misma protección.
     lienzo.replaceWith(document.createTextNode("🐈"));
     figura.classList.add("guardian-plano");
   }
@@ -53,13 +50,11 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida =
   let condicion = false, visible = false, libre = false;
   let accion = null, transcurrido = 0, antes = 0, cuadro = 0;
   let recorrido = 0, dicho = false, saltando = false;
-  // La salida, en segundos: se despierta de golpe, se estira, mira a cámara, se agacha y salta fuera.
   const SALIDA = { estira: 0.45, mira: 1.35, agacha: 1.9, salta: 2.2, fin: 3.0 };
   const objetivo = new THREE.Vector3(0, 0.4, 4);
-  // salto: de 0 a 1, un brinco en arco hacia arriba y a la izquierda hasta salir de la pantalla.
   const saltar = (salto) => {
     const x = -salto * recorrido;
-    const y = -Math.sin(salto * Math.PI * 0.5) * 300; // hacia arriba y fuera, sin cruzar la balda
+    const y = -Math.sin(salto * Math.PI * 0.5) * 300;
     figura.style.translate = `${x}px ${y}px`;
     figura.style.rotate = `${-salto * 200}deg`;
   };
@@ -110,7 +105,7 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida =
       if (t >= SALIDA.fin || reducido.matches) return terminar();
       const { clamp, smoothstep } = THREE.MathUtils;
       const S = SALIDA;
-      const despierto = smoothstep(t, 0, 0.2); // de golpe
+      const despierto = smoothstep(t, 0, 0.2);
       const estira = Math.sin(clamp((t - S.estira) / (S.mira - S.estira), 0, 1) * Math.PI);
       const agacha = Math.sin(clamp((t - S.agacha) / (S.salta - S.agacha + 0.08), 0, 1) * Math.PI * 0.5) * (t < S.salta ? 1 : 0);
       const salto = clamp((t - S.salta) / (S.fin - S.salta), 0, 1);
@@ -119,7 +114,7 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida =
         saltando = true;
         figura.classList.add("saltando");
         lomo.classList.add("liberada");
-        if (lomo.parentElement) lomo.parentElement.style.overflow = "visible"; // que el salto no se corte en el borde de la estantería
+        if (lomo.parentElement) lomo.parentElement.style.overflow = "visible";
       }
       const cara = t < S.estira ? "sorpresa" : t < S.mira ? null : salto > 0 ? "ilusion" : "pillo";
       dibujar(despierto, estira, estira * 0.8, { salto, agacha, cara, feliz: t > S.mira + 0.1 && t < S.agacha });
@@ -150,7 +145,6 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida =
     antes = 0;
     if (visible && !document.hidden && accion && !cuadro) cuadro = requestAnimationFrame(pintar);
   }
-  // No se dibuja fuera de pantalla, durante los vales o con la pestaña oculta.
   let enPantalla = false, enEstanteria = false, escenaVisible = false;
   function visibilidad() {
     visible = enPantalla && escenaVisible;
@@ -166,8 +160,6 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida =
   return {
     actualizar(cumple, enBalda, seVe) { condicion = cumple; enEstanteria = enBalda; escenaVisible = seVe; visibilidad(); },
     reaccionar() {
-      // El toque puede llegar justo después de un scroll o de cambiar el tamaño,
-      // antes de que IntersectionObserver haya comunicado la nueva posición.
       const r = lomo.getBoundingClientRect();
       enPantalla = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
       visibilidad();

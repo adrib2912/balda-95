@@ -1,14 +1,11 @@
-// Los recortables de la maqueta: una lámina con todas las fachadas, tejados y árboles dibujados a tinta,
-// y otra igual con solo lo que se enciende de noche.
 import * as THREE from "three";
 import { crearAzar } from "./escena3d.js";
 
 const LADO = 2048;
 const CELDA = 256;
 const TINTA = "#4b3527";
-const CANTO = "#fbf1dc"; // el borde claro del papel cortado
+const CANTO = "#fbf1dc";
 
-// Nombre de cada dibujo y su casilla en la lámina.
 const CASILLAS = {
   casa0: 0, casa1: 1, casa2: 2, casa3: 3, casa4: 4, casa5: 5, lado0: 6, lado1: 7,
   teja: 8, cal: 9, adoquin: 10, piedra: 11, tapial: 12, torre: 13, comares: 14, carlos: 15,
@@ -16,7 +13,6 @@ const CASILLAS = {
   rio: 24, farol: 25, madera: 26, nube: 28, luna: 29, sol: 30, estrella: 31,
   clara: 32, tajo: 33, empedrado: 34, letrero: 35, fajalauza: 36, sanpedro: 37, geranio: 38,
 };
-// Esquinas de un dibujo en la textura: [u0, v0, u1, v1], de abajo a la izquierda a arriba a la derecha.
 export function casilla(nombre) {
   const n = CASILLAS[nombre];
   const m = 2.5;
@@ -89,7 +85,6 @@ export function dibujarLamina() {
       k.closePath();
     } else k.rect(x, y, w, h);
   };
-  // Ventana o puerta. brilla: cuánto se enciende de noche, de 0 a 1.
   const ventana = (x, y, w, h, { arco = false, brilla = 1, marco = "#f7ead0", cristal = "#4a4655", cruz = true, postigo = null } = {}) => {
     if (postigo) for (const px of [x - w * 0.52, x + w * 1.02]) {
       caja(postigo, px, y, w * 0.5, h, 2);
@@ -158,7 +153,7 @@ export function dibujarLamina() {
     }
   };
 
-  /* ---------- Casas blancas ---------- */
+
 
   const verde = "#54785a";
   const azul = "#4f7191";
@@ -232,7 +227,7 @@ export function dibujarLamina() {
   });
   dibujo("cal", () => { fondo("#fff4e0"); manchas(14, ["#d9c3a0", "#ffffff"]); borde(); });
 
-  /* ---------- Suelos y muros ---------- */
+
 
   dibujo("adoquin", () => {
     fondo("#b9a78c");
@@ -316,9 +311,8 @@ export function dibujarLamina() {
   });
   dibujo("madera", () => { fondo("#3f342f"); manchas(10, ["#6a5648", "#1f1a18"]); });
 
-  /* ---------- Recortados: árboles, nubes y lo que cuelga del cielo ---------- */
 
-  // Silueta con su borde de papel claro y su línea de tinta.
+
   const recorte = (color, trazo) => {
     c.beginPath();
     trazo(c);
@@ -371,13 +365,11 @@ export function dibujarLamina() {
       raya(x, y, x + azar(-3, 3), y - 20, 4, ["#567d53", "#2f5038", "#6b8f5c"][i % 3]);
     }
   });
-  // Las torres más claras: la Vela y el Homenaje
   dibujo("clara", () => {
     ladrillo("#e6cba9", ["#f5e2c6", "#cfa983", "#d9b892"]);
     for (const [x, y, w] of [[70, 70, 24], [162, 70, 24], [116, 150, 24]]) ventana(x, y, w, 40, { arco: true, cruz: false, marco: "#f5e0c2", brilla: 0.8 });
     borde();
   });
-  // El corte de tierra que baja de la Alcazaba al Darro
   dibujo("tajo", () => {
     recorte("#cf9b6d", () => { for (const [x, y] of [[92, 16], [128, 8], [164, 20], [178, 70], [206, 120], [214, 180], [244, 250], [12, 250], [34, 196], [58, 150], [64, 90], [84, 56]]) c.lineTo(x, y); });
     for (let i = 0; i < 34; i++) {
@@ -387,14 +379,12 @@ export function dibujarLamina() {
     }
     for (const [x, y, r] of [[72, 226, 17], [186, 214, 15], [130, 238, 19], [108, 120, 9]]) { c.fillStyle = "#6f8a4e"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.lineWidth = 1.5; c.strokeStyle = TINTA; c.stroke(); }
   });
-  // Campanario mudéjar del barrio
   dibujo("sanpedro", () => {
     ladrillo("#c98b66", ["#b37552", "#dfae88"]);
     for (const y of [26, 112]) ventana(86, y, 84, 66, { arco: true, cruz: false, marco: "#f0d5b0", brilla: 0.8 });
     for (const y of [12, 100, 190]) caja("#f0dcbb", 0, y, CELDA, 8, 1.5);
     borde();
   });
-  // Empedrado granadino: cantos blancos y negros que dibujan una flor de granado
   dibujo("empedrado", () => {
     fondo("#8d8577");
     const negro = (x, y) => {
@@ -412,7 +402,6 @@ export function dibujarLamina() {
       c.fill();
     }
   });
-  // Cerámica de Fajalauza: azul y verde sobre blanco, con su granada
   const granadita = (x, y, r, color) => {
     c.strokeStyle = color;
     c.fillStyle = color;
@@ -430,7 +419,6 @@ export function dibujarLamina() {
     for (const x of [0, 128, 256]) for (const l of [-1, 1]) for (const y of [70, 120, 170]) { c.fillStyle = VERDOSO; c.beginPath(); c.ellipse(x + l * 15, y, 15, 6, l * 0.7, 0, 7); c.fill(); }
     for (const x of [0, 128, 256]) raya(x, 50, x, 200, 4, VERDOSO);
   });
-  // Placa de azulejos del mirador. Se estira al doble de ancho.
   dibujo("letrero", () => {
     fondo("#fbf7ea");
     c.strokeStyle = AZUL;
@@ -467,7 +455,6 @@ export function dibujarLamina() {
     c.arc(112, 108, 44, Math.PI * 1.05, Math.PI * 1.85);
     c.arc(184, 132, 38, Math.PI * 1.3, Math.PI * 0.45);
   }));
-  // Estos brillan de noche enteros.
   const colgado = (nombre, color, trazo) => dibujo(nombre, () => {
     recorte(color, trazo);
     luz.fillStyle = color;
@@ -488,7 +475,6 @@ export function dibujarLamina() {
     recorte("#ffd566", () => c.arc(128, 128, 70, 0, 7));
   });
 
-  // Grano del papel, solo donde hay algo pintado.
   const grano = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
   const g = grano.getContext("2d");
   const datos = g.createImageData(256, 256);
@@ -517,10 +503,8 @@ export function dibujarLamina() {
   return { mapa: textura(c), luces: textura(luz), grano: tGrano };
 }
 
-// Junta caras de papel en una sola geometría.
 export class Recortable {
   constructor() { this.p = []; this.uv = []; }
-  // Cuatro esquinas, en sentido contrario al reloj desde abajo a la izquierda.
   cara(nombre, a, b, c, d, [du, dv] = [1, 1]) {
     const [u0, v0, u1, v1] = casilla(nombre);
     const u = u0 + (u1 - u0) * du;
@@ -529,7 +513,6 @@ export class Recortable {
     this.uv.push(u0, v, u, v, u, v1, u0, v, u, v1, u0, v1);
     return this;
   }
-  // Caja apoyada en y, con la fachada hacia +Z.
   caja(w, h, d, { frente, lado = frente, techo = lado, x = 0, y = 0, z = 0, dv = 1 }) {
     const [a, b, e, f, g, k] = [x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2];
     const r = [1, dv];
@@ -540,7 +523,6 @@ export class Recortable {
     if (techo) this.cara(techo, [a, f, k], [b, f, k], [b, f, g], [a, f, g]);
     return this;
   }
-  // Tejado a dos aguas (cima de lado a lado) o a cuatro.
   tejado(w, h, d, { x = 0, y = 0, z = 0, vuelo = 0.05, aguas = 2, pared = "cal", tela = "teja" }) {
     const [a, b, g, k] = [x - w / 2 - vuelo, x + w / 2 + vuelo, z - d / 2 - vuelo, z + d / 2 + vuelo];
     const r = aguas === 2 ? 0 : Math.min(w, d) / 2 + vuelo * 0.9;

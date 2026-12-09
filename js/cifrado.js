@@ -1,5 +1,3 @@
-// En la web publicada, textos y fotos van cifrados (los prepara publicar.mjs) y la clave viaja en el enlace, tras la #.
-// Lo que va tras la # no se envía al servidor. En local se usa contenido.js sin cifrar.
 const enLocal = Boolean(window.CONTENIDO);
 let clave = null;
 
@@ -18,7 +16,6 @@ async function cargarContenido() {
 }
 
 const direcciones = new Map();
-// Dirección que se puede poner en un src: el archivo tal cual, o su copia descifrada.
 function abrirArchivo(ruta, tipo = "") {
   if (enLocal) return Promise.resolve(ruta);
   if (!direcciones.has(ruta)) direcciones.set(ruta, descifrar(ruta).then((d) => URL.createObjectURL(new Blob([d], { type: tipo }))));

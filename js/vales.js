@@ -1,4 +1,3 @@
-// Los vales de papel que se caen de una cinta: dibujo del billete y caída con el papel ondeando.
 import { pintarFruta } from "./frutas.js";
 
 const [ANCHO, ALTO] = [960, 480];
@@ -7,7 +6,6 @@ const COLORES = {
   granada: { papel: "#fff6e0", tinta: "#1f3dff", banda: "#1f3dff", suave: "#cdd6ff" },
 };
 
-// Grano, fibras y manchas de papel de verdad.
 function pintarPapel(c, w, h, color) {
   c.fillStyle = color;
   c.fillRect(0, 0, w, h);
@@ -92,7 +90,6 @@ const MOTIVOS = {
     c.fill();
   },
   granada(c) {
-    // Una tragaperras con tres frutas distintas (la que toca es sorpresa)
     const caja = (color, x, y, w, h, r) => {
       c.fillStyle = color;
       c.beginPath();
@@ -130,7 +127,6 @@ const MOTIVOS = {
   },
 };
 
-// Parte el texto en líneas y lo achica hasta que quepa.
 function escribir(c, texto, x, y, ancho, alto, letra, maximo, interlinea = 1.08) {
   for (let t = maximo; ; t -= 2) {
     c.font = letra.replace("$", t);
@@ -147,14 +143,12 @@ function escribir(c, texto, x, y, ancho, alto, letra, maximo, interlinea = 1.08)
   }
 }
 
-// Devuelve dos lienzos: la cara escrita y el dorso.
 export function dibujarVale({ tipo, nota, letra = "" }) {
   const K = COLORES[tipo] || COLORES.ramo;
   const nuevo = () => Object.assign(document.createElement("canvas"), { width: ANCHO, height: ALTO }).getContext("2d");
   const cara = nuevo();
   const dorso = nuevo();
   for (const c of [cara, dorso]) {
-    // Silueta de billete: festón arriba y abajo, y un mordisco donde se corta la matriz
     c.beginPath();
     const paso = 24;
     c.moveTo(14, 14);
@@ -200,7 +194,6 @@ export function dibujarVale({ tipo, nota, letra = "" }) {
   escribir(c, letra, x, Math.max(y + 18, 316), ancho - 40, 84, '500 $px "Satoshi", system-ui, sans-serif', 29, 1.25);
   c.globalAlpha = 1;
 
-  // Sello de tinta, un poco torcido y gastado
   c.save();
   c.translate(ANCHO - 104, ALTO - 102);
   c.rotate(-0.24);
@@ -229,7 +222,7 @@ export const texturaPapel = (color = "#fffaf0") => {
   return c.canvas.toDataURL("image/jpeg", 0.85);
 };
 
-/* ---------- Caída: el papel va en tiras unidas, y cada una se dobla un poco respecto a la anterior ---------- */
+
 
 const TIRAS = 9;
 export function montarVale(boton, vale) {
@@ -247,7 +240,7 @@ export function montarVale(boton, vale) {
       const s = document.createElement("span");
       s.className = lado;
       s.style.backgroundImage = fondo[lado];
-      s.append(document.createElement("i")); // la sombra del pliegue
+      s.append(document.createElement("i"));
       tira.append(s);
     }
     padre.append(tira);
@@ -270,9 +263,8 @@ export function montarVale(boton, vale) {
       }
     });
   };
-  const reposo = (i) => (i === 0 ? 0 : i > TIRAS - 3 ? -5 : 1.1); // queda con la punta levantada
+  const reposo = (i) => (i === 0 ? 0 : i > TIRAS - 3 ? -5 : 1.1);
 
-  // desde: dónde está la caja respecto al sitio final, en píxeles.
   return function caer(desde, quieto) {
     boton.classList.remove("posado");
     if (quieto) {
@@ -286,7 +278,6 @@ export function montarVale(boton, vale) {
     const pintar = (ms) => {
       if (boton.hidden || !hoja.isConnected) return;
       const t = Math.min(1, Math.max(0, (ms - t0) / 1000 / DURA));
-      // Planea: baja deprisa al cruzar el centro y casi se para en las puntas del vaivén.
       const fase = t * Math.PI * 4.5;
       const calma = (1 - t) ** 1.2;
       const x = desde.x * (1 - t) ** 3 + Math.sin(fase) * 92 * calma;

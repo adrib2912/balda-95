@@ -1,4 +1,3 @@
-// Tragaperras en 3D con los resultados ya decididos: a la tercera salen tres granadas.
 import * as THREE from "three";
 import { pintarFruta } from "./frutas.js";
 import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
@@ -6,7 +5,7 @@ import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
 const FRUTAS = ["manzana", "platano", "granada", "uvas", "limon", "cereza"];
 const TIRADAS = [
   ["manzana", "platano", "uvas"],
-  ["manzana", "manzana", "limon"], // casi, sin adelantar el premio
+  ["manzana", "manzana", "limon"],
   ["granada", "granada", "granada"],
 ];
 
@@ -22,7 +21,7 @@ export function textura(ancho, alto, pintar) {
   return t;
 }
 
-/* ---------- La máquina ---------- */
+
 
 export function crearTragaperras({ grupo, malla, copias }, suelo) {
   const maquina = new THREE.Group();
@@ -38,7 +37,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   };
   const caja = (w, h, d, r, m, x, y, z, padre = maquina) => malla(new RoundedBoxGeometry(w, h, d, 4, r), m, padre, x, y, z);
 
-  // Frente con la ventana recortada
   const FRENTE = 0.42;
   const VENTANA = { w: 1.5, h: 0.64, y: 1.12 };
   const redondeado = (Forma, w, h, r, cy) => {
@@ -58,16 +56,13 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   marco.holes.push(redondeado(THREE.Path, VENTANA.w - 0.02, VENTANA.h - 0.02, 0.05, VENTANA.y));
   malla(new THREE.ExtrudeGeometry(marco, { depth: 0.03, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 3 }), M.metal, maquina, 0, 0, FRENTE + 0.04);
   caja(1.98, 0.12, 0.96, 0.04, M.metal, 0, 0.06, 0.02);
-  // Bandeja
   caja(1.1, 0.3, 0.06, 0.03, M.oscuro, 0, 0.42, FRENTE + 0.03);
   caja(1.2, 0.08, 0.26, 0.035, M.metal, 0, 0.28, FRENTE + 0.13);
   for (const x of [-0.57, 0.57]) caja(0.06, 0.16, 0.24, 0.025, M.metal, x, 0.34, FRENTE + 0.12);
 
-  // Cartel, sobre un marco rojo con su fila de bombillas
   const rojo = mat("#e3182d", 0.35);
   caja(1.72, 0.58, 0.44, 0.14, rojo, 0, 2.0, -0.04);
   caja(1.5, 0.4, 0.5, 0.1, M.amarillo, 0, 1.98, 0.02);
-  // Barras cromadas en los cantos y un ribete rojo abajo
   for (const x of [-0.93, 0.93]) {
     malla(new THREE.CylinderGeometry(0.045, 0.045, 1.62, 18), M.metal, maquina, x, 0.92, FRENTE + 0.02);
     for (const y of [0.11, 1.73]) malla(new THREE.SphereGeometry(0.06, 16, 12), M.metal, maquina, x, y, FRENTE + 0.02);
@@ -82,7 +77,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   const rotulo = malla(new THREE.PlaneGeometry(1.24, 0.29), new THREE.MeshStandardMaterial({ map: cartel, roughness: 0.5 }), maquina, 0, 1.98, 0.273);
   rotulo.castShadow = false;
 
-  // Bombillas alrededor de la ventana
   const bombillas = [];
   const foco = new THREE.SphereGeometry(0.034, 14, 10);
   const ponerFoco = (x, y) => {
@@ -90,7 +84,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
     b.castShadow = false;
     bombillas.push(b.material);
   };
-  // Una vuelta entera de luces alrededor de la ventana y otra fila encima del cartel
   for (let i = 0; i < 9; i++) ponerFoco(-0.72 + i * 0.18, 1.6);
   for (let i = 0; i < 3; i++) ponerFoco(0.83, 1.42 - i * 0.2);
   for (let i = 8; i >= 0; i--) ponerFoco(-0.72 + i * 0.18, 0.67);
@@ -101,7 +94,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
     bombillas.push(b.material);
   }
 
-  // Rodillos
   const RADIO = 0.46;
   const N = FRUTAS.length;
   const tira = textura(300, 300 * N, (c) => {
@@ -139,7 +131,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   for (const x of [-0.245, 0.245]) caja(0.03, VENTANA.h, 0.3, 0.005, M.oscuro, x, VENTANA.y, FRENTE - 0.2);
   for (const y of [-1, 1]) caja(VENTANA.w, 0.02, 0.4, 0.005, M.oscuro, 0, VENTANA.y + y * (VENTANA.h / 2 - 0.01), FRENTE - 0.2);
 
-  // Palanca
   malla(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 32).rotateZ(Math.PI / 2), M.metal, maquina, 1.0, 0.95, 0.05);
   const palanca = new THREE.Group();
   palanca.position.set(1.12, 0.95, 0.05);
@@ -148,10 +139,9 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   malla(new THREE.CylinderGeometry(0.03, 0.04, 0.72, 16), M.metal, palanca, 0, 0.36, 0);
   malla(new THREE.SphereGeometry(0.12, 32, 20), M.bola, palanca, 0, 0.78, 0);
 
-  // Flechas que enseñan hacia dónde se tira
   const flechas = new THREE.Group();
   flechas.position.set(1.5, 1.0, 0.1);
-  flechas.rotation.y = 0.2; // de frente a la cámara cuando se mira de cerca
+  flechas.rotation.y = 0.2;
   flechas.scale.setScalar(1.25);
   flechas.visible = false;
   maquina.add(flechas);
@@ -162,7 +152,7 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
     return m;
   });
 
-  /* ---------- Confeti de granos de granada ---------- */
+
 
   const CONFETI = 150;
   const granos = Array.from({ length: CONFETI }, (_, i) => {
@@ -188,7 +178,7 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
     confeti.instanceMatrix.needsUpdate = true;
   }
 
-  /* ---------- Juego ---------- */
+
 
   let tirada = -1;
   let t = 99;
@@ -198,9 +188,8 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
   let alParar = null;
   let tPremio = -1;
   const pasos = [0, 0, 0];
-  // La palanca: baja sola, la lleva el dedo, o vuelve como un muelle desde donde se suelte.
   const FONDO = 1.5;
-  const TOPE = 0.42; // segundos que tarda en bajar del todo y hacer tope
+  const TOPE = 0.42;
   let tPalanca = 99;
   let desdePalanca = FONDO;
   let mano = null;
@@ -210,8 +199,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
     maquina,
     girando,
     enseñar(si) { flechas.visible = si; },
-    // La bola va pegada al dedo y al llegar abajo engancha sola.
-    // altura(punto): a qué altura de la pantalla se ve, de 0 (arriba) a 1. alcance: a qué distancia de la bola vale el dedo.
     agarrar(rayo, altura, alTirar, alcance = 0.45) {
       const bola = palanca.localToWorld(new THREE.Vector3(0, 0.78, 0));
       if (girando() || tPalanca < 0.9 || rayo.distanceToPoint(bola) > alcance) return null;
@@ -222,7 +209,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
       return {
         mover(dy) {
           if (hecho) return;
-          // El ángulo con el que la bola se ve justo donde está el dedo.
           const meta = enPantalla(0) + dy;
           let [a, b] = [0, FONDO];
           for (let i = 0; i < 14; i++) {
@@ -237,7 +223,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
           }
           muesca = Math.floor(mano * 7);
           if (mano < 1.25) return;
-          // Ha llegado: se suelta de la mano, hace tope y vuelve sola.
           hecho = true;
           desdePalanca = mano;
           mano = null;
@@ -254,7 +239,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
         },
       };
     },
-    // Tira de la palanca y avisa con (número de tirada, hay premio) cuando se paran los rodillos.
     tirar(avisar, conDedo) {
       tirada++;
       t = 0;
@@ -288,7 +272,7 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
       else if (tPalanca < TOPE) {
         palanca.rotation.x = THREE.MathUtils.lerp(desdePalanca, FONDO, THREE.MathUtils.smoothstep(tPalanca, 0, TOPE * 0.75));
         if (tPalanca + dt >= TOPE) desdePalanca = FONDO;
-      } else { // muelle que frena al llegar arriba
+      } else {
         const v = 6.5 * (tPalanca - TOPE);
         palanca.rotation.x = desdePalanca * Math.exp(-v) * (Math.cos(v) + Math.sin(v));
       }
@@ -309,7 +293,6 @@ export function crearTragaperras({ grupo, malla, copias }, suelo) {
         avisar(tirada, premio);
       }
     },
-    // Aparte, porque el confeti sigue cayendo cuando la máquina ya se ha ido.
     pintarPremio(dt) {
       if (tPremio < 0 || tPremio > 4) return;
       tPremio += dt;

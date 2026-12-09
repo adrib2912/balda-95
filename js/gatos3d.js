@@ -1,4 +1,3 @@
-// Dos gatitos de peluche, uno naranja y blanco y otro blanco y negro (copiados de los de verdad), que charlan en una isla flotante y acaban mirando a cámara.
 import * as THREE from "three";
 import { crearAzar, muelle } from "./escena3d.js";
 import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
@@ -9,7 +8,6 @@ const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PELAJES = {
   naranja: {
     base: "#eba660", raya: "#cd7c38", claro: "#fffaf3", oreja: "#f3b3ad", nariz: "#dd8088", iris: ["#b9c6a6", "#5f7a6a"], linea: "#8a5648", contento: "#4a2a1a", pestaña: "#6b3f26", raiz: 0.7, bigote: "#ffffff",
-    // Hocico blanco y una lista blanca que sube entre los ojos.
     blanco(x, y, z) {
       const lista = 1 - smoothstep(Math.abs(x) - lerp(0.05, 0.008, smoothstep(y, -0.05, 0.17)), -0.006, 0.014);
       const hocico = 1 - smoothstep(Math.hypot(x / 0.165, (y + 0.125) / 0.1), 0.85, 1.12);
@@ -18,7 +16,6 @@ const PELAJES = {
   },
   negro: {
     base: "#2d2a34", raya: "#2d2a34", claro: "#fffdfa", oreja: "#75606a", nariz: "#2a2329", iris: ["#e6edc6", "#9aad7c"], linea: "#a8767a", contento: "#e6edc6", pestaña: "#5d5866", raiz: 0.66, bigote: "#ffffff",
-    // Antifaz negro hasta la nariz; el blanco sube más por un lado que por el otro.
     blanco(x, y, z) {
       const borde = -0.072 - 3.2 * x * x + 0.05 * Math.exp(-(((x + 0.058) / 0.032) ** 2)) - 0.022 * Math.exp(-(((x - 0.03) / 0.025) ** 2));
       return smoothstep(borde - y, -0.006, 0.012) * smoothstep(z, 0.04, 0.12);
@@ -26,7 +23,6 @@ const PELAJES = {
   },
 };
 
-// Párpado de arriba (uno, o izquierdo y derecho) y de abajo, de 0 a 1; ceño: enfadado si es positivo, triste si es negativo.
 const CARAS = {
   normal: { arriba: 0.06, abajo: 0, ceño: 0, pupila: 1, ojos: 1 },
   ilusion: { arriba: 0, abajo: 0, ceño: -0.05, pupila: 1.2 },
@@ -38,7 +34,6 @@ const CARAS = {
   dormido: { arriba: 1, abajo: 0.12, ceño: 0, pupila: 1 },
 };
 
-// Cuánto abre la boca según la letra que se está escribiendo.
 export function apertura(dicho) {
   if (!dicho?.escribiendo) return 0;
   const de = (i) => {
@@ -48,9 +43,8 @@ export function apertura(dicho) {
   return Math.max(de(dicho.letras - 1), de(dicho.letras - 2) * 0.7);
 }
 
-/* ---------- Formas ---------- */
 
-// Sentado, con las patas en y = 0 y mirando hacia +Z.
+
 const cuerpoSDF = (p) => {
   const q = { x: Math.abs(p.x), y: p.y, z: p.z };
   return fundir(0.06,
@@ -61,7 +55,6 @@ const cuerpoSDF = (p) => {
     palo(q, [0.075, 0.3, 0.1], [0.07, 0.05, 0.15], 0.06, 0.047),
     elipsoide(q, 0.07, 0.042, 0.185, 0.06, 0.046, 0.072));
 };
-// El origen es el cuello; la cara está CARA más arriba.
 const CARA = 0.2;
 const CUELLO = 0.36;
 const cabezaSDF = (p) => {
@@ -75,7 +68,6 @@ const cabezaSDF = (p) => {
     elipsoide(q, 0.035, -0.085, 0.235, 0.06, 0.045, 0.05));
   return fundir(0.05, craneo, oreja);
 };
-// Dónde está la superficie de la cara si se mira de frente.
 function frente(x, y) {
   const p = { x, y: y + CARA, z: 0.6 };
   for (let i = 0; i < 40; i++) p.z -= cabezaSDF(p) * 0.8;
@@ -91,7 +83,7 @@ function moldes(P, lejos) {
   const cuerpo = moldear(cuerpoSDF, [-0.34, -0.06, -0.34], [0.34, 0.6, 0.34], paso, (p, n) => {
     const x = Math.abs(p.x);
     color.copy(c.base).lerp(c.raya, franja(p.y * 42 + x * 9 + 1) * smoothstep(x * 1.2 - p.z, 0.08, 0.16));
-    const pecho = smoothstep(p.z - Math.max(0, x - 0.09) * 1.5, 0.015, 0.05); // y las patas de delante
+    const pecho = smoothstep(p.z - Math.max(0, x - 0.09) * 1.5, 0.015, 0.05);
     const calcetin = (1 - smoothstep(p.y, 0.06, 0.09)) * smoothstep(p.z, 0.02, 0.06);
     color.lerp(c.claro, Math.max(pecho, calcetin));
     return { color, largo: lerp(0.018, 0.05, smoothstep(p.y, 0.05, 0.2)) };
@@ -100,13 +92,12 @@ function moldes(P, lejos) {
     const x = Math.abs(p.x);
     const y = p.y - CARA;
     color.copy(c.base);
-    color.lerp(c.raya, franja(x * 62 + 1.6) * smoothstep(y, 0.1, 0.15) * (1 - smoothstep(x, 0.12, 0.15))); // frente
-    color.lerp(c.raya, franja(y * 55 + 0.8) * smoothstep(x, 0.23, 0.26) * (1 - smoothstep(y, 0.06, 0.1))); // mofletes
+    color.lerp(c.raya, franja(x * 62 + 1.6) * smoothstep(y, 0.1, 0.15) * (1 - smoothstep(x, 0.12, 0.15)));
+    color.lerp(c.raya, franja(y * 55 + 0.8) * smoothstep(x, 0.23, 0.26) * (1 - smoothstep(y, 0.06, 0.1)));
     color.lerp(c.claro, P.blanco(p.x, y, p.z));
     const enOreja = smoothstep(y, 0.2, 0.24);
     const dentro = enOreja * smoothstep(n.z, 0.2, 0.5) * (1 - smoothstep(Math.abs(x - 0.13 - y * 0.35), 0.045, 0.07));
     color.lerp(c.oreja, dentro);
-    // Pelo corto en la cara y nada alrededor de los ojos, para que no los tape.
     let largo = lerp(0.045, 0.017, smoothstep(p.z, 0.02, 0.2));
     largo = lerp(largo, 0.014, enOreja);
     largo *= smoothstep(Math.hypot(x - OJO.x, y - OJO.y), OJO.r * 0.85, OJO.r * 1.6);
@@ -115,8 +106,6 @@ function moldes(P, lejos) {
   return { cuerpo, cabeza };
 }
 
-// lado: -1 si se sienta a la izquierda, 1 a la derecha (la cola cae hacia fuera).
-// lejos: con menos detalle, para cuando se ve pequeño.
 export function crearGato(nombre, lado, lejos = false) {
   const P = PELAJES[nombre];
   const { cuerpo, cabeza } = moldes(P, lejos);
@@ -127,11 +116,10 @@ export function crearGato(nombre, lado, lejos = false) {
   raiz.add(tronco);
   const cuello = new THREE.Group();
   cuello.position.set(0, CUELLO, 0.05);
-  cuello.scale.setScalar(1.16); // cabezones, como los cachorros
+  cuello.scale.setScalar(1.16);
   cuello.add(ponerPelo(cabeza, pelo));
   raiz.add(cuello);
 
-  // Una patita que se levanta para decir adiós (en el prólogo). Escondida, salvo con "saluda".
   const pata = new THREE.Group();
   pata.position.set(-lado * 0.2, 0.22, 0.2);
   pata.visible = false;
@@ -151,8 +139,7 @@ export function crearGato(nombre, lado, lejos = false) {
     return o;
   };
 
-  /* Ojos */
-  // La pupila se dilata y se encoge: se repinta solo cuando cambia.
+
   let cIris;
   const pintarIris = (pupila) => {
     const c = cIris;
@@ -181,7 +168,6 @@ export function crearGato(nombre, lado, lejos = false) {
   const brillo = new THREE.MeshBasicMaterial({ color: "#ffffff" });
   const contento = mat(P.contento, { roughness: 0.6 });
   const zOjo = frente(OJO.x, OJO.y);
-  // Párpados: media cáscara por arriba y otra por abajo, que giran sobre el ojo
   const matParpado = new THREE.MeshLambertMaterial({ color: P.base, side: THREE.DoubleSide });
   const matPestaña = mat(P.pestaña, { roughness: 0.8 });
   const R = OJO.r * 1.09;
@@ -208,18 +194,16 @@ export function crearGato(nombre, lado, lejos = false) {
     brillos[0] = poner(new THREE.SphereGeometry(0.024, 16, 12), brillo, -0.026 - l * 0.004, 0.034, 0.036, abierto);
     brillos[1] = poner(new THREE.SphereGeometry(0.011, 12, 8), brillo, 0.028, -0.03, 0.038, abierto);
     for (const b of brillos) b.scale.z = 0.4;
-    // Ojos cerrados de contento: ^ ^
     const cerrado = poner(new THREE.TorusGeometry(0.06, 0.0115, 10, 24, Math.PI), contento, 0, -0.02, 0.032, cuenca);
     cerrado.visible = false;
     return { abierto, cerrado, parpados, brillos, l };
   });
 
-  /* Nariz, boca y bigotes */
+
   const zHocico = frente(0.02, -0.085);
   const nariz = poner(new THREE.SphereGeometry(0.026, 20, 14), mat(P.nariz, { roughness: 0.3 }), 0, CARA - 0.058, frente(0, -0.058) + 0.012);
   nariz.scale.set(1.15, 0.78, 0.7);
   const linea = mat(P.linea, { roughness: 0.7 });
-  // Los morritos y la boca se mueven juntos: la boca cuelga de la línea de los morritos y se abre hacia abajo.
   const morro = new THREE.Group();
   morro.position.set(0, CARA - 0.094, zHocico + 0.016);
   cuello.add(morro);
@@ -237,7 +221,7 @@ export function crearGato(nombre, lado, lejos = false) {
     b.rotation.set(0.12, 0, -l * (1.36 + i * 0.17));
   }
 
-  /* Cola: un tubo que se recalcula en cada fotograma */
+
   const [LARGO, RONDA] = [18, 10];
   const gCola = new THREE.BufferGeometry();
   {
@@ -269,7 +253,7 @@ export function crearGato(nombre, lado, lejos = false) {
   const EJE = new THREE.Vector3(0, 0, 1);
   let vez = lado > 0 ? 1 : 0;
   function moverCola(t, brio, siempre) {
-    if (vez++ % 2 && !siempre) return; // un fotograma cada gato: no se nota y cuesta la mitad
+    if (vez++ % 2 && !siempre) return;
     const m = Math.sin(t * 1.7 * brio) * 0.5 + Math.sin(t * 0.9) * 0.3;
     hueso[0].set(lado * 0.05, 0.1, -0.17);
     hueso[1].set(lado * 0.22, 0.07, -0.25);
@@ -305,11 +289,8 @@ export function crearGato(nombre, lado, lejos = false) {
   let ladeo = 0;
   return {
     raiz,
-    // objetivo: punto del mundo al que mira. habla: cuánto abre la boca, de 0 a 1. cara: una de CARAS.
-    // feliz: ojos cerrados de contento. inclina: ladea la cabeza.
     pintar(dt, t, { objetivo, habla, cara = "normal", feliz, inclina, rapidez, quieto, tumbado = 0, estira = 0, saluda = 0 }) {
       const reloj = quieto ? 0 : t;
-      // saluda, de 0 a 1: sube la patita y la mueve de lado a lado
       pata.visible = saluda > 0.02;
       if (pata.visible) pata.rotation.set(lerp(2.6, 0.25, saluda), 0, lado * (0.75 + Math.sin(reloj * 10) * 0.3 * saluda), "XZY");
       const aire = Math.sin(reloj * 2.3 + lado);
@@ -328,18 +309,16 @@ export function crearGato(nombre, lado, lejos = false) {
       const cabeceo = quieto ? 0 : -bocaAbierta * 0.05;
       cuello.rotation.set(mira.x + cabeceo, mira.y, ladeo + Math.sin(reloj * 1.1 + lado) * 0.025, "YXZ");
       cuello.position.y = CUELLO + aire * 0.006;
-      // Solo el guardián de la balda usa estas posturas; las otras escenas conservan las suyas.
       tronco.scale.y *= 1 - tumbado * 0.42 + estira * 0.12;
       tronco.scale.z *= 1 + tumbado * 0.2 + estira * 0.16;
       cuello.position.y -= tumbado * 0.22 + estira * 0.06;
       cuello.position.z = 0.05 + tumbado * 0.1 + estira * 0.1;
       cuello.rotation.z += tumbado * 0.22;
       cuello.rotation.x += estira * 0.18;
-      // Las pupilas llegan antes que la cabeza.
       iris.offset.set(-clamp((giroY - mira.y) * 0.16, -0.14, 0.14), clamp((giroX - mira.x) * 0.16, -0.1, 0.1));
 
       parpadeo -= dt;
-      if (parpadeo < -0.2) parpadeo = Math.random() < 0.22 ? 0.06 : 1.3 + Math.random() * 2.6; // a veces, doble
+      if (parpadeo < -0.2) parpadeo = Math.random() < 0.22 ? 0.06 : 1.3 + Math.random() * 2.6;
       const cierre = parpadeo < 0 && !quieto ? Math.sin((-parpadeo / 0.2) * Math.PI) : 0;
       const C = CARAS[cara] || CARAS.normal;
       const [izq, der] = [].concat(C.arriba, C.arriba);
@@ -353,10 +332,9 @@ export function crearGato(nombre, lado, lejos = false) {
         abierto.visible = !feliz;
         abierto.scale.set(gesto.ojos, gesto.ojos, 1);
         cerrado.visible = feliz;
-        // 0: el borde del párpado queda arriba del todo; 1: abajo del todo.
         const tapa = lerp(l < 0 ? gesto.izq : gesto.der, 0.84, cierre);
         arriba.rotation.x = (tapa - 0.5) * 2.9;
-        brillos[0].visible = tapa < 0.46; // con el párpado encima no brilla
+        brillos[0].visible = tapa < 0.46;
         brillos[1].visible = tapa < 0.66;
         abajo.rotation.x = -(lerp(gesto.abajo, 0.2, cierre) - 0.5) * 2.9;
         arriba.rotation.z = l * gesto.ceño * (1 - cierre);
@@ -373,7 +351,7 @@ export function crearGato(nombre, lado, lejos = false) {
   };
 }
 
-/* ---------- La escena ---------- */
+
 
 export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
   const azar = crearAzar(23);
@@ -383,7 +361,6 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
   grupo.add(isla);
   const mate = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
 
-  // Hierba: un disco abombado con "pelo" verde
   const perfil = [[1.04, -0.2], [1.08, -0.14], [1.03, -0.075], [0.92, -0.035], [0.7, -0.012], [0.35, -0.002], [0.001, 0]];
   const cesped = new THREE.LatheGeometry(perfil.map(([x, y]) => new THREE.Vector2(x, y)), 72);
   {
@@ -400,7 +377,6 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
   isla.add(ponerPelo(cesped, { capas: 10, densidad: 34, raiz: 0.6 }));
   malla(new THREE.SphereGeometry(1, 11, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1.02, 0.62, 1.02), mate("#a8683f", { flatShading: true }), isla, 0, -0.15, 0).rotation.y = 0.3;
 
-  // Margaritas amarillas
   const flores = [];
   for (let i = 0; flores.length < 17 && i < 400; i++) {
     const a = azar(0, Math.PI * 2);
@@ -419,7 +395,6 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
     o.scale.setScalar(f.talla);
   });
 
-  // Nubes
   const nubes = [[-0.3, 1.86, -1.5, 0.8], [1.1, 1.05, -1.7, 1], [-1.35, 0.1, -1.3, 0.6]].map(([x, y, z, e]) => {
     const n = new THREE.Group();
     n.position.set(x, y, z);
@@ -432,7 +407,6 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
     return { n, x };
   });
 
-  // Cartel de madera que brota del suelo
   const cartel = new THREE.Group();
   cartel.position.set(0, -0.04, -0.46);
   cartel.visible = false;
@@ -443,7 +417,6 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
   const letrero = malla(new THREE.PlaneGeometry(0.68, 0.17), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.8 }), cartel, -0.01, 1.2, 0.075);
   letrero.castShadow = false;
 
-  // Bocadillo de pensar, con una granada dentro
   const idea = new THREE.Group();
   idea.position.set(-0.62, 1.24, 0);
   idea.visible = false;
@@ -459,8 +432,6 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
     return f;
   });
 
-  // Corazones del final
-  // Primero estallan entre los dos gatos y luego siguen subiendo poco a poco, gorditos y brillantes.
   const corazon = new THREE.Shape();
   corazon.moveTo(0, -0.1)
     .bezierCurveTo(-0.05, -0.055, -0.125, -0.015, -0.125, 0.04)
@@ -479,16 +450,16 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
     return {
       m, rafaga, fase: azar(0, 6), tam: azar(0.75, 1.35),
       espera: rafaga ? azar(0, 0.18) : azar(0.5, 2.6),
-      ang: (i / 14) * Math.PI * 2 + azar(-0.2, 0.2), vel: azar(0.45, 0.8), // la ráfaga
-      x: azar(-0.8, 0.8), z: azar(0, 0.45), v: azar(0.45, 0.75), // los que suben después
+      ang: (i / 14) * Math.PI * 2 + azar(-0.2, 0.2), vel: azar(0.45, 0.8),
+      x: azar(-0.8, 0.8), z: azar(0, 0.45), v: azar(0.45, 0.75),
     };
   });
 
   const gatos = { naranja: crearGato("naranja", -1), negro: crearGato("negro", 1) };
   for (const n in gatos) isla.add(gatos[n].raiz);
 
-  let t = 0; // segundos desde que aparece la isla
-  let tFin = -1; // desde que dice que sí
+  let t = 0;
+  let tFin = -1;
   let tCartel = -1;
   let tIdea = -1;
   let frase = null;
@@ -506,7 +477,6 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
       isla.visible = true;
       Object.assign(encuadre, { ancho: 1.14, alto: 1.12, centro: -0.16, inclinacion: 0.2 });
     },
-    // linea: frase del "dialogo" de contenido.js. d: lo que devuelve decir() de app.js.
     hablar(linea, d) {
       frase = linea;
       dicho = d;
@@ -536,7 +506,7 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
     },
     pintar(dt) {
       if (!isla.visible) return;
-      const quieto = dt > 1; // "reducir movimiento"
+      const quieto = dt > 1;
       t += dt;
       if (tFin >= 0) tFin += dt;
       const sube = clamp(t / 0.7, 0, 1);
@@ -550,7 +520,6 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
         const g = gatos[nombre];
         const lado = nombre === "naranja" ? -1 : 1;
         const otro = gatos[nombre === "naranja" ? "negro" : "naranja"];
-        // Llega de un salto desde fuera y se aplasta un poco al caer.
         const s = clamp((t - LLEGA[nombre]) / SALTO, 0, 1);
         const tras = t - LLEGA[nombre] - SALTO;
         if (s === 1 && !caidos[nombre]) {
@@ -560,7 +529,7 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
         }
         let alto = Math.sin(s * Math.PI) * 0.75;
         let aplasta = tras > 0 ? Math.exp(-7 * tras) * Math.cos(tras * 20) * 0.22 : 0;
-        if (tFin >= 0 && !quieto) { // botes de alegría
+        if (tFin >= 0 && !quieto) {
           const b = tFin * 4.6 + (lado > 0 ? 0.7 : 0);
           alto += Math.abs(Math.sin(b)) * 0.2;
           aplasta = 0.1 * Math.cos(2 * b);
@@ -570,7 +539,6 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
         g.raiz.scale.set(0.94 * (1 + aplasta * 0.5), 0.94 * (1 - aplasta), 0.94 * (1 + aplasta * 0.5));
         g.raiz.rotation.y = damp(g.raiz.rotation.y, -lado * (aCamara ? 0.16 : 0.62), 5, dt);
 
-        // Se miran entre ellos un poco hacia fuera, para que se les vea la cara.
         const suya = frase?.gato === nombre;
         const habla = suya ? apertura(dicho) : 0;
         if (aCamara) objetivo.copy(camara.position);
@@ -581,7 +549,7 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
           cara: suya ? frase.cara : frase?.caraOtro,
           feliz: tFin >= 0 || (feliz && suya && !dicho?.escribiendo),
           inclina: feliz ? lado * 0.17 : aCamara ? -lado * 0.09 : !habla && frase ? lado * 0.1 : 0,
-          rapidez: aCamara ? (frase.gato === nombre ? 11 : 7) : 5, // el que lo ve primero se gira antes
+          rapidez: aCamara ? (frase.gato === nombre ? 11 : 7) : 5,
         });
       }
 
@@ -600,7 +568,7 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
         c.m.visible = tFin >= 0 && v > 0 && v < vida && !quieto;
         if (!c.m.visible) continue;
         if (c.rafaga) {
-          const sale = 1 - Math.exp(-4.5 * v); // salen disparados y se frenan
+          const sale = 1 - Math.exp(-4.5 * v);
           c.m.position.set(Math.cos(c.ang) * c.vel * sale, 0.9 + Math.sin(c.ang) * c.vel * 0.75 * sale + v * 0.22, 0.25 + Math.sin(c.ang * 2) * 0.1);
         } else c.m.position.set(c.x + Math.sin(v * 3 + c.fase) * 0.08, 0.7 + v * c.v, c.z);
         c.m.rotation.set(0, Math.sin(v * 2.5 + c.fase) * 0.6, Math.sin(v * 4 + c.fase) * 0.25);

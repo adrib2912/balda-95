@@ -1,8 +1,6 @@
-// Lo común a las sorpresas en 3D (ramo y granada): luz, cámara, giro con el dedo y bucle de pintado.
 import * as THREE from "three";
 import { RoomEnvironment } from "./three/RoomEnvironment.js";
 
-// Azar con semilla fija: las cosas salen siempre igual.
 export function crearAzar(semilla) {
   return (a = 0, b = 1) => {
     semilla = (semilla * 16807) % 2147483647;
@@ -10,12 +8,8 @@ export function crearAzar(semilla) {
   };
 }
 
-// Crece, se pasa un poco y vuelve.
 export const muelle = (t) => (t <= 0 ? 0.001 : t >= 1.4 ? 1 : 1 - Math.exp(-5.5 * t) * Math.cos(8.5 * t));
 
-// Lo que no se mueve por dentro se dibuja de una vez: sus piezas se funden en una por material.
-// hondo: también las de dentro de los grupos. salvo: grupos que se mueven y se dejan tal cual.
-// Quedan aparte las transparentes, las que llevan algo colgado y las que no tienen lo que pide su material.
 export function juntar(padre, { hondo = false, salvo = [] } = {}) {
   padre.updateMatrixWorld(true);
   const deVuelta = padre.matrixWorld.clone().invert();
@@ -66,7 +60,6 @@ export function juntar(padre, { hondo = false, salvo = [] } = {}) {
   }
 }
 
-// Calidad: 0 la mejor. Baja sola si los fotogramas llegan tarde, y vale para todas las escenas.
 const NIVELES = [{ puntos: 2, pelo: 1 }, { puntos: 1.5, pelo: 0.8 }, { puntos: 1.2, pelo: 0.65 }, { puntos: 1, pelo: 0.5 }];
 let nivel = matchMedia("(pointer: coarse)").matches ? 1 : 0;
 const alCambiar = new Set();
@@ -78,7 +71,7 @@ function vigilar(ms) {
   if (++ritmo.n < 40) return;
   const media = ritmo.suma / ritmo.n;
   Object.assign(ritmo, { suma: 0, n: 0, descanso: 8 });
-  if (ritmo.previa && media > ritmo.previa * 0.92) { // bajar no ha servido (p. ej. ahorro de batería): se deshace
+  if (ritmo.previa && media > ritmo.previa * 0.92) {
     ritmo.fijo = true;
     nivel--;
   } else if (media > 21 && nivel < NIVELES.length - 1) {
@@ -91,12 +84,10 @@ function vigilar(ms) {
   for (const f of alCambiar) f(NIVELES[nivel]);
 }
 
-// encuadre: { ancho, alto, centro } en unidades del modelo (medio ancho y medio alto),
-// inclinacion de la cámara en radianes y lado (cuánto mira hacia la derecha). Se puede cambiar en marcha.
 export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
   encuadre = { inclinacion: 0.42, lado: 0, ...encuadre };
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true });
-  renderer.debug.checkShaderErrors = false; // preguntar si hay errores obliga a esperar a la tarjeta gráfica
+  renderer.debug.checkShaderErrors = false;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
@@ -158,12 +149,11 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
     if (!w || !h) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, NIVELES[nivel].puntos));
     renderer.setSize(w, h, false);
-    // El lienzo puede asomar por debajo de su sitio: ahí se ve más escena, sin que cambie el encuadre.
     const sitio = Math.min(h, lienzo.parentElement.clientHeight || h);
     camara.aspect = w / sitio;
     camara.userData.deMas = h / sitio;
     camara.setViewOffset(w, sitio, 0, 0, w, h);
-    if (activo) renderer.render(escena, camara); // cambiar de tamaño lo borra
+    if (activo) renderer.render(escena, camara);
   }
   function encuadrar() {
     const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
@@ -206,13 +196,12 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
 
   const api = {
     grupo, malla, copias, encuadre, camara, escena, sol, renderer,
-    filmar: null, // (camara, giro): lleva la cámara en vez del encuadre de siempre
+    filmar: null,
     ponerGiro(a) { giro = a; inercia = 0; },
-    giroMeta: null, // si es un número, gira hasta ahí y no hace caso al dedo
-    sombras: 2, // cada cuántos fotogramas se rehacen las sombras; 0 para dejarlas quietas
-    agarrar: null, // (rayo) => { mover(dy), soltar() } si el dedo cae en algo que se puede coger
-    sinPintar: false, // con el telón echado no hace falta dibujar
-    // Dibuja una vez todo, también lo escondido, en un solo punto: así nada se carga a mitad de una animación.
+    giroMeta: null,
+    sombras: 2,
+    agarrar: null,
+    sinPintar: false,
     precalentar() {
       const cambiados = [];
       escena.traverse((o) => {
@@ -229,14 +218,13 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
       for (const [o, visible, frustumCulled] of cambiados) Object.assign(o, { visible, frustumCulled });
       renderer.shadowMap.needsUpdate = true;
     },
-    // Lo mismo, pero antes de enseñar la escena y dejando respirar al navegador.
     async calentar() {
       await Promise.race([renderer.compileAsync(escena, camara).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
       if (caliente) return;
       caliente = true;
       api.precalentar();
     },
-    ritmo: 0.22, // giro solo, en radianes por segundo
+    ritmo: 0.22,
     activar(si) {
       if (si && !activo) {
         antes = performance.now() / 1000;
@@ -253,7 +241,6 @@ export function crearEscena(lienzo, { encuadre, giro = 0, alPintar }) {
     vigilar(ms - antes * 1000);
     const dt = Math.min(Math.max(ms / 1000 - antes, 0), 0.05);
     antes = ms / 1000;
-    // Con "reducir movimiento" todo llega a su sitio de golpe.
     alPintar(quieto.matches ? 9 : dt);
     for (const k in vista) vista[k] = quieto.matches ? encuadre[k] : THREE.MathUtils.damp(vista[k], encuadre[k], 3, dt);
     if (!api.filmar) encuadrar();

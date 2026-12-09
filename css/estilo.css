@@ -6,15 +6,15 @@
   --raya-b: #1a2459;
   --titulos: "Cabinet Grotesk", system-ui, sans-serif;
   --textos: "Satoshi", system-ui, sans-serif;
-  /* Medidas de los casetes. El lomo y la caja guardan la misma proporción. */
-  /* Con muchas cintas, los lomos encogen para que quepan todas a lo ancho (--n lo pone app.js) */
+  
+  
   --alto-lomo: min(300px, 46svh, calc((100vw - 40px) * 6.4 / (var(--n, 7) + 1)));
   --ancho-lomo: calc(var(--alto-lomo) / 6.4);
   --alto-caja: min(210px, 28svh);
   --ancho-caja: calc(var(--alto-caja) * .644);
   --fondo-caja: calc(var(--alto-caja) / 6.4);
-  --amplia: 2.65;                   /* cuánto crece la caja al darle la vuelta */
-  --asoma: min(112px, 17svh);       /* lo que se ve de la estantería con una cinta abierta */
+  --amplia: 2.65;                   
+  --asoma: min(112px, 17svh);       
   --bajo-balda: calc(44px + env(safe-area-inset-bottom));
 }
 * { box-sizing: border-box; }
@@ -32,7 +32,7 @@ h1, h2, p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid #1f3dff; outline-offset: 3px; }
 
-/* Portada */
+
 .portada {
   position: fixed;
   inset: 0 0 auto;
@@ -49,16 +49,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
   white-space: pre-line;
 }
 .portada p { margin-top: 18px; color: var(--suave); }
-/* Navidad en la portada: luces y una ventana con nieve */
+
 .portada h1:empty { display: none; }
 .luces { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; max-height: 120px; overflow: visible; }
 .luz { animation: parpadear 2.4s infinite ease-in-out; }
 .luz-1 { animation-delay: -.8s; }
 .luz-2 { animation-delay: -1.6s; }
 @keyframes parpadear { 50% { opacity: .35; } }
-.portada { --pie: calc(100svh - var(--alto-lomo) - var(--bajo-balda) - 30px); } /* donde empiezan las cintas */
-/* La misma ventana del salón (js/ventana3d.js), en foto: detrás Madrid y la nieve, delante el marco y las cortinas.
-   Las cuentas la ponen donde la deja la cámara de la intro. --u: lo que mide una unidad del salón, por las cintas. */
+.portada { --pie: calc(100svh - var(--alto-lomo) - var(--bajo-balda) - 30px); } 
+
 .ventana { --u: calc(var(--alto-lomo) / .704); --marco: calc(96.4svh - var(--u) * .821 - (var(--bajo-balda) + 16px) * .928); position: absolute; top: calc(var(--marco) - var(--u) * .984); left: 50%; width: calc(var(--u) * 1.225); height: calc(var(--u) * 1.058); transform: translateX(-50%); pointer-events: none; }
 .ventana > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .vista { position: absolute; inset: 17.1% 22.35% 11.84%; overflow: hidden; background: #16204d; }
@@ -69,19 +68,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .portada h1:empty + p { position: absolute; top: calc(var(--pie) - 31px); left: 0; width: 100%; margin: 0; color: #f6ead6; text-align: center; }
 .portada h1:not(:empty) { position: relative; }
 .ventana:has(+ h1:not(:empty)) { display: none; }
-/* El ramo, en la repisa de la ventana, desde que se abre su vale */
+
 .jarron { --u: calc(var(--alto-lomo) / .704); position: absolute; top: calc(96.4svh - var(--u) * .859 - (var(--bajo-balda) + 16px) * .928); left: calc(50% + var(--u) * .03); width: calc(var(--u) * .29); padding: 0; border: 0; background: none; transform: translateY(-100%); }
 .jarron img { display: block; width: 100%; height: auto; transform-origin: 50% 100%; filter: drop-shadow(5px 7px 7px #3a425838); }
-.con-cinta .jarron.nuevo, .con-cinta .jarron.nuevo img { animation: none; } /* se estrena al volver a la portada */
+.con-cinta .jarron.nuevo, .con-cinta .jarron.nuevo img { animation: none; } 
 .jarron.nuevo img { animation: plantar .8s .8s cubic-bezier(.3, 1.7, .5, 1) backwards; }
 @keyframes plantar { from { transform: scale(.1); } }
 .con-cinta .portada { opacity: 0; transform: translateY(-30px); visibility: hidden; transition: opacity .25s, transform .5s, visibility 0s .5s; }
 
-/* La pared del salón. Al abrir una cinta se aclara, para leer bien. */
+
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: repeating-linear-gradient(90deg, var(--raya-a) 0 25%, var(--raya-b) 0 50%) 50% 0 / calc(var(--alto-lomo) * .947) 100%; transition: opacity .5s; }
 .con-cinta::before { opacity: 0; }
 
-/* Estantería */
+
 .estanteria {
   position: fixed;
   z-index: 2;
@@ -89,13 +88,13 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   padding-bottom: var(--bajo-balda);
   transition: transform .7s cubic-bezier(.3, .8, .2, 1);
 }
-/* La canción que sigue sonando mientras se miran las demás cintas */
+
 .mini { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: 50%; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 120px); min-height: 44px; padding: 0 18px 0 8px; border: 0; border-radius: 22px; background: #111216eb; color: #fff; font: 700 .95rem var(--titulos); box-shadow: 0 4px 14px #0005; transform: translateX(-50%); animation: aparecer .4s ease-out both; }
 .mini span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mini i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #1c8f50 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' fill='%23fff'/%3E%3C/svg%3E") center / 16px no-repeat; }
 .mini.pausada i { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z' fill='%23fff'/%3E%3C/svg%3E"); }
 .mini[hidden] { display: none; }
-/* Asa encima de la estantería que asoma: se puede subir para volver a las cintas */
+
 .tirador { display: none; }
 .con-cinta .tirador { display: block; position: absolute; z-index: 1; top: -2px; left: 50%; width: 46px; height: 5px; border-radius: 3px; background: #c8a47f; transform: translateX(-50%); }
 .con-cinta .estanteria { transform: translateY(calc(var(--alto-lomo) + 16px + var(--bajo-balda) - var(--asoma))); }
@@ -124,10 +123,10 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .lomo:last-child { margin-right: auto; }
 .lomo:focus-visible { outline-offset: -4px; }
 @media (hover: hover) { .lomo:hover { transform: translateY(-10px); } }
-/* La última se queda apoyada en la de al lado */
+
 .lomo:last-child { margin-left: calc(var(--alto-lomo) * .087); transform: rotate(-5deg); transform-origin: 0 100%; }
 .lomo.fuera { visibility: hidden; }
-/* El gatito descansa delante de la última caja. No ocupa otro hueco en la balda. */
+
 .guardian {
   position: absolute;
   z-index: 1;
@@ -141,7 +140,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   filter: drop-shadow(2px 4px 2px #3a302629);
 }
 .guardian.saltando { z-index: 10; }
-/* Al irse Chispa, la cinta secreta brilla un momento */
+
 .lomo.liberada { animation: liberar 1.5s ease-out; }
 @keyframes liberar { 25% { filter: brightness(1.35) drop-shadow(0 0 14px #ffd21f); transform: translateY(-8px); } }
 .guardian canvas { display: block; width: 100%; height: 100%; transform-origin: 50% 85%; animation: respirar-gato 3.8s ease-in-out infinite; }
@@ -152,7 +151,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 @keyframes remover-gato { 40% { scale: 1.05 .94; } 65% { rotate: -4deg; } }
 @keyframes respirar-gato { 50% { transform: scale(1.012, 1.025); } }
 @media (prefers-reduced-motion: reduce) { .guardian canvas, .guardian-plano { animation: none; } }
-/* Para que la pared no se vea vacía: espumillón en el borde, una planta y una vela en la balda, y el suelo de madera */
+
 .espumillon { position: absolute; z-index: 3; top: -6px; left: 0; width: 100%; height: 32px; overflow: visible; pointer-events: none; }
 .adornos { position: absolute; inset: auto 0 calc(var(--bajo-balda) + 16px); height: 0; pointer-events: none; }
 .adornos svg { position: absolute; bottom: 0; display: none; }
@@ -166,7 +165,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   box-shadow: 0 16px 22px -6px #3a42582e;
 }
 
-/* Cara del lomo: la misma en la estantería y en la caja */
+
 .cara-lomo {
   position: absolute;
   inset: 0;
@@ -179,7 +178,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   writing-mode: vertical-rl;
   box-shadow: inset 2px 0 1px #ffffff59, inset -2px 0 2px #00000026;
 }
-/* La cinta ultra secreta: precinto de peligro abajo y el título en amarillo, como de expediente */
+
 .cara-lomo[data-dibujo="secreto"] { background: linear-gradient(var(--c1) 85%, #0000 85%), repeating-linear-gradient(45deg, var(--c2) 0 7px, var(--c1) 7px 14px); color: var(--c2); }
 .cara-lomo[data-dibujo="secreto"] span { text-transform: uppercase; letter-spacing: .08em; }
 .cara-lomo span {
@@ -197,18 +196,18 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 }
 .lomo { --lado: var(--ancho-lomo); }
 
-/* Cinta abierta */
+
 .ficha {
   visibility: hidden;
   max-width: 480px;
   margin: auto;
-  padding: max(14px, env(safe-area-inset-top)) 18px calc(var(--asoma) + 26px); /* app.js lee este 26 */
+  padding: max(14px, env(safe-area-inset-top)) 18px calc(var(--asoma) + 26px); 
 }
 body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
 .con-cinta .ficha { visibility: visible; }
 .cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; min-height: 94px; }
 .cabecera > div:first-child { min-width: 0; padding-top: 6px; }
-/* Los botones de la cinta, grandes y abajo, donde llega el pulgar */
+
 .acciones { grid-area: acciones; position: relative; z-index: 3; display: flex; gap: 10px; opacity: 0; transform: translateY(14px); transition: opacity .25s, transform .4s cubic-bezier(.2, .8, .2, 1); }
 .leyendo .acciones { opacity: 1; transform: none; }
 .accion { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; min-height: 56px; padding: 6px 8px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px #2a314826, 0 6px 14px #2a31481f; font-weight: 700; font-size: 1.05rem; line-height: 1.1; transition: transform .15s; }
@@ -268,7 +267,7 @@ body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
   background: linear-gradient(115deg, #ffffff4d, #fff0 32%, #fff0 70%, #ffffff26);
   box-shadow: inset 0 0 0 1px #ffffff66, inset 0 0 0 2px #00000012;
 }
-/* El dorso se maqueta ya ampliado y se encoge: al girar la caja se amplía y el texto queda nítido. */
+
 .dorso {
   inset: calc((1 - var(--amplia)) * 50%);
   display: flex;
@@ -298,8 +297,7 @@ body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
 .dijo cite { display: block; margin-top: 0.3em; font: 700 .72em/1.2 Satoshi, system-ui, sans-serif; letter-spacing: .02em; opacity: .62; }
 .a-mano { flex: none; padding: 0.5em 0.776em 0.4em; color: #26346e; font: 700 1.35em/1.08 "Caveat", cursive; overflow-wrap: break-word; }
 .a-mano p + p { margin-top: 0.4em; }
-/* Con una dedicatoria larga la letra no encoge tanto: el dorso se desliza hacia abajo.
-   Mientras queda algo por leer, abajo se difumina y una flechita lo avisa. */
+
 .sigue { position: sticky; bottom: 0; flex: none; display: none; height: 2.2em; margin-top: -2.2em; pointer-events: none;
   background: linear-gradient(#fbf5e800, #fbf5e8 75%); }
 .sigue svg { display: block; width: 1.3em; height: 1.3em; margin: 0.7em auto 0; fill: none; stroke: #26346e; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; animation: sigue 1.6s ease-in-out infinite; }
@@ -310,8 +308,7 @@ body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
 .cinta { inset: 3% 4%; touch-action: none; cursor: grab; transition: transform .6s cubic-bezier(.3, .9, .3, 1); }
 .abierta .cinta { transform: translateX(72%); }
 .sin-cinta .cinta { opacity: 0; pointer-events: none; transition: none; }
-/* La cinta de la caja en 3D (js/cinta3d.js): se dibuja en un lienzo detrás de la caja, encajada en #cinta,
-   que se queda transparente para seguir tocándola y arrastrándola. */
+
 .lienzo-cinta { position: absolute; inset: -24px -18px; width: calc(100% + 36px); height: calc(100% + 48px); pointer-events: none; }
 .cinta-3d .cinta > svg { visibility: hidden; }
 .suelta img { display: block; width: 100%; height: 100%; }
@@ -323,7 +320,7 @@ body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
 .texto { opacity: 0; transform: translateY(14px); transition: opacity .2s, transform .2s; }
 .suelta { position: fixed; z-index: 5; top: 0; left: 0; pointer-events: none; filter: drop-shadow(0 12px 10px #2a314859); }
 
-/* Radiocasete */
+
 .radio { opacity: 0; transform: translateY(24px); transition: opacity .25s, transform .4s cubic-bezier(.2, .8, .2, 1); }
 .leyendo .radio { opacity: 1; transform: none; }
 .volteada .radio, .volteada .texto { opacity: .12; pointer-events: none; }
@@ -383,7 +380,7 @@ body:not(.con-cinta) .ficha { height: 100svh; overflow: hidden; }
 .tecla-play { background: var(--c1); }
 .tecla-play svg { fill: var(--sobre); }
 
-/* Con WebGL (radio3d.js): el modelo se ve y el HTML queda encima, transparente, para tocarlo */
+
 .radio-3d { position: relative; aspect-ratio: 3.78 / 2.2; touch-action: pan-y; cursor: grab; }
 .lienzo { position: absolute; inset: -16px -18px -40px; width: calc(100% + 36px); height: calc(100% + 56px); }
 .radio-3d .asa, .radio-3d .altavoz, .radio-3d .tapa, .radio-3d .tecla svg { display: none; }
@@ -415,12 +412,12 @@ h2 {
 .fotos img { display: block; width: 100%; border-radius: 4px; }
 .fotos figcaption { margin-top: 6px; color: var(--suave); }
 
-/* Papelito que se cae de una caja y sorpresa en 3D */
+
 .papelito {
   --w: min(290px, 78vw);
   position: fixed;
   z-index: 4;
-  bottom: calc(var(--asoma) + 92px); /* por encima de los botones */
+  bottom: calc(var(--asoma) + 92px); 
   left: calc(50% - var(--w) / 2);
   width: var(--w);
   height: calc(var(--w) / 2);
@@ -429,7 +426,7 @@ h2 {
   background: none;
   perspective: 800px;
 }
-/* Ya posado: solo se ilumina su borde (el filtro sigue la forma del papel) y debajo, en pequeño, "toca para canjear" */
+
 .papelito.posado { filter: drop-shadow(0 0 0 #ffae0000) drop-shadow(0 0 0 #ffc83c00) drop-shadow(0 2px 2px #3a1d0a33) drop-shadow(0 12px 14px #3a1d0a3d); animation: bordeVale 2.2s ease-in-out infinite; }
 @keyframes bordeVale { 50% { filter: drop-shadow(0 0 1.5px #ffae00) drop-shadow(0 0 8px #ffc83cd9) drop-shadow(0 2px 2px #3a1d0a33) drop-shadow(0 12px 14px #3a1d0a3d); } }
 .papelito.posado .hoja { transition: transform .25s; }
@@ -458,14 +455,14 @@ h2 {
 .ficha:not(.con-musica) .papelito { bottom: calc(var(--asoma) + 110px); }
 .sorpresa { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--pared); color: inherit; }
 .sorpresa:focus { outline: none; }
-/* Del salón a la estantería de verdad: se funden, que está todo en el mismo sitio */
+
 .sorpresa.fundido { pointer-events: none; }
 .sorpresa.fundido::backdrop { background: none; }
 .sorpresa[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .sorpresa::backdrop { background: var(--pared); }
 .sorpresa .cabecera { min-height: 0; padding: max(14px, env(safe-area-inset-top)) 18px 0; }
 .sorpresa h2 { padding-top: 6px; }
-/* El lienzo sube por detrás del título, para que el confeti no se corte */
+
 .sorpresa-escena { min-height: 0; margin-top: -72px; }
 .sorpresa .cabecera { position: relative; z-index: 1; pointer-events: none; }
 .sorpresa .cabecera button { pointer-events: auto; }
@@ -483,7 +480,7 @@ h2 {
   .sorpresa[data-ambiente~="maqueta"] .sorpresa-escena::before,
   .sorpresa[data-ambiente~="maqueta"] .sorpresa-escena::after { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
-/* Cuadro de diálogo de videojuego, con cielo de fondo */
+
 .sorpresa { isolation: isolate; }
 .sorpresa::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#93b9ff, #ffc9dc 52%, #ffe9b5); opacity: 0; transition: opacity .9s; }
 .con-cielo::before { opacity: 1; }
@@ -501,7 +498,7 @@ h2 {
   user-select: none;
   -webkit-user-select: none;
 }
-/* Pico que señala a quien habla */
+
 .dialogo::before { content: ""; position: absolute; top: -13px; left: max(36%, 138px); width: 20px; height: 20px; border: solid var(--tinta); border-width: 3px 0 0 3px; border-radius: 4px 0 0; background: linear-gradient(135deg, #fff 50%, #0000 50%); transform: rotate(45deg); }
 .dialogo[data-gato="negro"]::before { left: auto; right: max(36%, 138px); }
 .con-cielo h2 { visibility: hidden; }
@@ -517,7 +514,7 @@ h2 {
 .dialogo-opciones:empty { display: none; }
 .dialogo-opciones button { flex: 1; min-height: 48px; border: 0; border-radius: 24px; background: var(--tinta); color: #fff; font-weight: 700; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* Maqueta de papel: ocupa toda la pantalla, desenfocada arriba y abajo como una miniatura */
+
 .telon { position: fixed; inset: 0; z-index: 3; background: #ecd9b4; opacity: 0; pointer-events: none; transition: opacity .5s; }
 [data-ambiente~="telon"] .telon { opacity: 1; }
 [data-ambiente~="maqueta"] .sorpresa-escena { position: fixed; inset: 0; margin: 0; }
@@ -530,7 +527,7 @@ h2 {
 [data-ambiente~="lluvia"] canvas { height: calc(100vh + 24px); height: calc(100dvh + 24px); }
 [data-ambiente~="cielo"]::before { opacity: 1; }
 [data-ambiente~="cielo"] h2 { visibility: hidden; }
-/* Solo con ratón: en el móvil, desenfocar algo que se mueve va a tirones */
+
 @media (hover: hover) and (pointer: fine) {
 [data-ambiente~="maqueta"] .sorpresa-escena::before,
 [data-ambiente~="maqueta"] .sorpresa-escena::after { content: ""; position: absolute; inset: 0 0 auto; height: 24%; pointer-events: none; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); -webkit-mask: linear-gradient(#000 35%, #0000); mask: linear-gradient(#000 35%, #0000); }
@@ -538,12 +535,12 @@ h2 {
 }
 [data-ambiente~="maqueta"] h2 { transition: color 2s; }
 [data-ambiente~="noche"] h2 { color: #fff3d6; }
-/* Intro en el salón */
+
 [data-ambiente~="salon"] { background: #232a55; }
 [data-ambiente~="salon"]::before { display: none; }
 [data-ambiente~="salon"] .telon { background: var(--pared); }
 [data-ambiente~="casa"] .telon { background: #232a55; }
-/* El vídeo de la canción del final, en una tele pequeña. Tiene que verse: si el móvil no la deja sonar sola, se toca. */
+
 .tele { position: absolute; visibility: hidden; width: min(100%, 330px); height: 212px; overflow: hidden; border: 8px solid #111216; border-radius: 16px; background: #111216; box-shadow: 0 10px 24px #0006; }
 .tele iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 8px; }
 [data-ambiente~="salon"][data-ambiente~="casa"] .tele.lista { position: static; visibility: visible; pointer-events: auto; }
@@ -555,13 +552,13 @@ h2 {
 [data-ambiente~="salon"] .poner::before { content: "A"; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #1c8f50; box-shadow: inset 0 -3px 0 #0003; }
 [data-ambiente~="salon"].con-cielo .poner { display: none; }
 @keyframes llamar { to { transform: scale(1.05); } }
-/* La cinta que toca ahora asoma de la balda (translate, para no pisar el giro de la última) */
+
 .lomo.siguiente { animation: asoma 1.3s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px #ffe6a6); }
 @keyframes asoma { from { translate: 0 -4px; } to { translate: 0 -20px; } }
-/* «Siguiente cinta», al acabar la canción */
+
 #siguiente { background: var(--c2); color: var(--sobre2); animation: llamar .8s infinite alternate ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .lomo.siguiente { animation: none; translate: 0 -14px; } #siguiente { animation: none; } }
-/* Lo que dice la tragaperras en cada tirada, grande y en medio, como en las máquinas de verdad */
+
 .letrero { position: fixed; z-index: 4; top: 34%; left: 0; right: 0; margin: 0; text-align: center; font: 800 clamp(2.4rem, 13vw, 3.6rem)/1 var(--titulos); color: #ffd21f; -webkit-text-stroke: 2px #1b1d22; paint-order: stroke fill; text-shadow: 0 5px 0 #1b1d22, 0 10px 22px #0006; letter-spacing: -.02em; pointer-events: none; opacity: 0; }
 .letrero.ver { animation: letrero 2.1s cubic-bezier(.2, 1.3, .4, 1) both; }
 @keyframes letrero {
@@ -570,12 +567,12 @@ h2 {
   28%, 78% { opacity: 1; transform: scale(1) rotate(-4deg); }
   100% { opacity: 0; transform: translateY(-24px) scale(.96) rotate(-4deg); }
 }
-/* Al acabar las flores: el camino de vuelta, bien a la vista, como un botón de videojuego */
+
 .volver { display: flex; align-items: center; gap: 12px; min-height: 58px; margin-top: 14px; padding: 0 26px 0 10px; border: 3px solid #fff; border-radius: 29px; background: #111216eb; color: #fff; font: 700 1.12rem var(--titulos); box-shadow: 0 6px 18px #0006; animation: aparecer .5s ease-out both, llamar .8s .5s infinite alternate ease-in-out; }
 .volver::before { content: ""; width: 38px; height: 38px; border-radius: 50%; background: #1c8f50 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14 6l-6 6 6 6' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 22px no-repeat; box-shadow: inset 0 -3px 0 #0003; }
 .volver[hidden] { display: none; }
 @keyframes aparecer { from { opacity: 0; transform: translateY(16px); } }
-/* Nota final, escrita a mano */
+
 .misiva {
   display: block;
   width: 100%;
@@ -602,7 +599,7 @@ h2 {
 .misiva-pista { margin-top: .5em; font: 600 .95rem/1.2 var(--textos, inherit); text-align: center; opacity: .65; }
 .misiva-pista:empty { display: none; }
 [data-ambiente~="maqueta"] .misiva { position: absolute; right: 18px; bottom: max(22px, env(safe-area-inset-bottom)); left: 18px; width: auto; margin: 0 auto; }
-/* Con la nota bajada, el botón de la llave queda encima de lo que asoma */
+
 .con-llave .poner { display: block; margin-bottom: 44px; }
 .con-llave.con-cielo .poner { display: none; }
 .con-llave .misiva.doblada { transform: translateY(calc(100% - 18px)) rotate(1deg); }
@@ -623,14 +620,14 @@ h2 {
   .papelito.posado { filter: drop-shadow(0 0 1.5px #ffae00) drop-shadow(0 0 6px #ffc83cb3) drop-shadow(0 2px 2px #3a1d0a33) drop-shadow(0 12px 14px #3a1d0a3d); }
   .papelito.posado::after { opacity: .85; }
 }
-/* Móviles bajitos: que quepan la caja y las teclas del radiocasete */
+
 @media (max-height: 620px) {
   :root { --alto-caja: 22svh; --asoma: 76px; --amplia: 2.55; }
   .aparato { grid-template-columns: 1fr 120px 1fr; }
   .hueco { height: 76px; }
 }
 
-/* Una entrada tranquila para preparar el sonido antes de que arranque el salón. */
+
 .entrada { width: 100%; max-width: none; height: 100%; max-height: none; inset: 0; margin: 0; padding: 28px; border: 0; color: var(--tinta); background: var(--pared); }
 .entrada[open] { display: grid; place-items: center; }
 .entrada::backdrop { background: var(--pared); }
@@ -641,7 +638,7 @@ h2 {
 .entrada .poner { padding: 0 28px; }
 .entrada:focus { outline: none; }
 
-/* La habitación y las cintas ocupan una pantalla. Solo las notas largas se deslizan. */
+
 :root { --alto-caja: min(180px, 23svh); --asoma: min(76px, 11svh); }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .ficha, body:not(.con-cinta) .ficha {
@@ -653,7 +650,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   overflow: visible;
 }
 .ficha > .cabecera { grid-area: cabecera; min-height: 62px; }
-.ficha:has(.video:not([hidden])) > .radio { width: min(100%, 34svh); } /* con vídeo, que se vea */
+.ficha:has(.video:not([hidden])) > .radio { width: min(100%, 34svh); } 
 .ficha > .escenario { grid-area: caja; margin: 0; }
 .ficha > .radio { grid-area: radio; width: min(100%, 41svh); margin: 0 auto; }
 .ficha > .texto { grid-area: texto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 0 12px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
@@ -662,7 +659,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .sorpresa { overflow: hidden; overscroll-behavior: contain; }
 #sorpresa-vale:empty { display: none; }
 
-/* Una vista nocturna de Madrid y una balda de madera clara, sin añadir 3D. */
+
 body, button, a { touch-action: manipulation; }
 .portada, .estanteria, .cabecera { user-select: none; -webkit-user-select: none; }
 .cinta.en-espera { cursor: default; pointer-events: none; }
@@ -692,12 +689,12 @@ body, button, a { touch-action: manipulation; }
   border: solid #29232b; border-width: 0 2px 2px 0; background: #fffdf7;
 }
 
-/* Prólogo (js/prologo3d.js): el velo entra desde la noche y, al final, se llena de luz cálida */
+
 .velo { position: absolute; inset: 0; pointer-events: none; background: #0e1437; transition: opacity 1.8s ease; }
 .velo.abierto { opacity: 0; }
 .velo.calido { opacity: 1; background: radial-gradient(circle, #ffe6ad, #ffcf73 62%, #efa95e); transition: opacity 1s ease-in; }
 .velo.fuera { opacity: 0; transition: opacity 1.3s ease-out; }
 .dialogo[data-gato="narra"]::before { display: none; }
-/* Prólogo: fundido a oscuro al cambiar de sitio (de la calle al ascensor, del ascensor al balcón) */
+
 .corte { position: absolute; inset: 0; pointer-events: none; background: #0b0e1f; opacity: 0; animation: corte .7s ease-in-out forwards; }
 @keyframes corte { 50% { opacity: 1 } 100% { opacity: 0 } }

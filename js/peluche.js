@@ -1,15 +1,12 @@
-// Formas suaves de una pieza (se describen con distancias y se funden entre sí) y pelo de peluche por capas.
 import * as THREE from "three";
 import { seguirCalidad } from "./escena3d.js";
 
-/* ---------- Formas: cada una devuelve la distancia a su superficie (negativa por dentro) ---------- */
 
 export const elipsoide = (p, x, y, z, a, b, c) => {
   const [dx, dy, dz] = [p.x - x, p.y - y, p.z - z];
   const k0 = Math.hypot(dx / a, dy / b, dz / c);
   return k0 < 1e-6 ? -Math.min(a, b, c) : (k0 * (k0 - 1)) / Math.hypot(dx / (a * a), dy / (b * b), dz / (c * c));
 };
-// De un punto a otro, con un grosor en cada extremo.
 export const palo = (p, a, b, ra, rb, aplastado = 1) => {
   const v = [b[0] - a[0], b[1] - a[1], (b[2] - a[2]) * aplastado];
   const w = [p.x - a[0], p.y - a[1], (p.z - a[2]) * aplastado];
@@ -21,7 +18,6 @@ export const fundir = (k, ...d) => d.reduce((a, b) => {
   return Math.min(a, b) - (h * h * k) / 4;
 });
 
-// Malla de la superficie donde distancia(p) = 0. pintar(p, n) devuelve { color, largo } (largo del pelo) en cada punto.
 export function moldear(distancia, min, max, paso, pintar) {
   const n = [0, 1, 2].map((e) => Math.ceil((max[e] - min[e]) / paso) + 1);
   const salto = [1, n[0], n[0] * n[1]];
@@ -90,9 +86,8 @@ export function moldear(distancia, min, max, paso, pintar) {
   return g;
 }
 
-/* ---------- Pelo: la misma piel repetida en capas cada vez más altas, recortadas en mechones ---------- */
 
-export const relleno = { value: 0.52 }; // luz que llega de todas partes
+export const relleno = { value: 0.52 };
 function materialPelo(densidad, raiz, cuantas) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
@@ -126,7 +121,6 @@ export function ponerPelo(g, { capas = 11, densidad = 80, raiz = 0.62 } = {}) {
   const pelo = new THREE.Mesh(capasG, materialPelo(densidad, raiz, cuantas));
   pelo.frustumCulled = false;
   pelo.receiveShadow = true;
-  // La sombra la hace solo la piel: pintar todas las capas otra vez sería caro.
   const piel = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   piel.castShadow = true;
   piel.frustumCulled = false;

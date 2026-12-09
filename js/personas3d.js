@@ -1,4 +1,3 @@
-// Dos muñequitas cabezonas en pijama, hermanas de los gatitos de peluche. El origen es la cadera; miran hacia +Z.
 import * as THREE from "three";
 import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
 
@@ -7,8 +6,6 @@ const ASPECTO = {
   morena: { piel: "#d9986c", rubor: "#d9694f", pelo: "#18161c", reflejo: "#4a4450", iris: ["#8a5a35", "#3b2115"], ceja: "#2a1a15", labio: "#b8564f", pijama: "#d42a3c", aro: true, raya: 0.03 },
   clara: { piel: "#f5c8ac", rubor: "#f08a80", pelo: "#18161c", reflejo: "#4a4450", iris: ["#a9b777", "#57683f"], ceja: "#241c1e", labio: "#cf6a6c", pijama: "#1f7a4d", aro: false, raya: -0.01 },
 };
-// arriba y abajo: párpados, de 0 a 1. ceja: cuánto sube, y pena: cuánto se inclina hacia fuera.
-// ojos: tamaño (sorpresa, los abre de par en par).
 const CARAS = {
   normal: { arriba: 0.14, abajo: 0, ceja: 0, pena: 0.02, ojos: 1 },
   sorpresa: { arriba: -0.04, abajo: 0, ceja: 0.055, pena: -0.06, ojos: 1.15 },
@@ -18,7 +15,7 @@ const CARAS = {
   timida: { arriba: 0.2, abajo: 0.08, ceja: 0.018, pena: 0.16 },
 };
 
-const CARA = 0.33; // del cuello al centro de la cara
+const CARA = 0.33;
 const CUELLO = 0.4;
 const craneo = (p) => {
   const q = { x: Math.abs(p.x), y: p.y - CARA, z: p.z };
@@ -27,7 +24,6 @@ const craneo = (p) => {
     elipsoide(q, 0.13, -0.11, 0.09, 0.15, 0.12, 0.15),
     elipsoide(q, 0, -0.2, 0.1, 0.1, 0.07, 0.1));
 };
-// Profundidad de la cara en un punto, para posar cosas encima
 function frente(x, y) {
   const p = { x, y: y + CARA, z: 0.7 };
   for (let i = 0; i < 40; i++) p.z -= craneo(p) * 0.8;
@@ -51,7 +47,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   const raiz = new THREE.Group();
   const matPiel = mat(P.piel, { roughness: 0.62 });
 
-  /* ---------- Pijama de borreguito, con lunares ---------- */
+
 
   const lunares = (p) => {
     const u = Math.atan2(p.x, p.z) * 1.9;
@@ -68,7 +64,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   raiz.add(tronco);
   for (const [y, z] of [[0.1, 0.19], [0.2, 0.17], [0.3, 0.146]]) poner(new THREE.SphereGeometry(0.017, 14, 10), mat("#ffd36b", { roughness: 0.3 }), raiz, 0, y, z);
 
-  // Brazos y piernas cuelgan de su articulación hacia abajo
   const miembro = (largo, r0, r1) => moldear((p) => palo(p, [0, 0, 0], [0, -largo, 0], r0, r1), [-0.13, -largo - 0.13, -0.13], [0.13, 0.13, 0.13], ligera ? 0.032 : 0.024, tela((p) => smoothstep(-p.y, largo - 0.035, largo - 0.01)));
   const gBrazo = miembro(0.2, 0.066, 0.06);
   const gPierna = articulada ? null : miembro(0.21, 0.088, 0.075);
@@ -109,7 +104,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     piernas.push(p);
   }
 
-  /* ---------- Cabeza ---------- */
+
 
   const cuello = new THREE.Group();
   cuello.position.y = CUELLO;
@@ -125,7 +120,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     poner(new THREE.SphereGeometry(0.058, 16, 10).scale(1, 0.6, 0.13), ruborExtra, cuello, l * 0.2, CARA - 0.12, frente(0.2, -0.12) + 0.007).rotation.y = l * 0.4;
   }
 
-  // Melena larga y lisa, con la raya en medio: un casco con la cara recortada, la cortina de atrás y dos mechones delante
   const melena = (p) => {
     const q = { x: p.x, y: p.y - CARA, z: p.z };
     const a = { x: Math.abs(p.x), y: q.y, z: p.z };
@@ -139,12 +133,12 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   const gPelo = moldear(melena, [-0.44, -0.56, -0.42], [0.44, 0.76, 0.4], ligera ? 0.032 : 0.025, (p) => {
     const a = Math.atan2(p.x, p.z + 0.02);
     const hebra = 0.5 + 0.5 * Math.sin(a * 27 + Math.sin(a * 11) * 2);
-    const brillo = Math.exp(-(((p.y - CARA - 0.2 + 0.02 * Math.sin(a * 23)) / 0.045) ** 2)); // corona de luz
+    const brillo = Math.exp(-(((p.y - CARA - 0.2 + 0.02 * Math.sin(a * 23)) / 0.045) ** 2));
     return { color: color.copy(C.pelo).lerp(C.reflejo, clamp(hebra * hebra * 0.5 + brillo * 0.7, 0, 1)), largo: 0 };
   });
   poner(gPelo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.9 }), cuello).receiveShadow = true;
 
-  /* Ojos, con párpados del color de la piel */
+
   const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }).getContext("2d");
   c.fillStyle = "#fffdf9";
   c.fillRect(0, 0, 256, 256);
@@ -185,7 +179,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     const parpados = cascaras.map((g, i) => {
       const p = sinSombra(poner(g, matParpado, abierto));
       if (i) return p;
-      // Pestañas, con su rabillo
       sinSombra(poner(new THREE.TorusGeometry(R, 0.0095, 6, 36).rotateX(Math.PI / 2), matPestana, p));
       sinSombra(poner(new THREE.ConeGeometry(0.011, 0.05, 8).rotateZ(-l * 1.1), matPestana, p, l * (R + 0.008), 0.012, 0.03));
       return p;
@@ -193,7 +186,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     const brillos = [[-0.024, 0.036, 0.021], [0.026, -0.034, 0.01]].map(([x, y, r]) => sinSombra(poner(new THREE.SphereGeometry(r, 14, 10).scale(1, 1, 0.15), matBrillo, cuenca, x, y, 0.034)));
     const cerrado = sinSombra(poner(new THREE.TorusGeometry(0.056, 0.0105, 10, 24, Math.PI), matPestana, cuenca, 0, -0.02, 0.03));
     cerrado.visible = false;
-    // Ceja: un tubo que se afina hacia fuera
     const arco = new THREE.CatmullRomCurve3([[-0.066, -0.012], [-0.02, 0.012], [0.03, 0.013], [0.072, -0.014]].map(([x, y]) => new THREE.Vector3(x * l, y, -Math.abs(x) * 0.28)));
     const gCeja = new THREE.TubeGeometry(arco, 20, 0.0135, 8);
     const q = gCeja.attributes.position;
@@ -209,7 +201,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     return { abierto, cerrado, parpados, brillos, ceja, l };
   });
 
-  /* Nariz, boca y el arito */
+
   const zNariz = frente(0, -0.095);
   poner(new THREE.SphereGeometry(0.03, 20, 14).scale(1, 0.8, 0.8), matPiel, cuello, 0, CARA - 0.095, zNariz + 0.008);
   if (P.aro) poner(new THREE.TorusGeometry(0.0125, 0.0032, 8, 20), mat("#f2f4f8", { metalness: 1, roughness: 0.15, emissive: "#8a8f9a", emissiveIntensity: 0.4 }), cuello, 0.029, CARA - 0.105, zNariz + 0.02).rotation.y = 0.9;
@@ -233,7 +225,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   return {
     raiz,
     manos,
-    // objetivo: punto del mundo al que mira. habla: de 0 a 1. depie: 0 sentada, 1 de pie. paso: fase de la zancada, o null.
     pintar(dt, t, { objetivo, habla = 0, cara = "normal", feliz = false, inclina = 0, depie = 0, paso = null, quieto, arrodilla = 0, manos: metasManos, pesoManos = 1, timida = 0 }) {
       const aire = Math.sin((quieto ? 0 : t) * 1.9 + (P.aro ? 0 : 2));
       tronco.scale.set(1 + aire * 0.008, 1 + aire * 0.01, 1 + aire * 0.014);
@@ -271,7 +262,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
       hondo.scale.set(0.72 + abre * 0.2, Math.max(0.05, abre * 0.95), 1);
       if (ruborExtra) ruborExtra.opacity = timida * 0.3;
 
-      // Sentada, las piernas van hacia delante y las manos al regazo; de pie, cuelgan y se balancean al andar.
       const z = paso === null ? 0 : Math.sin(paso);
       piernas.forEach((p, i) => {
         const l = i ? 1 : -1;
