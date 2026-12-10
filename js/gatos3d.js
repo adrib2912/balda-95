@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { crearAzar, muelle } from "./escena3d.js";
-import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js";
-import { crearGranada } from "./fruta3d.js";
-import { textura } from "./tragaperras3d.js";
+import { crearAzar, muelle } from "./escena3d.js?v=b827b49a2b";
+import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=b827b49a2b";
+import { crearGranada } from "./fruta3d.js?v=b827b49a2b";
+import { textura } from "./tragaperras3d.js?v=b827b49a2b";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PELAJES = {
@@ -55,6 +55,17 @@ const cuerpoSDF = (p) => {
     palo(q, [0.075, 0.3, 0.1], [0.07, 0.05, 0.15], 0.06, 0.047),
     elipsoide(q, 0.07, 0.042, 0.185, 0.06, 0.046, 0.072));
 };
+const dePieSDF = (p) => {
+  const q = { x: Math.abs(p.x), y: p.y, z: p.z };
+  return fundir(0.07,
+    elipsoide(q, 0, DE_PIE.y, -0.02, 0.13, 0.11, 0.24),
+    elipsoide(q, 0, DE_PIE.y + 0.02, 0.13, 0.12, 0.12, 0.12),
+    elipsoide(q, 0.05, DE_PIE.y, -0.15, 0.09, 0.11, 0.11));
+};
+const DE_PIE = { y: 0.25, cadera: 0.19, x: 0.075, delante: 0.13, detras: -0.15 };
+const pataSDF = (p) => fundir(0.03,
+  palo(p, [0, 0, 0], [0, -0.165, 0.01], 0.048, 0.04),
+  elipsoide(p, 0, -0.17, 0.025, 0.046, 0.028, 0.058));
 const CARA = 0.2;
 const CUELLO = 0.36;
 const cabezaSDF = (p) => {
@@ -248,19 +259,30 @@ export function crearGato(nombre, lado, lejos = false) {
   }
   const colaM = ponerPelo(gCola, pelo);
   raiz.add(colaM);
-  let patas = null;
-  function hacerPatas() {
-    const [base, claro] = [new THREE.Color(P.base), new THREE.Color(P.claro)];
+  let dePie = null;
+  function hacerDePie() {
+    const [base, raya, claro] = [P.base, P.raya, P.claro].map((k) => new THREE.Color(k));
     const c = new THREE.Color();
-    const g = moldear((p) => palo(p, [0, 0, 0], [0, -0.13, 0.01], 0.048, 0.042), [-0.08, -0.2, -0.08], [0.08, 0.08, 0.1], lejos ? 0.028 : 0.019,
-      (p) => ({ color: c.copy(base).lerp(claro, smoothstep(-p.y, 0.09, 0.12)), largo: 0.02 }));
-    patas = [[-1, 1, 0], [1, 1, Math.PI], [-1, -1, Math.PI], [1, -1, 0]].map(([x, z, fase]) => {
+    const franja = (v) => smoothstep(Math.sin(v), 0.35, 0.75);
+    const malla = lejos ? 0.028 : 0.019;
+    const cuerpo = ponerPelo(moldear(dePieSDF, [-0.3, 0.02, -0.4], [0.3, 0.46, 0.36], malla, (p) => {
+      c.copy(base).lerp(raya, franja(p.z * 40 + 1) * smoothstep(p.y, DE_PIE.y - 0.02, DE_PIE.y + 0.06));
+      c.lerp(claro, Math.max(smoothstep(-p.y, -DE_PIE.y + 0.03, -DE_PIE.y + 0.09), smoothstep(p.z, 0.17, 0.24) * smoothstep(-p.y, -0.32, -0.24)));
+      return { color: c, largo: 0.04 };
+    }), pelo);
+    const g = moldear(pataSDF, [-0.08, -0.22, -0.08], [0.08, 0.07, 0.11], malla,
+      (p) => ({ color: c.copy(base).lerp(claro, smoothstep(-p.y, 0.1, 0.13)), largo: 0.02 }));
+    const grupo = new THREE.Group();
+    grupo.add(cuerpo);
+    const patas = [[-1, DE_PIE.delante, 0], [1, DE_PIE.delante, Math.PI], [-1, DE_PIE.detras, Math.PI], [1, DE_PIE.detras, 0]].map(([x, z, fase]) => {
       const o = new THREE.Group();
       o.add(ponerPelo(g, pelo));
-      o.position.set(x * 0.1, 0, z * 0.12);
-      raiz.add(o);
+      o.position.set(x * DE_PIE.x, DE_PIE.cadera, z);
+      grupo.add(o);
       return { o, fase };
     });
+    raiz.add(grupo);
+    dePie = { grupo, patas };
   }
   const hueso = Array.from({ length: 5 }, () => new THREE.Vector3());
   const curva = new THREE.CatmullRomCurve3(hueso);
@@ -330,20 +352,24 @@ export function crearGato(nombre, lado, lejos = false) {
       cuello.position.z = 0.05 + tumbado * 0.1 + estira * 0.1;
       cuello.rotation.z += tumbado * 0.22;
       cuello.rotation.x += estira * 0.18;
-      if (anda > 0 && !patas) hacerPatas();
-      const alto = anda * 0.12;
-      tronco.position.y = -0.005 + alto + Math.abs(Math.sin(paso)) * 0.012 * anda;
-      tronco.scale.y *= 1 - anda * 0.14;
-      tronco.scale.z *= 1 + anda * 0.22;
-      cuello.position.y += alto;
-      cuello.position.z += anda * 0.08;
-      colaM.position.y = alto;
-      if (patas) for (const { o, fase } of patas) {
-        o.visible = anda > 0.02;
-        o.position.y = alto + 0.02;
-        o.scale.y = Math.max(0.001, anda);
-        o.rotation.x = Math.sin(paso + fase) * 0.6 * anda;
+      if (anda > 0 && !dePie) hacerDePie();
+      const dePieYa = anda > 0.5;
+      tronco.visible = !dePieYa;
+      if (dePie) {
+        dePie.grupo.visible = dePieYa;
+        const bote = Math.abs(Math.sin(paso)) * 0.012 * anda;
+        dePie.grupo.position.y = bote;
+        for (const { o, fase } of dePie.patas) o.rotation.x = Math.sin(paso + fase) * 0.55 * anda;
+        if (dePieYa) {
+          const k = smoothstep(anda, 0.5, 1);
+          cuello.position.y += lerp(0.06, -0.02, k) + bote;
+          cuello.position.z += 0.2;
+          cuello.rotation.x += 0.08;
+        }
       }
+      const cola = dePieYa ? 1 : 0;
+      colaM.rotation.y = lado * Math.PI / 2 * cola;
+      colaM.position.set(0.17 * lado * cola, 0.12 * cola, -0.21 * cola);
       iris.offset.set(-clamp((giroY - mira.y) * 0.16, -0.14, 0.14), clamp((giroX - mira.x) * 0.16, -0.1, 0.1));
 
       parpadeo -= dt;

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { crearGato } from "./gatos3d.js";
+import { crearGato } from "./gatos3d.js?v=b827b49a2b";
 
 export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida = "" } = {}, alSalir) {
   const figura = document.createElement("span");
@@ -59,7 +59,7 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida =
     modelo.raiz.position.set(0, 0, 0);
     modelo.raiz.rotation.set(0, THREE.MathUtils.lerp(-0.15, -Math.PI / 2, gira), 0);
     modelo.raiz.scale.set(1.08, 1, 1);
-    objetivo.set(gira > 0.5 ? -4 : 0, 0.4, gira > 0.5 ? 0.6 : 4);
+    objetivo.set(gira > 0.5 ? -4 : 0, 0.4, gira > 0.5 ? 2.6 : 4);
     modelo.pintar(accion ? 1 / 24 : 1, transcurrido, {
       objetivo, habla: bostezo, cara: cara || (despierto > 0.45 ? "sospecha" : "dormido"), feliz,
       inclina: -despierto * 0.15 * (1 - anda), rapidez: 10, quieto: !accion,

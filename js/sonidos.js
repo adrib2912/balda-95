@@ -238,7 +238,7 @@ const ruido = (() => {
       roce({ en, f: 2800, q: 1, dura: 0.012, vol: 0.05 });
     })),
     anochecer: () => [1319, 988, 831, 659, 831, 988, 1319, 1661].forEach((f, i) => campana(0.9 + i * 0.36, f, 0.06)),
-    musicaPrologo(si, calma = false) {
+    musicaPrologo(si, calma = false, desde = 0) {
       if (!si) {
         if (!banda) return;
         clearInterval(banda.reloj);
@@ -248,7 +248,8 @@ const ruido = (() => {
         banda = null;
         return;
       }
-      if (banda || !hay()) return;
+      if (banda) return true;
+      if (!hay() || ctx.state !== "running") return false;
       if (!sala) {
         const largo = ctx.sampleRate * 2.8;
         const ir = ctx.createBuffer(2, largo, ctx.sampleRate);
@@ -264,8 +265,10 @@ const ruido = (() => {
       seco.gain.value = 0.8;
       g.connect(seco).connect(salida);
       g.connect(sala);
-      banda = { t0: ctx.currentTime + 0.05, c: 0, g, reloj: setInterval(compasBanda, 250) };
+      const c = Math.max(0, Math.ceil(desde / COMPAS - 0.05));
+      banda = { t0: ctx.currentTime + 0.05 + c * COMPAS - desde, c, g, reloj: setInterval(compasBanda, 250) };
       compasBanda();
+      return true;
     },
     villancico(si) {
       if (!si) {

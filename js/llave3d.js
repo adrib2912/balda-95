@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js";
-import { crearPersona } from "./personas3d.js";
-import { relleno } from "./peluche.js";
+import { Recortable } from "./papel.js?v=b827b49a2b";
+import { crearPersona } from "./personas3d.js?v=b827b49a2b";
+import { relleno } from "./peluche.js?v=b827b49a2b";
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const TINTA = "#4b3527";

@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js";
-import { crearAzar, juntar, muelle } from "./escena3d.js";
-import { crearPersona } from "./personas3d.js";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=b827b49a2b";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=b827b49a2b";
+import { crearPersona } from "./personas3d.js?v=b827b49a2b";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1880,6 +1880,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   let dicho = null;
   let velo = null;
   let terminado = false;
+  let musicaYa = false;
   const hecho = new Set();
   const una = (nombre, f, cuando = T[nombre]) => { if (!hecho.has(nombre) && reloj >= cuando) { hecho.add(nombre); f(); } };
 
@@ -2094,7 +2095,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     while (dicha < frases.length && reloj >= T.frases[dicha]) dicho = decir(frases[dicha++]);
     for (const t of T.calla) una(`calla${t}`, () => { if (dicho) { decir(null); dicho = null; } }, t);
     una("entra", () => { decir(null); dicho = null; });
-    una("musica", () => ruido.musicaPrologo?.(true), 0);
+    if (!musicaYa && !terminado) musicaYa = ruido.musicaPrologo?.(true, false, reloj) ?? true;
 
     una("deMaria", () => { meta = PLANOS.maria; ritmo = 0.9; });
     una("besoCerca", () => { meta = PLANOS.beso; ritmo = 1.6; }, T.beso[0] - 0.6);
@@ -2426,6 +2427,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     verSalon,
     retratar,
     quitar(conCalma = true) {
+      musicaYa = true;
       ruido.musicaPrologo?.(false, conCalma);
       devolver();
       deDia();
