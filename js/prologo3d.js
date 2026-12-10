@@ -1049,7 +1049,28 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     const lunas = mate("#1b2130", { roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.6, depthWrite: false });
     const plata = mate("#d3d7de", { metalness: 0.85, roughness: 0.22 });
     const cromo = mate("#e2e6ee", { metalness: 0.9, roughness: 0.15 });
-    pieza(perfil([[-0.6, 0.1, 0.03], [0.6, 0.1, 0.03], [0.655, 0.15, 0.05], [0.66, 0.235, 0.07], [0.6, 0.29, 0.1], [0.24, 0.335, 0.05], [-0.48, 0.355, 0.05], [-0.615, 0.33, 0.05], [-0.635, 0.16, 0.03]], 0.5, 0.035), azul, cuerpoCoche);
+    const HUECO = [[0.2, 0.118], [0.2, 0.32], [-0.2, 0.32], [-0.2, 0.118]];
+    pieza(perfil([[-0.6, 0.1, 0.03], [0.6, 0.1, 0.03], [0.655, 0.15, 0.05], [0.66, 0.235, 0.07], [0.6, 0.29, 0.1], [0.24, 0.335, 0.05], [-0.48, 0.355, 0.05], [-0.615, 0.33, 0.05], [-0.635, 0.16, 0.03]], 0.5, 0.035, [HUECO]), azul, cuerpoCoche);
+    pieza(new THREE.BoxGeometry(0.42, 0.24, 0.016), azul, cuerpoCoche, 0, 0.225, 0.279);
+    {
+      const tapiz = mate("#2c2f3a", { roughness: 0.9 });
+      const asiento = mate("#3a3e4c", { roughness: 0.85 });
+      const oscuro = mate("#191b22", { roughness: 0.6 });
+      pieza(new THREE.BoxGeometry(0.4, 0.012, 0.56), oscuro, cuerpoCoche, 0, 0.156, 0);
+      pieza(new THREE.BoxGeometry(0.42, 0.2, 0.008), tapiz, cuerpoCoche, 0, 0.225, 0.268);
+      pieza(new THREE.BoxGeometry(0.06, 0.17, 0.52), tapiz, cuerpoCoche, -0.205, 0.225, 0);
+      pieza(new RoundedBoxGeometry(0.09, 0.07, 0.5, 2, 0.02), oscuro, cuerpoCoche, 0.19, 0.29, 0);
+      const volante = pieza(new THREE.TorusGeometry(0.038, 0.007, 8, 24), oscuro, cuerpoCoche, 0.125, 0.3, -0.09);
+      volante.rotation.set(0, Math.PI / 2, 0);
+      volante.rotateX(-0.45);
+      pieza(new THREE.CylinderGeometry(0.006, 0.006, 0.07, 6).rotateZ(Math.PI / 2 - 0.45), oscuro, cuerpoCoche, 0.155, 0.29, -0.09);
+      for (const z of [-0.09, 0.09]) {
+        pieza(new RoundedBoxGeometry(0.15, 0.045, 0.13, 2, 0.015), asiento, cuerpoCoche, -0.03, 0.18, z);
+        const respaldo = pieza(new RoundedBoxGeometry(0.04, 0.19, 0.13, 2, 0.015), asiento, cuerpoCoche, -0.115, 0.26, z);
+        respaldo.rotation.z = 0.18;
+        pieza(new RoundedBoxGeometry(0.035, 0.05, 0.08, 2, 0.012), asiento, cuerpoCoche, -0.14, 0.38, z);
+      }
+    }
     const ventanillas = [
       [[0.17, 0.36], [0.015, 0.462], [-0.18, 0.468], [-0.18, 0.36]],
       [[-0.215, 0.36], [-0.215, 0.468], [-0.415, 0.462], [-0.415, 0.36]],
@@ -1065,10 +1086,11 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     techo.rotation.z = -0.012;
     for (const l of [-1, 1]) {
       const z = l * 0.287;
-      pieza(new THREE.BoxGeometry(1.02, 0.008, 0.004), azulClaro, cuerpoCoche, 0.0, 0.29, z);
+      if (l > 0) pieza(new THREE.BoxGeometry(1.02, 0.008, 0.004), azulClaro, cuerpoCoche, 0.0, 0.29, z);
+      else for (const [x0, x1] of [[-0.51, -0.2], [0.2, 0.51]]) pieza(new THREE.BoxGeometry(x1 - x0, 0.008, 0.004), azulClaro, cuerpoCoche, (x0 + x1) / 2, 0.29, z);
       pieza(new THREE.BoxGeometry(0.9, 0.035, 0.006), negro, cuerpoCoche, 0, 0.115, z);
       for (const x of [0.2, -0.2, -0.47]) pieza(new THREE.BoxGeometry(0.004, 0.2, 0.004), negro, cuerpoCoche, x, 0.235, z);
-      for (const x of [-0.06, -0.36]) pieza(new THREE.BoxGeometry(0.055, 0.012, 0.008), cromo, cuerpoCoche, x, 0.3, z + l * 0.002);
+      for (const x of l > 0 ? [-0.06, -0.36] : [-0.36]) pieza(new THREE.BoxGeometry(0.055, 0.012, 0.008), cromo, cuerpoCoche, x, 0.3, z + l * 0.002);
       for (const x of [0.38, -0.38]) {
         const arco = pieza(new THREE.RingGeometry(0.108, 0.132, 24, 1, 0, Math.PI), negro, cuerpoCoche, x, 0.105, z + l * 0.003);
         if (l < 0) arco.rotation.y = Math.PI;
@@ -2119,7 +2141,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     giroRuedas += Math.abs(x - coche.position.x) / 0.105;
     for (const r of ruedas) r.rotation.y = -giroRuedas;
     coche.position.x = x;
-    puerta.rotation.y = -1.05 * (suave((reloj - T.abre[0]) / (T.abre[1] - T.abre[0])) - suave((reloj - T.cierra[0]) / (T.cierra[1] - T.cierra[0])));
+    puerta.rotation.y = -1.45 * (suave((reloj - T.abre[0]) / (T.abre[1] - T.abre[0])) - suave((reloj - T.cierra[0]) / (T.cierra[1] - T.cierra[0])));
     una("abre", () => ruido.enganche?.(), T.abre[0]);
     for (const c of ventanilla) c.visible = reloj < T.cierra[1] || reloj > T.llega;
     una("cierra", () => ruido.enganche?.(), T.cierra[1] - 0.05);
