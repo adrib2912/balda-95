@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=b5ef358b32";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=cc6078856c";
 
 const escenario = $("escenario");
 let renderer;
@@ -46,7 +46,6 @@ function montar() {
     if (conTinta) m.add(new THREE.Mesh(geo, matTinta));
     return m;
   }
-
 
   const W = 1.6, H = 1.02, D = 0.17;
   const colgante = new THREE.Group();
@@ -116,7 +115,6 @@ function montar() {
       pieza(new THREE.CylinderGeometry(0.006, 0.004, 0.2, 5), matCordon, borla, Math.cos(a) * 0.022, -0.15, Math.sin(a) * 0.022, false);
     }
   }
-
 
   const LETRA = getComputedStyle(document.documentElement).getPropertyValue("--titulos").trim() || "system-ui, sans-serif";
   function pintarEtiqueta(c, k) {
@@ -205,7 +203,6 @@ function montar() {
   }
   const letras = Promise.all([document.fonts.load("700 40px Caveat"), document.fonts.load(`700 20px ${LETRA}`)]).catch(() => {});
 
-
   let ancho = 0, alto = 0;
   function encuadrar() {
     const r = lienzo.getBoundingClientRect();
@@ -253,14 +250,13 @@ function montar() {
     foto,
   };
 
-
   const reloj = new THREE.Clock();
   function bucle() {
     requestAnimationFrame(bucle);
     const dt = Math.min(0.05, reloj.getDelta()), t = reloj.elapsedTime;
     if (!caja.classList.contains("visible")) return;
     encuadrar();
-    colgante.visible = colocar() && !cuerpo.contains("volando") && !cuerpo.contains("volteada") && !caja.classList.contains("sin-cinta");
+    colgante.visible = colocar() && !cuerpo.contains("volando") && !cuerpo.contains("volteada") && !cuerpo.contains("volviendo") && !caja.classList.contains("sin-cinta");
     colgante.rotation.z = sinMovimiento.matches ? 0 : Math.sin(t * 0.9) * 0.015;
     if (!sinMovimiento.matches) for (const b of bobinas) b.rotation.z -= dt * 1.4;
     renderer.render(escena, camara);

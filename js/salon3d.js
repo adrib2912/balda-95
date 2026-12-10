@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=b5ef358b32";
-import { apertura, crearGato } from "./gatos3d.js?v=b5ef358b32";
-import { relleno } from "./peluche.js?v=b5ef358b32";
-import { crearPersona } from "./personas3d.js?v=b5ef358b32";
-import { crearPrologo } from "./prologo3d.js?v=b5ef358b32";
-import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=b5ef358b32";
-import { iluminar } from "./ventana3d.js?v=b5ef358b32";
+import { crearEscena } from "./escena3d.js?v=cc6078856c";
+import { apertura, crearGato } from "./gatos3d.js?v=cc6078856c";
+import { relleno } from "./peluche.js?v=cc6078856c";
+import { crearPersona } from "./personas3d.js?v=cc6078856c";
+import { crearPrologo } from "./prologo3d.js?v=cc6078856c";
+import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=cc6078856c";
+import { iluminar } from "./ventana3d.js?v=cc6078856c";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -180,6 +180,7 @@ export function crear(lienzo, { vale, decir }) {
   const seguir = () => { dicho = decir(lineas[++i]); };
 
   const anda = { depie: 0, paso: null, manos: null, pesoManos: 0 };
+  const APARTA = 0.28;
   const TECLA = new THREE.Vector3(E.x - 0.22, 0.83, -0.6);
   let parado = false;
   function caminar(u, dt) {
@@ -193,7 +194,12 @@ export function crear(lienzo, { vale, decir }) {
       lerp(lerp(SOFA.x, SOFA.x + 0.1, salto), E.x + 0.1, va),
       lerp(SOFA.asiento, DE_PIE, salto) + Math.sin(clamp(u / 0.65, 0, 1) * Math.PI) * 0.3 + bote,
       lerp(lerp(SOFA.z, 0.95, salto), -0.22, smoothstep(va, 0.45, 1)));
-    const rumbo = va <= 0 ? 0 : va < 1 ? lerp(1.6, 2.5, smoothstep(va, 0.4, 0.85)) : Math.PI * 0.94;
+    const aparta = suaviza((u - 5.0) / 0.9);
+    if (aparta > 0) {
+      r.position.x += aparta * APARTA;
+      if (aparta < 1) anda.paso = (u - 5.0) * 8;
+    }
+    const rumbo = va <= 0 ? 0 : va < 1 ? lerp(1.6, 2.5, smoothstep(va, 0.4, 0.85)) : lerp(Math.PI * 0.94, Math.PI * 2 - 0.62, smoothstep(u, 5.1, 6.0));
     r.rotation.y = damp(r.rotation.y, rumbo, 8, dt);
     r.rotation.z = anda.paso === null ? 0 : Math.sin(anda.paso) * 0.05;
     anda.manos = [null, TECLA];
@@ -269,13 +275,16 @@ export function crear(lienzo, { vale, decir }) {
   const DEJADA = new THREE.Vector3(-0.42, SOFA.asiento + 0.06, 0.3);
   const [manoA, manoB, mirarA] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   function bailar(dt, quieto) {
-    const sube = quieto ? 1 : smoothstep(t, 1.2, 2.6);
+    const prepara = quieto ? 1 : smoothstep(t, 1.2, 1.75);
+    const sube = quieto ? 1 : smoothstep(t, 1.6, 3.0);
+    const mirarse = prepara * (1 - sube);
+    const impulso = quieto ? 0 : Math.sin(clamp((t - 1.45) / 1.0, 0, 1) * Math.PI);
     const salto = Math.sin(sube * Math.PI);
     const b = quieto ? 0.8 : reloj * 5.4;
     const PASO = (8 * Math.PI) / 5.4;
-    const parte = quieto ? 2 : Math.floor(Math.max(0, t - 2.6) / PASO) % 4;
-    const enParte = quieto ? 0 : (Math.max(0, t - 2.6) % PASO) / PASO;
-    const baila = quieto ? 1 : smoothstep(t, 2.2, 2.8);
+    const parte = quieto ? 2 : Math.floor(Math.max(0, t - 3.0) / PASO) % 4;
+    const enParte = quieto ? 0 : (Math.max(0, t - 3.0) % PASO) / PASO;
+    const baila = quieto ? 1 : smoothstep(t, 2.6, 3.2);
     flotar(quieto ? 1.7 : reloj);
     cajaCinta.position.lerp(DEJADA, Math.min(1, sube * 2));
     cajaCinta.rotation.set(-1.4, 0.3, 0);
@@ -284,10 +293,10 @@ export function crear(lienzo, { vale, decir }) {
       r.position.lerpVectors(desde, hasta, sube);
       const vaiven = Math.sin(b / 2);
       r.position.x += baila * (parte === 2 ? vaiven * 0.03 : vaiven * 0.07);
-      r.position.y += salto * 0.22 + baila * Math.abs(Math.sin(b)) * 0.025;
+      r.position.y += salto * 0.16 + baila * Math.abs(Math.sin(b)) * 0.025;
       const vuelta = parte === 3 ? smoothstep(enParte, 0.3, 0.7) * Math.PI * 2 * lado : 0;
       const hacia = parte === 2 ? lado * -0.5 : lado * -0.15;
-      r.rotation.set(0, hacia * baila + vuelta, vaiven * 0.12 * baila, "YXZ");
+      r.rotation.set(impulso * 0.16, lado * (-0.12 * (1 - baila) - 0.32 * mirarse) + hacia * baila + vuelta, lado * 0.07 * (1 - prepara) + vaiven * 0.12 * baila, "YXZ");
       r.updateWorldMatrix(true, false);
       const pon = (v, x, y, z) => r.localToWorld(v.set(x, y, z));
       let manos;
@@ -296,7 +305,7 @@ export function crear(lienzo, { vale, decir }) {
         manos = [pon(manoA, -abre, 0.5, 0.32), pon(manoB, abre, 0.5, 0.32)];
       } else if (parte === 1) {
         const arriba = Math.sin(b / 2) > 0 ? 1 : -1;
-        manos = [-1, 1].map((m, i) => m === arriba ? pon(i ? manoB : manoA, m * 0.7, 0.78, 0.3) : pon(i ? manoB : manoA, m * 0.3, 0.12, 0.08));
+        manos = [-1, 1].map((m, i) => m === arriba ? pon(i ? manoB : manoA, m * 0.95, 0.68, 0.36) : pon(i ? manoB : manoA, m * 0.3, 0.12, 0.08));
       } else if (parte === 2) {
         const medio = manoA.set(0, 0.62 + Math.sin(b / 2) * 0.03, 0.86);
         const fuera = pon(manoB, lado * 0.36, 0.3 + Math.sin(b / 2) * 0.05, 0.12);
@@ -306,8 +315,8 @@ export function crear(lienzo, { vale, decir }) {
       }
       caraDe(p === morena ? clara : morena, mirarA);
       p.pintar(dt, reloj, {
-        objetivo: parte === 2 ? mirarA : mirarA.set(0, 0.9, 3),
-        cara: "ilusion", feliz: parte === 2 ? enParte > 0.2 && enParte < 0.75 : parte === 3 && enParte > 0.3 && enParte < 0.7,
+        objetivo: parte === 2 || mirarse > 0.3 ? mirarA : mirarA.set(0, 0.9, 3),
+        cara: "ilusion", feliz: mirarse > 0.5 || (parte === 2 ? enParte > 0.2 && enParte < 0.75 : parte === 3 && enParte > 0.3 && enParte < 0.7),
         inclina: vaiven * 0.08 * baila, quieto,
         depie: smoothstep(sube, 0.2, 0.7), paso: baila > 0 && !quieto ? b : null,
         manos, pesoManos: baila,
@@ -315,7 +324,7 @@ export function crear(lienzo, { vale, decir }) {
     }
     for (const [g, desde, hasta, lado] of GATITOS) {
       const r = g.raiz;
-      const u = quieto ? 1 : smoothstep(t, 1.5, 2.5);
+      const u = quieto ? 1 : smoothstep(t, 1.9, 2.9);
       r.position.lerpVectors(desde, hasta, u);
       r.position.y += Math.sin(u * Math.PI) * 0.3 + baila * Math.abs(Math.sin(b + lado)) * 0.07;
       r.scale.setScalar(lerp(0.52, 0.6, u));
@@ -439,7 +448,7 @@ export function crear(lienzo, { vale, decir }) {
     } else if (fase === "entra") {
       salida.u = quieto ? 1 : suaviza(t / 1.9);
       const va = suaviza(t / 1.1);
-      clara.raiz.position.x = E.x + 0.1 + va * 0.95;
+      clara.raiz.position.x = E.x + 0.1 + APARTA + va * (0.95 - APARTA);
       anda.paso = va > 0 && va < 1 && !quieto ? t * 8 : null;
       if (t > 2) { pasar("fin"); avisar("fin"); }
     }
@@ -466,8 +475,8 @@ export function crear(lienzo, { vale, decir }) {
     caraDe(clara, cC);
     const suya = (nombre) => linea?.gato === nombre;
     const cara = (nombre) => (linea ? (suya(nombre) ? linea.cara : linea.caraOtro) : "normal");
-    morena.raiz.rotation.y = damp(morena.raiz.rotation.y, charla || va ? 0.24 : 0.1, 4, dt);
-    if (!va) clara.raiz.rotation.y = damp(clara.raiz.rotation.y, charla ? -0.3 : -0.1, 4, dt);
+    morena.raiz.rotation.y = damp(morena.raiz.rotation.y, va ? 0.3 : charla ? (suya("morena") ? 0.46 : 0.38) : 0.1, 3, dt);
+    if (!va) clara.raiz.rotation.y = damp(clara.raiz.rotation.y, charla ? (suya("clara") ? -0.5 : -0.42) : -0.1, 3, dt);
     morena.pintar(dt, reloj, {
       objetivo: charla || va ? cC : TELE, habla: suya("morena") ? boca : 0, quieto,
       cara: va ? "pillo" : cara("morena"), inclina: suya("morena") ? 0.1 : 0, feliz: tCamina > 1,

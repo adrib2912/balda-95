@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { crearEscena, muelle } from "./escena3d.js?v=b5ef358b32";
-import { crearGato } from "./gatos3d.js?v=b5ef358b32";
-import { crearPersona } from "./personas3d.js?v=b5ef358b32";
-import { crearSalon } from "./muebles3d.js?v=b5ef358b32";
-import { iluminar } from "./ventana3d.js?v=b5ef358b32";
-import { relleno } from "./peluche.js?v=b5ef358b32";
-import { crearRamo } from "./flores3d.js?v=b5ef358b32";
-import { CARTEL_RAMO, FIN_RAMO, MUSICA_RAMO, NOTA_RAMO, ZARPAZOS, estadoRamo } from "./guion-ramo.js?v=b5ef358b32";
+import { crearEscena, muelle } from "./escena3d.js?v=cc6078856c";
+import { crearGato } from "./gatos3d.js?v=cc6078856c";
+import { crearPersona } from "./personas3d.js?v=cc6078856c";
+import { crearSalon } from "./muebles3d.js?v=cc6078856c";
+import { iluminar } from "./ventana3d.js?v=cc6078856c";
+import { relleno } from "./peluche.js?v=cc6078856c";
+import { crearRamo } from "./flores3d.js?v=cc6078856c";
+import { CARTEL_RAMO, FIN_RAMO, MUSICA_RAMO, NOTA_RAMO, ZARPAZOS, estadoRamo } from "./guion-ramo.js?v=cc6078856c";
 
 const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -41,7 +41,6 @@ export function crear(lienzo, { vale }) {
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
 
 
-
   escena.background = new THREE.Color("#232a55");
   iluminar(s);
   Object.assign(sol.shadow.camera, { left: -3.4, right: 3, top: 3.8, bottom: -2.6 });
@@ -52,7 +51,6 @@ export function crear(lienzo, { vale }) {
   luzTele.position.set(0, 1.2, 2.5);
   grupo.add(luzArbol, luzTele);
   const salon = crearSalon(s, [], false);
-
 
 
   const maria = crearPersona("morena", { articulada: true, ligera: true });
@@ -89,7 +87,6 @@ export function crear(lienzo, { vale }) {
   grupo.add(besito);
 
 
-
   let ahora = [...plano(0)];
   const mirar = new THREE.Vector3();
   const dir = new THREE.Vector3();
@@ -102,7 +99,6 @@ export function crear(lienzo, { vale }) {
     camara.position.copy(mirar).addScaledVector(dir, d);
     camara.lookAt(mirar);
   };
-
 
 
   const tmp = Array.from({ length: 8 }, () => new THREE.Vector3());
@@ -170,13 +166,11 @@ export function crear(lienzo, { vale }) {
     salon.pintar(reloj, { haciaTele: false, aviso: false });
     luzTele.intensity = 3.2 + (quieto ? 0 : Math.sin(T * 9) * 0.5 + Math.sin(T * 23) * 0.4);
 
-
     const andando = e.andar > 0 && e.andar < 1 && !quieto;
     const zancada = (T - 0.5) * 7;
     adri.raiz.position.lerpVectors(ENTRADA, ADRI, e.andar);
     if (andando) adri.raiz.position.y += Math.abs(Math.sin(zancada)) * 0.045;
     adri.raiz.rotation.set((andando ? 0.14 : 0.06) * (1 - e.ensenar), lerp(1.22, RUMBO_ADRI, smoothstep(T, 3.1, 3.8)), -e.juntas * 0.03);
-
 
     const lev = e.levantar;
     maria.raiz.position.lerpVectors(SOFA, FRENTE, lev);
@@ -197,9 +191,9 @@ export function crear(lienzo, { vale }) {
       besito.material.opacity = Math.min(1, (1.8 - enBeso) * 2);
     }
 
-    const giro = lerp(-2.31, 0.85, e.ensenar);
+    const giro = lerp(-2.31, 1.2, e.ensenar);
     const radio = lerp(0.3, 0.33, e.ensenar);
-    enLocal(adri, meta, Math.sin(giro) * radio, lerp(0.1, 0.26, e.ensenar), Math.cos(giro) * radio);
+    enLocal(adri, meta, Math.sin(giro) * radio, lerp(0.1, 0.17, e.ensenar), Math.cos(giro) * radio);
     const sorprendida = T > 5.1 && T < 5.7;
     const frenteConFrente = T > 8.9 && T < 10.4;
     adri.pintar(dt, reloj, {
@@ -209,7 +203,7 @@ export function crear(lienzo, { vale }) {
       feliz: (T > 6.6 && T < 7.8) || frenteConFrente || beso > 0.3, inclina: -Math.sin(e.ensenar * Math.PI) * 0.1 - e.juntas * 0.08 - beso * 0.06,
       manos: [meta, meta], pesoManos: 1 - e.aceptar,
     });
-    enLocal(maria, manoM, lerp(-0.2, 0.17, e.juntas), lerp(0.2, 0.17, e.juntas), lerp(0.22, 0.2, e.juntas));
+    enLocal(maria, manoM, lerp(-0.2, 0.17, e.juntas), lerp(0.14, 0.13, e.juntas), lerp(0.22, 0.2, e.juntas));
     const oh = T > 6.2 && T < 6.9 ? Math.sin(((T - 6.2) / 0.7) * Math.PI) * 0.7 : 0;
     maria.pintar(dt, reloj, {
       objetivo: T < 5.3 ? TELE : e.ensenar > 0.2 && e.aceptar < 0.5 ? flores.copy(portador.position).setY(portador.position.y + 0.35) : caraAdri,
@@ -218,7 +212,6 @@ export function crear(lienzo, { vale }) {
       feliz: frenteConFrente || beso > 0.3, inclina: -e.timida * 0.18 + e.juntas * 0.08 + beso * 0.14, timida: Math.max(e.timida, beso),
       manos: [manoM, manoM], pesoManos: e.aceptar,
     });
-
 
     adri.manos[0].getWorldPosition(manoA);
     maria.manos[1].getWorldPosition(manoM);
@@ -233,7 +226,6 @@ export function crear(lienzo, { vale }) {
       lerp(0.35, 0, e.ensenar) * (1 - e.aceptar) - 0.45 * e.juntas + bamboleo.z * 0.55);
     flores.copy(portador.position).setY(portador.position.y + 0.3);
     caerPetalos(dt, quieto);
-
 
     for (const [t0, nombre] of ZARPAZOS) {
       if (T < t0 || sucedido.has(t0)) continue;
@@ -294,7 +286,6 @@ export function crear(lienzo, { vale }) {
       if (posan > 0 && mimo < 0.5) { meta.lerp(metaGato.copy(s.camara.position), posan); feliz = posan > 0.6; }
       gato.pintar(dt, reloj, { objetivo: meta, habla: g.golpe < 0.8 ? va : 0, cara: g.golpe < 1 ? "ilusion" : cara, feliz, inclina: posan * (nombre === "naranja" ? 0.12 : -0.12), rapidez: 6, quieto, tumbado, estira });
     }
-
 
     if (T > 5.3) unaVez("pillada", () => !quieto && ruido.pillada());
     if (T > 6.1) unaVez("idea", () => !quieto && ruido.idea());

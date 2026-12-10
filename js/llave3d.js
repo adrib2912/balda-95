@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=b5ef358b32";
-import { crearPersona } from "./personas3d.js?v=b5ef358b32";
-import { relleno } from "./peluche.js?v=b5ef358b32";
+import { Recortable } from "./papel.js?v=cc6078856c";
+import { crearPersona } from "./personas3d.js?v=cc6078856c";
+import { relleno } from "./peluche.js?v=cc6078856c";
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const TINTA = "#4b3527";
@@ -144,7 +144,7 @@ function crearRetrato(renderer, nombre, lado) {
   copa.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 8).translate(0, 0.045, 0), vidrio));
   escena.add(copa);
   const dentro = lado < 0 ? 1 : 0;
-  const meta = new THREE.Vector3(-lado * 0.3, 0.55, 0.45);
+  const meta = new THREE.Vector3(-lado * 0.42, 0.47, 0.4);
   const manos = [null, null];
   manos[dentro] = meta;
   const aLaOtra = new THREE.Vector3(-lado * 1.2, 0.95, 3);

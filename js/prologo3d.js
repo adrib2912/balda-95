@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=b5ef358b32";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=b5ef358b32";
-import { crearPersona } from "./personas3d.js?v=b5ef358b32";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=cc6078856c";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=cc6078856c";
+import { crearPersona } from "./personas3d.js?v=cc6078856c";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -925,7 +925,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   platanos(der, [[7.7, acera], [9.3, acera], [3.4, enfrente], [8.6, enfrente]]);
   {
     const g = new THREE.Group();
-    g.position.set(6.95, 0, enfrente + 0.08);
+    g.position.set(7.45, 0, enfrente + 0.08);
     der.add(g);
     const metal = mate("#3a4256", { metalness: 0.5 });
     pieza(new THREE.BoxGeometry(0.7, 0.025, 0.24), mate("#c9d3e6", { roughness: 0.3 }), g, 0, 0.62, 0);
@@ -1860,6 +1860,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     lejos: [0, 1.8, -0.8, 0, 0.35, 1, 5.0, 3.0],
     portal: [ADRI.x + 0.2, 0.45, 0.3, 0.15, 0.22, 1, 1.0, 0.8],
     puerta: [APARCADO - 0.4, 0.28, CALLE.z + 0.12, -0.3, 0.62, 1, 0.74, 0.56],
+    coche: [APARCADO - 0.08, 0.3, CALLE.z + 0.2, -0.28, 0.6, 1, 0.6, 0.5],
     adios: [APARCADO - 0.55, 0.4, 0.85, -0.45, 0.1, 1, 0.8, 0.58],
     casa: [0, 1.15, 0, 0, 0.3, 1, 1.5, 1.35],
   };
@@ -2036,7 +2037,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     const besa = Math.sin(clamp((reloj - T.beso[0]) / (T.beso[1] - T.beso[0]), 0, 1) * Math.PI);
     if (reloj < T.terraza[0]) {
       r.position.copy(p0);
-      pasoAdri.rumbo = -Math.PI / 2;
+      pasoAdri.rumbo = -Math.PI / 2 + 0.55;
       morena.raiz.updateWorldMatrix(true, false);
       objetivo = morena.raiz.localToWorld(vB.set(0, 0.52, 0.1));
     } else if (reloj < T.escalera[0]) ir(p0, p1, tramo(...T.terraza));
@@ -2098,9 +2099,10 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     if (!musicaYa && !terminado) musicaYa = ruido.musicaPrologo?.(true, false, reloj) ?? true;
 
     una("deMaria", () => { meta = PLANOS.maria; ritmo = 0.9; });
-    una("besoCerca", () => { meta = PLANOS.beso; ritmo = 1.6; }, T.beso[0] - 0.6);
+    una("besoCerca", () => { meta = PLANOS.beso; ritmo = 1.9; }, T.beso[0] - 1.0);
     una("fundidoPuerta", () => fundido(), T.corte - 0.35);
     una("corte", () => { meta = PLANOS.puerta; ahora = [...meta]; ritmo = 1; });
+    una("aLaPuerta", () => { meta = PLANOS.coche; ritmo = 0.9; }, T.rodea[0] + 0.5);
     una("adios", () => { meta = PLANOS.adios; ritmo = 1.4; });
     if (reloj > T.sale + 0.4 && reloj < T.llega - 0.8) {
       const x = coche.position.x;
@@ -2203,7 +2205,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
         const arrima = smoothstep(reloj, 4.6, T.beso[0] + 0.1) * (1 - smoothstep(reloj, T.beso[1], T.beso[1] + 0.5));
         const besa = Math.sin(clamp((reloj - T.beso[0]) / (T.beso[1] - T.beso[0]), 0, 1) * Math.PI);
         morena.raiz.position.x = lerp(0.02, ventanaMaria.ancho / 2 - 0.1, arrima);
-        morena.raiz.rotation.set(0, lerp(0.15, 1.15, arrima), -besa * 0.16);
+        morena.raiz.rotation.set(0, lerp(0.15, 0.62, arrima), -besa * 0.16);
         ventanaMaria.pasamanos(-0.08, manoM);
         if (adios > 0.02) ventanaMaria.v.localToWorld(manoM2.set(0.2 + Math.sin(reloj * 8) * 0.06, 0.25, 0.3));
         else ventanaMaria.pasamanos(0.1, manoM2);

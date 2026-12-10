@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { crearAzar } from "./escena3d.js?v=b5ef358b32";
+import { crearAzar } from "./escena3d.js?v=cc6078856c";
 
 const LADO = 2048;
 const CELDA = 256;
