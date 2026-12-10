@@ -41,7 +41,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   };
 
 
-
   const madera = lienzoDe(512, 512, (c) => {
     for (let i = 0; i < 8; i++) {
       c.fillStyle = ["#b9784a", "#ad6d42", "#c08153", "#b27347"][i % 4];
@@ -82,7 +81,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   malla(new THREE.TorusGeometry(1.28, 0.03, 8, 80).rotateX(Math.PI / 2).scale(1, 0.3, 1), mate(ROJO), grupo, 0, 0.028, 1.35).castShadow = false;
 
 
-
   const tela = mate("#e3a13a");
   const tela2 = mate("#edb04c");
   const pata = mate("#6b3f26");
@@ -111,7 +109,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   lamina(0.26, 0.26, mate("#ffffff", { map: copo, transparent: true }), 0.077, cojin);
 
 
-
   const bombillas = COLORES.map((c) => new THREE.MeshBasicMaterial({ color: c }));
   const gBombilla = new THREE.SphereGeometry(0.028, 12, 10).scale(1, 1.35, 1);
   const cable = mate("#1d4a36");
@@ -129,16 +126,77 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   }
   guirnalda([[-2.4, 3.75, -0.8], [-1.7, 3.4, -0.78], [-0.85, 3.6, -0.78], [0, 3.36, -0.76], [0.85, 3.6, -0.78], [1.8, 3.4, -0.8], [2.7, 3.62, -0.78], [3.6, 3.42, -0.78], [4.6, 3.7, -0.88]], 0.19, fondo);
 
-
   {
     const ZP = PARED + 0.02;
+    const raya = (c, g) => { c.lineWidth = g; c.lineJoin = c.lineCap = "round"; c.strokeStyle = "#151515"; };
+    const bicho = (c, color, tinta, dibuja) => { c.fillStyle = color; c.beginPath(); dibuja(); c.fill(); if (tinta) { raya(c, tinta); c.stroke(); } };
+    const estrella = (c, x, y, r) => { c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? r * 0.28 : r; c.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } c.fill(); };
+    const ojo = (c, x, y, r, mira = 0) => { bicho(c, "#ffffff", r * 0.3, () => c.arc(x, y, r, 0, 7)); c.fillStyle = "#151515"; c.beginPath(); c.arc(x + mira * r * 0.35, y + r * 0.15, r * 0.45, 0, 7); c.fill(); };
+    const noche = (c, W, H) => {
+      c.fillStyle = "#3f6fd0"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "#24345f"; c.beginPath(); c.moveTo(W * 0.05, 0); c.lineTo(W, 0); c.lineTo(W, H * 0.62); c.fill();
+      c.fillStyle = "#4b9a4f"; c.beginPath(); c.arc(W * 0.95, H * 0.2, W * 0.2, 0, 7); c.arc(W * 0.86, H * 0.36, W * 0.13, 0, 7); c.fill();
+      c.beginPath(); c.arc(W * 0.04, H * 0.66, W * 0.15, 0, 7); c.fill();
+      c.fillStyle = "#e9efff"; c.beginPath(); c.arc(W * 0.12, H * 0.84, W * 0.07, 0, 7); c.arc(W * 0.22, H * 0.82, W * 0.09, 0, 7); c.fill();
+      c.fillStyle = "#ffd84a"; estrella(c, W * 0.3, H * 0.17, W * 0.11); estrella(c, W * 0.65, H * 0.12, W * 0.06); estrella(c, W * 0.25, H * 0.45, W * 0.05); estrella(c, W * 0.42, H * 0.53, W * 0.035);
+      for (let k = 0; k < 10; k++) { const a = k * 0.63; c.fillRect(W * 0.3 + Math.cos(a) * W * 0.16 - 2, H * 0.17 + Math.sin(a) * W * 0.16 - 2, 4, 4); }
+      for (const [px, py] of [[0.55, 0.06], [0.8, 0.5], [0.5, 0.3], [0.12, 0.35]]) c.fillRect(W * px - 2, H * py - 2, 5, 5);
+      bicho(c, "#ffd21f", 3, () => { c.moveTo(W * 0.78, H * 0.92); c.lineTo(W * 0.98, H * 0.78); c.lineTo(W * 0.9, H * 0.72); c.lineTo(W * 1.02, H * 0.6); c.lineTo(W * 1.02, H * 0.84); c.lineTo(W * 0.86, H * 0.95); });
+      for (const [bx, tx, ty] of [[0.44, 0.42, 0.42], [0.7, 0.86, 0.47]]) {
+        bicho(c, "#ffd21f", 3, () => { c.moveTo(W * (bx - 0.06), H * 0.62); c.lineTo(W * tx, H * ty); c.lineTo(W * (bx + 0.07), H * 0.61); });
+        c.fillStyle = "#151515"; c.beginPath(); c.moveTo(W * tx, H * ty); c.lineTo(W * (tx + (bx - tx) * 0.32 - 0.03), H * (ty + 0.055)); c.lineTo(W * (tx + (bx - tx) * 0.32 + 0.03), H * (ty + 0.06)); c.fill();
+      }
+      bicho(c, "#ffd21f", 3, () => c.ellipse(W * 0.6, H * 0.95, W * 0.27, H * 0.22, 0, Math.PI, 0));
+      bicho(c, "#ffd21f", 3, () => c.ellipse(W * 0.56, H * 0.67, W * 0.22, H * 0.1, 0, 0, 7));
+      raya(c, 2.5);
+      for (const ox of [0.47, 0.64]) { c.beginPath(); c.arc(W * ox, H * 0.655, W * 0.035, 0.2, Math.PI - 0.2); c.stroke(); }
+      bicho(c, "#e8566b", 2, () => c.arc(W * 0.555, H * 0.69, W * 0.035, 0, Math.PI));
+      c.fillStyle = "#f05a3c"; for (const ox of [0.39, 0.73]) { c.beginPath(); c.arc(W * ox, H * 0.69, W * 0.045, 0, 7); c.fill(); }
+      bicho(c, "#ffd21f", 2.5, () => c.ellipse(W * 0.56, H * 0.8, W * 0.08, H * 0.04, 0, 0, 7));
+      c.fillStyle = "#f2c69a"; c.fillRect(0, H * 0.94, W, H * 0.06);
+      bicho(c, "#ffffff", 2, () => c.roundRect(W * 0.08, H * 0.86, W * 0.14, H * 0.08, 3));
+      c.fillStyle = "#d9a24a"; c.fillRect(W * 0.095, H * 0.865, W * 0.11, H * 0.015);
+    };
+    const monstruos = (c, W, H) => {
+      c.fillStyle = "#fbfaf4"; c.fillRect(0, 0, W, H);
+      const m = W * 0.06, a = W - 2 * m, b = H * 0.82;
+      c.save(); c.beginPath(); c.rect(m, m, a, b); c.clip();
+      c.fillStyle = "#f8f1c4"; c.fillRect(m, m, a, b);
+      c.strokeStyle = "#f2b8c0"; c.lineWidth = 3; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(m + a * (0.2 + k * 0.18), m + 6); c.lineTo(m + a * (0.25 + k * 0.17), m + b * 0.45); c.stroke(); }
+      const X = (u) => m + a * u, Y = (v) => m + b * v, T = Math.max(2, W / 70);
+      bicho(c, "#f6a91f", T, () => c.ellipse(X(0.86), Y(0.02), a * 0.16, b * 0.08, 0, 0, Math.PI));
+      for (const [u, col] of [[0.12, "#6fd0e0"], [0.2, "#e8566b"], [0.28, "#6fd0e0"]]) { raya(c, T); c.beginPath(); c.moveTo(X(u), Y(0.16)); c.lineTo(X(u), Y(0.08)); c.stroke(); bicho(c, col, T, () => c.arc(X(u), Y(0.075), a * 0.025, 0, 7)); }
+      bicho(c, "#5fc9a8", T, () => c.ellipse(X(0.22), Y(0.33), a * 0.2, b * 0.2, 0, 0, 7));
+      ojo(c, X(0.2), Y(0.24), a * 0.07);
+      bicho(c, "#ffffff", T, () => { for (let k = 0; k < 9; k++) c.arc(X(0.5) + Math.cos(k * 0.7) * a * 0.12, Y(0.17) + Math.sin(k * 0.7) * b * 0.07, a * 0.05, 0, 7); });
+      bicho(c, "#f39cc0", T, () => c.ellipse(X(0.53), Y(0.27), a * 0.08, b * 0.06, 0.3, 0, 7));
+      bicho(c, "#f58a1f", T, () => c.ellipse(X(0.75), Y(0.45), a * 0.17, b * 0.2, 0.2, 0, 7));
+      ojo(c, X(0.74), Y(0.37), a * 0.06, -1);
+      raya(c, T * 2.4); c.strokeStyle = "#f58a1f"; c.beginPath(); c.moveTo(X(0.82), Y(0.35)); c.lineTo(X(0.9), Y(0.14)); c.stroke();
+      bicho(c, "#2f62d8", T, () => c.ellipse(X(0.42), Y(0.5), a * 0.17, b * 0.17, 0, 0, 7));
+      raya(c, T); for (const ox of [0.36, 0.47]) { c.beginPath(); c.arc(X(ox), Y(0.44), a * 0.03, 0.2, Math.PI - 0.2); c.stroke(); }
+      bicho(c, "#ffd21f", T, () => c.ellipse(X(0.15), Y(0.7), a * 0.15, b * 0.13, 0, 0, 7));
+      raya(c, T); c.beginPath(); c.moveTo(X(0.08), Y(0.64)); c.lineTo(X(0.14), Y(0.66)); c.moveTo(X(0.18), Y(0.66)); c.lineTo(X(0.24), Y(0.64)); c.stroke();
+      bicho(c, "#3fa84a", T, () => c.ellipse(X(0.78), Y(0.75), a * 0.18, b * 0.22, 0, 0, 7));
+      c.fillStyle = "#e3182d"; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(X(0.64 + k * 0.08), Y(0.56)); c.lineTo(X(0.68 + k * 0.08), Y(0.47)); c.lineTo(X(0.72 + k * 0.08), Y(0.56)); c.fill(); }
+      ojo(c, X(0.74), Y(0.64), a * 0.045); ojo(c, X(0.84), Y(0.64), a * 0.045);
+      c.fillStyle = "#2a7a35"; for (let k = 0; k < 7; k++) { c.beginPath(); c.arc(X(0.7 + (k % 3) * 0.07), Y(0.75 + (k / 3 | 0) * 0.07), a * 0.012, 0, 7); c.fill(); }
+      bicho(c, "#23b3b8", T, () => c.ellipse(X(0.47), Y(0.84), a * 0.2, b * 0.18, 0, 0, 7));
+      bicho(c, "#9b6fe0", T, () => c.ellipse(X(0.47), Y(0.92), a * 0.13, b * 0.14, 0, 0, 7));
+      ojo(c, X(0.42), Y(0.84), a * 0.04); ojo(c, X(0.52), Y(0.84), a * 0.04);
+      bicho(c, "#f48fb1", T, () => c.ellipse(X(0.06), Y(0.92), a * 0.1, b * 0.1, 0, 0, 7));
+      bicho(c, "#8fd3ff", T, () => c.ellipse(X(0.22), Y(1.0), a * 0.14, b * 0.06, 0, 0, 7));
+      bicho(c, "#f08b8b", T, () => c.ellipse(X(0.9), Y(1.0), a * 0.14, b * 0.07, 0, 0, 7));
+      c.restore();
+      raya(c, T * 1.6); c.strokeRect(m, m, a, b);
+      c.fillStyle = "#151515"; c.font = `bold ${Math.round(H * 0.06)}px sans-serif`; c.textAlign = "center"; c.fillText("-MLYON-", W * 0.7, H * 0.965);
+    };
     const laminas = [
-      [0.42, 0.54, 1.18, 2.02, (c, W, H) => { c.fillStyle = "#f6e7cf"; c.fillRect(0, 0, W, H); c.fillStyle = "#ff8a3d"; c.beginPath(); c.arc(W / 2, H * 0.62, W * 0.32, Math.PI, 0); c.fill(); c.fillStyle = "#e9475a"; c.beginPath(); c.arc(W / 2, H * 0.62, W * 0.18, Math.PI, 0); c.fill(); c.fillStyle = "#1f7a4d"; c.fillRect(0, H * 0.62, W, H * 0.38); }],
-      [0.32, 0.32, 1.6, 2.24, (c, W, H) => { c.fillStyle = "#1f2a5e"; c.fillRect(0, 0, W, H); c.fillStyle = "#ffd21f"; c.beginPath(); c.arc(W * 0.62, H * 0.38, W * 0.16, 0, 7); c.fill(); c.fillStyle = "#fff6e8"; for (let k = 0; k < 14; k++) c.fillRect((k * 37) % W, (k * 53) % H, 3, 3); }],
-      [0.32, 0.42, 1.6, 1.78, (c, W, H) => { c.fillStyle = "#fbefe1"; c.fillRect(0, 0, W, H); c.strokeStyle = "#2f7a4a"; c.lineWidth = 5; c.beginPath(); c.moveTo(W / 2, H * 0.9); c.quadraticCurveTo(W * 0.45, H * 0.5, W / 2, H * 0.1); c.stroke(); c.fillStyle = "#3d9a5e"; for (let k = 0; k < 6; k++) { const y = H * (0.2 + k * 0.12); const l = k % 2 ? 1 : -1; c.beginPath(); c.ellipse(W / 2 + l * W * 0.14, y, W * 0.14, H * 0.04, l * 0.5, 0, 7); c.fill(); } }],
+      [0.4, 0.53, 1.2, 2.0, noche],
+      [0.38, 0.53, 1.7, 2.0, monstruos],
     ];
     for (const [w, h, x, y, pintar] of laminas) {
-      const t = lienzoDe(Math.round(w * 400), Math.round(h * 400), (c) => pintar(c, c.canvas.width, c.canvas.height));
+      const t = lienzoDe(Math.round(w * 640), Math.round(h * 640), (c) => pintar(c, c.canvas.width, c.canvas.height));
       caja(w + 0.06, h + 0.06, 0.03, 0.008, mate("#d9b98f"), x, y, ZP + 0.015, fondo);
       lamina(w, h, mate("#ffffff", { map: t }), ZP + 0.032, fondo).position.set(x, y, ZP + 0.032);
     }
@@ -195,7 +253,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   }
 
 
-
   const arbol = new THREE.Group();
   arbol.position.set(-1.75, 0, -0.1);
   grupo.add(arbol);
@@ -241,7 +298,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     caja(t * 0.16, t * 0.82, t * 1.02, 0.008, cinta, 0, 0, 0, r);
     for (const q of [-1, 1]) malla(new THREE.TorusGeometry(t * 0.13, t * 0.035, 8, 20), cinta, r, q * t * 0.12, t * 0.5, 0).rotation.y = q * 0.5;
   }
-
 
 
   const cTele = Object.assign(document.createElement("canvas"), { width: 256, height: 144 }).getContext("2d");
@@ -362,7 +418,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       malla(new THREE.CylinderGeometry(0.003, 0.003, 5.4 - sy, 4), hilo, delante, sx, (5.4 + sy) / 2 + 0.18, 3.52);
     }
   }
-
 
 
   const laton = mate("#ffd36b", { metalness: 0.8, roughness: 0.3 });
@@ -490,7 +545,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       c.fillRect(0, k, 256, w);
     }
   }, [2, 2]) });
-
 
 
   const halo = lienzoDe(256, 256, (c) => {
