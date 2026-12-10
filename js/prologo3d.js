@@ -9,7 +9,7 @@ const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const MEDIO = 3;
 const CALLE = { z: 0.9, ancho: 0.74, carril: 0.7 };
 const PISO = { bajo: 0.9, alto: 0.7 };
-const MARIA = { x: 5.1, z: -0.45, ancho: 2.6, alto: PISO.bajo + PISO.alto * 2, fondo: 1.3, ventana: 4.75 };
+const MARIA = { x: 5.1, z: -0.75, ancho: 2.6, alto: PISO.bajo + PISO.alto * 2, fondo: 1.3, ventana: 4.75 };
 const VM = { ancho: 0.62, alto: 0.48, y: 0.3 + 0.24 };
 const PA = { bajo: 0.7, alto: 0.55 };
 const ADRI = { x: -5.3, z: -0.5, ancho: 1.5, alto: PA.bajo + PA.alto * 7, fondo: 1.3, ventana: -5.3 };
@@ -1832,8 +1832,8 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const PLANOS = {
     alto: [1.5, 0.3, -0.3, 0.3, 1.0, 1, 6.2, 3.4],
     general: [2.6, 1.25, -0.6, 0.45, 0.36, 1, 3.6, 2.4],
-    maria: [MARIA.ventana + 0.2, VM.y + 0.12, 0.4, 0.3, 0.18, 1, 0.8, 0.72],
-    beso: [MARIA.ventana + 0.38, VM.y + 0.1, 0.4, 0.12, 0.12, 1, 0.42, 0.42],
+    maria: [MARIA.ventana + 0.2, VM.y + 0.12, MARIA.z + 0.85, 0.3, 0.18, 1, 0.8, 0.72],
+    beso: [MARIA.ventana + 0.38, VM.y + 0.1, MARIA.z + 0.85, 0.12, 0.12, 1, 0.42, 0.42],
     adri: [ADRI.ventana + 0.1, VA.y - 0.05, 0.4, -0.25, 0.12, 1, 0.9, 0.95],
     lejos: [0, 1.8, -0.8, 0, 0.35, 1, 5.0, 3.0],
     portal: [ADRI.x + 0.2, 0.45, 0.3, 0.15, 0.22, 1, 1.0, 0.8],
