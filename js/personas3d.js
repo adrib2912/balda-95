@@ -341,7 +341,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     raiz,
     manos,
     vestir,
-    pintar(dt, t, { objetivo, habla = 0, cara = "normal", feliz = false, inclina = 0, depie = 0, paso = null, quieto, arrodilla = 0, manos: metasManos, pesoManos = 1, timida = 0, guino = 0 }) {
+    pintar(dt, t, { objetivo, habla = 0, cara = "normal", feliz = false, inclina = 0, depie = 0, paso = null, quieto, arrodilla = 0, manos: metasManos, pesoManos = 1, timida = 0 }) {
       const aire = Math.sin((quieto ? 0 : t) * 1.9 + (P.aro ? 0 : 2));
       tronco.scale.set(1 + aire * 0.008, 1 + aire * 0.01, 1 + aire * 0.014);
       raiz.updateWorldMatrix(true, false);
@@ -363,7 +363,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
       for (const k in gesto) gesto[k] = damp(gesto[k], K[k] ?? CARAS.normal[k], 8, dt);
       for (const { abierto, cerrado, parpados: [arriba, abajo], brillos, ceja, l } of ojos) {
         abierto.scale.set(0.86 * gesto.ojos, 1.04 * gesto.ojos, 0.42);
-        const cierra = feliz || guino === l;
+        const cierra = feliz;
         abierto.visible = !cierra;
         cerrado.visible = cierra;
         const tapa = lerp(gesto.arriba, 0.86, cierre);

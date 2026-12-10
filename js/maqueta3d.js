@@ -600,7 +600,7 @@ export function crearMaqueta(s, llave) {
     dejarSitio(cuanto) { bajaMeta = cuanto; },
     soltarLlave() { if (tLlave < 0) { tLlave = 0; ruido.llave(); } },
     irAlHotel() { tViaje = 0; },
-    enElHotel: () => tViaje > PUERTA + 4,
+    enElHotel: () => tViaje > PUERTA + HOTEL.entran + 4,
     horaNocturna: () => tNoche,
     pintar(dt) {
       const quieto = dt > 1;
@@ -702,14 +702,14 @@ export function crearMaqueta(s, llave) {
       const v = llegada();
       if (v > 0) {
         const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
-        const cerca = suaviza(clamp((tViaje - PUERTA - 0.3) / 2.8, 0, 1));
+        const cerca = suaviza(clamp((tViaje - PUERTA - HOTEL.entran - 0.3) / 2.8, 0, 1));
         const cabe = Math.min(tan, tan * camara.aspect);
-        const d = lerp(0.26, 0.175, cerca) / cabe;
+        const d = lerp(0.15, 0.175, cerca) / cabe;
         const frente = HOTEL.z + HOTEL.d / 2;
         const lado = 0.1 * Math.tanh(giro * 0.8) * d;
-        vA.set(HOTEL.x, HOTEL.y + lerp(0.31, HOTEL.suite - 0.01 - Math.max(0, d * tan - 0.17), cerca), frente);
+        vA.set(HOTEL.x, HOTEL.y + lerp(0.07, HOTEL.suite - 0.01 - Math.max(0, d * tan - 0.17), cerca), frente);
         vDe.set(HOTEL.x + lado, vA.y + d * lerp(0.44, 0.22, cerca), frente + d);
-        const abre = suaviza(clamp((tViaje - PUERTA - 0.3) / 2, 0, 1));
+        const abre = suaviza(clamp((tViaje - PUERTA - 0.1) / 1.4, 0, 1));
         const dp = 0.085 / cabe;
         vA.lerp(elHotel.cerradura(vP).add(vQ.set(0.012, 0.008, 0.02)), 1 - abre);
         vDe.lerp(vQ.set(0.62 * dp, 0.4 * dp, 0.75 * dp).add(vP), 1 - abre);

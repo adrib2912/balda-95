@@ -30,7 +30,6 @@ export function crear(lienzo, { vale, decir }) {
   const { escena, grupo, malla, sol } = s;
 
 
-
   escena.background = new THREE.Color("#232a55");
   iluminar(s);
   Object.assign(sol.shadow.camera, { left: -3.4, right: 4.6, top: 3.8, bottom: -2.6 });
@@ -42,7 +41,6 @@ export function crear(lienzo, { vale, decir }) {
   grupo.add(luzArbol, luzTele);
 
   const salon = crearSalon(s, vale.cintas || [], vale.flores);
-
 
 
   const morena = crearPersona("morena");
@@ -112,7 +110,6 @@ export function crear(lienzo, { vale, decir }) {
   }
 
 
-
   const plano = (nombre) => { const { a, desde, ancho, alto } = PLANOS[nombre]; return [...a, ...desde, ancho, alto]; };
   let ahora = plano(vale.final ? "radio" : "tele");
   let meta = plano(vale.final ? "radio" : "teleCerca");
@@ -167,7 +164,6 @@ export function crear(lienzo, { vale, decir }) {
     prologo.retratar(camSalon);
     prologo.verSalon(false);
   }
-
 
 
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
@@ -276,8 +272,9 @@ export function crear(lienzo, { vale, decir }) {
     const sube = quieto ? 1 : smoothstep(t, 1.2, 2.6);
     const salto = Math.sin(sube * Math.PI);
     const b = quieto ? 0.8 : reloj * 5.4;
-    const parte = quieto ? 0 : Math.floor(Math.max(0, t - 2.6) / 3.1) % 3;
-    const enParte = quieto ? 0 : (Math.max(0, t - 2.6) % 3.1) / 3.1;
+    const PASO = (8 * Math.PI) / 5.4;
+    const parte = quieto ? 2 : Math.floor(Math.max(0, t - 2.6) / PASO) % 4;
+    const enParte = quieto ? 0 : (Math.max(0, t - 2.6) % PASO) / PASO;
     const baila = quieto ? 1 : smoothstep(t, 2.2, 2.8);
     flotar(quieto ? 1.7 : reloj);
     cajaCinta.position.lerp(DEJADA, Math.min(1, sube * 2));
@@ -285,23 +282,33 @@ export function crear(lienzo, { vale, decir }) {
     for (const [p, desde, hasta, lado] of SITIOS) {
       const r = p.raiz;
       r.position.lerpVectors(desde, hasta, sube);
-      r.position.y += salto * 0.22 + baila * Math.abs(Math.sin(b)) * 0.035;
-      const vuelta = parte === 2 ? smoothstep(enParte, 0.25, 0.75) * Math.PI * 2 * lado : 0;
-      r.rotation.set(0, lado * -0.22 * baila + Math.sin(b * 0.5) * 0.14 * baila + vuelta, Math.sin(b) * 0.11 * baila, "YXZ");
+      const vaiven = Math.sin(b / 2);
+      r.position.x += baila * (parte === 2 ? vaiven * 0.03 : vaiven * 0.07);
+      r.position.y += salto * 0.22 + baila * Math.abs(Math.sin(b)) * 0.025;
+      const vuelta = parte === 3 ? smoothstep(enParte, 0.3, 0.7) * Math.PI * 2 * lado : 0;
+      const hacia = parte === 2 ? lado * -0.5 : lado * -0.15;
+      r.rotation.set(0, hacia * baila + vuelta, vaiven * 0.12 * baila, "YXZ");
       r.updateWorldMatrix(true, false);
+      const pon = (v, x, y, z) => r.localToWorld(v.set(x, y, z));
       let manos;
-      if (parte === 1) {
-        const medio = manoA.set(0, 0.74 + Math.sin(b) * 0.04, 0.9);
-        const fuera = r.localToWorld(manoB.set(lado * 0.44, 0.82 + Math.sin(b + 1) * 0.08, 0.22));
+      if (parte === 0) {
+        const abre = 0.06 + 0.14 * Math.abs(Math.cos(b));
+        manos = [pon(manoA, -abre, 0.5, 0.32), pon(manoB, abre, 0.5, 0.32)];
+      } else if (parte === 1) {
+        const arriba = Math.sin(b / 2) > 0 ? 1 : -1;
+        manos = [-1, 1].map((m, i) => m === arriba ? pon(i ? manoB : manoA, m * 0.7, 0.78, 0.3) : pon(i ? manoB : manoA, m * 0.3, 0.12, 0.08));
+      } else if (parte === 2) {
+        const medio = manoA.set(0, 0.62 + Math.sin(b / 2) * 0.03, 0.86);
+        const fuera = pon(manoB, lado * 0.36, 0.3 + Math.sin(b / 2) * 0.05, 0.12);
         manos = lado < 0 ? [fuera, medio] : [medio, fuera];
       } else {
-        manos = [-1, 1].map((m, i) => r.localToWorld((i ? manoB : manoA).set(m * (0.44 + 0.06 * Math.sin(b + i * Math.PI)), 0.8 + 0.12 * Math.sin(b + i * Math.PI), 0.25)));
+        manos = [pon(manoA, -0.46, 0.5, 0.05), pon(manoB, 0.46, 0.5, 0.05)];
       }
       caraDe(p === morena ? clara : morena, mirarA);
       p.pintar(dt, reloj, {
-        objetivo: parte === 0 && enParte < 0.5 ? mirarA.set(0, 0.9, 3) : mirarA,
-        habla: baila * (parte === 0 ? 0.35 * Math.abs(Math.sin(b * 2)) : 0),
-        cara: "ilusion", feliz: (Math.sin(b * 0.25 + lado) > 0.2) && parte !== 0, inclina: Math.sin(b) * 0.1 * baila, quieto,
+        objetivo: parte === 2 ? mirarA : mirarA.set(0, 0.9, 3),
+        cara: "ilusion", feliz: parte === 2 ? enParte > 0.2 && enParte < 0.75 : parte === 3 && enParte > 0.3 && enParte < 0.7,
+        inclina: vaiven * 0.08 * baila, quieto,
         depie: smoothstep(sube, 0.2, 0.7), paso: baila > 0 && !quieto ? b : null,
         manos, pesoManos: baila,
       });
@@ -312,7 +319,7 @@ export function crear(lienzo, { vale, decir }) {
       r.position.lerpVectors(desde, hasta, u);
       r.position.y += Math.sin(u * Math.PI) * 0.3 + baila * Math.abs(Math.sin(b + lado)) * 0.07;
       r.scale.setScalar(lerp(0.52, 0.6, u));
-      r.rotation.set(0, lado * -0.35 + (parte === 2 ? smoothstep(enParte, 0.4, 0.9) * Math.PI * 2 * -lado : 0), Math.sin(b + lado) * 0.14 * baila);
+      r.rotation.set(0, lado * -0.35 + (parte === 3 ? smoothstep(enParte, 0.3, 0.7) * Math.PI * 2 * -lado : 0), Math.sin(b / 2) * 0.14 * baila);
       g.pintar(dt, reloj + (lado > 0 ? 3 : 0), {
         objetivo: mirarA.set(0, 0.6, 3), habla: 0, cara: "ilusion", feliz: Math.sin(b * 0.5 + lado) > 0, inclina: Math.sin(b) * 0.15, rapidez: 4, quieto,
         saluda: baila,

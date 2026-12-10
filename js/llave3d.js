@@ -156,18 +156,15 @@ function crearRetrato(renderer, nombre, lado) {
   function pintar(dt, reloj, { habla = 0, cara = "ilusion", feliz = false, hablaOtra = false, brinda = 0, quieto = false, libre = false }) {
     mirar.copy(hablaOtra || Math.sin(reloj * 0.7 + lado) < 0.3 ? aLaOtra : aNosotros);
     let timida = 0;
-    let guino = 0;
-    let ladea = 0;
+    let acerca = 0;
     if (libre && !quieto && !feliz) {
-      const u = (reloj + (lado > 0 ? 4.6 : 0)) % 11;
-      if (u < 2.2) cara = "ilusion";
-      else if (u < 3.6) { feliz = true; habla = 0.35 + 0.3 * Math.abs(Math.sin(reloj * 14)); ladea = 0.12; }
-      else if (u < 5.4) { cara = "pillo"; guino = u < 4.6 ? -lado : 0; mirar.copy(aNosotros); }
-      else if (u < 7.4) { cara = "timida"; timida = smoothstep(u, 5.4, 6) * (1 - smoothstep(u, 6.9, 7.4)); mirar.copy(aLaOtra); }
-      else if (u < 8.6) { cara = "sorpresa"; habla = 0.25; }
-      else cara = "ilusion";
+      const u = (reloj + (lado > 0 ? 3.7 : 0)) % 8;
+      if (u < 2.6) mirar.copy(aLaOtra);
+      else if (u < 3.7) { mirar.copy(aLaOtra); feliz = true; acerca = Math.sin(((u - 2.6) / 1.1) * Math.PI); }
+      else if (u < 6) mirar.copy(aNosotros);
+      else { mirar.copy(aLaOtra); timida = Math.sin(((u - 6) / 2) * Math.PI); }
     }
-    p.pintar(dt, reloj, { objetivo: mirar, habla, cara, feliz, timida, guino, inclina: Math.sin(reloj * 0.9 + lado) * 0.05 + brinda * lado * -0.08 + ladea * lado * -Math.abs(Math.sin(reloj * 7)), depie: 1, quieto, manos, pesoManos: 1 });
+    p.pintar(dt, reloj, { objetivo: mirar, habla, cara, feliz, timida, inclina: Math.sin(reloj * 0.9 + lado) * 0.04 + (brinda + acerca * 0.6) * lado * -0.08, depie: 1, quieto, manos, pesoManos: 1 });
     p.raiz.updateMatrixWorld(true);
     p.manos[dentro].getWorldPosition(mano);
     copa.position.copy(mano).add(new THREE.Vector3(0, -0.03, 0.03));
@@ -195,7 +192,7 @@ function crearRetrato(renderer, nombre, lado) {
 }
 
 
-export const HOTEL = { x: -0.78, y: 0.015, z: -1.45, w: 0.68, h: 0.56, d: 0.24, suite: 0.405 };
+export const HOTEL = { x: -0.78, y: 0.015, z: -1.45, w: 0.68, h: 0.56, d: 0.24, suite: 0.405, entran: 2.4 };
 export function crearHotel({ hotel }, { casas, halo, renderer }) {
   const { w, h, d, suite } = HOTEL;
   const raiz = new THREE.Group();
@@ -544,6 +541,50 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
   }
   cartel.visible = false;
 
+  const PEQUE = 0.048;
+  const llegan = [];
+  if (renderer) {
+    try {
+      for (const [nombre, l] of [["morena", -1], ["clara", 1]]) {
+        const q = crearPersona(nombre, { ligera: true });
+        q.vestir("calle");
+        q.raiz.scale.setScalar(PEQUE);
+        q.raiz.visible = false;
+        raiz.add(q.raiz);
+        llegan.push({ q, l, paso: 0 });
+      }
+    } catch { llegan.length = 0; }
+  }
+  const CAMINO = [new THREE.Vector3(-0.2, 0, 0.27), new THREE.Vector3(0, 0, 0.2), new THREE.Vector3(0, 0, 0.07)];
+  const [enCamino, rumbo, deLado, cogidas, mira] = Array.from({ length: 5 }, () => new THREE.Vector3());
+  let antes = 0;
+  function andarDentro(t, reloj, quieto) {
+    const dt = clamp(reloj - antes, 0, 0.1);
+    antes = reloj;
+    const u = clamp((t + 0.4) / 1.7, 0, 1);
+    const w = clamp((t - 1.3) / 0.9, 0, 1);
+    const [a, b] = w > 0 ? [CAMINO[1], CAMINO[2]] : [CAMINO[0], CAMINO[1]];
+    enCamino.lerpVectors(a, b, w > 0 ? w : u);
+    rumbo.subVectors(b, a).normalize();
+    deLado.set(rumbo.z, 0, -rumbo.x);
+    const andan = !quieto && ((u > 0 && u < 1) || (w > 0 && w < 1));
+    cogidas.copy(enCamino).setY(0.0175 + 0.012);
+    for (const ella of llegan) {
+      const { q, l } = ella;
+      q.raiz.visible = t > -0.4 && w < 1;
+      if (!q.raiz.visible) continue;
+      if (andan) ella.paso += dt * 9;
+      q.raiz.position.copy(enCamino).addScaledVector(deLado, l * 0.02);
+      q.raiz.position.y = 0.0175 + (andan ? Math.abs(Math.sin(ella.paso)) * 0.0012 : 0);
+      q.raiz.rotation.set(0, Math.atan2(rumbo.x, rumbo.z), 0);
+      q.raiz.updateMatrixWorld(true);
+      mira.copy(q.raiz.position).addScaledVector(rumbo, 0.2).setY(0.04);
+      raiz.localToWorld(mira);
+      const mano = raiz.localToWorld(cogidas.clone());
+      q.pintar(dt, reloj, { objetivo: mira, cara: "ilusion", depie: 1, paso: andan ? ella.paso + (l > 0 ? Math.PI : 0) : null, quieto, manos: l < 0 ? [null, mano] : [mano, null], pesoManos: 0.8 });
+    }
+  }
+
   const [apagado, encendido] = [new THREE.Color("#34304c"), new THREE.Color("#ffffff")];
   const cerradura = new THREE.Vector3(OJO.x, OJO.y + 0.012, F + 0.016);
   return {
@@ -555,6 +596,8 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
       for (const { hoja, l } of puertas) hoja.position.set(l * (0.025 + abre * 0.044), 0, F + 0.006);
       letrero.visible = nombre > 0;
       letrero.scale.y = Math.max(0.001, nombre);
+      if (llegan.length) andarDentro(t, reloj, quieto);
+      t -= llegan.length ? HOTEL.entran : 0;
       matFachada.emissiveIntensity = noche * 1.1;
       matRotulo.emissiveIntensity = noche * 0.75;
       const luz = t < 0.35 ? 0 : t < 0.43 ? 0.7 : t < 0.55 ? 0.1 : smoothstep(t, 0.55, 1);
