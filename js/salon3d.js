@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=b827b49a2b";
-import { apertura, crearGato } from "./gatos3d.js?v=b827b49a2b";
-import { relleno } from "./peluche.js?v=b827b49a2b";
-import { crearPersona } from "./personas3d.js?v=b827b49a2b";
-import { crearPrologo } from "./prologo3d.js?v=b827b49a2b";
-import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=b827b49a2b";
-import { iluminar } from "./ventana3d.js?v=b827b49a2b";
+import { crearEscena } from "./escena3d.js?v=b5ef358b32";
+import { apertura, crearGato } from "./gatos3d.js?v=b5ef358b32";
+import { relleno } from "./peluche.js?v=b5ef358b32";
+import { crearPersona } from "./personas3d.js?v=b5ef358b32";
+import { crearPrologo } from "./prologo3d.js?v=b5ef358b32";
+import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=b5ef358b32";
+import { iluminar } from "./ventana3d.js?v=b5ef358b32";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };

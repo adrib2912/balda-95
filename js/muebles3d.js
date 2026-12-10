@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { crearAzar, juntar } from "./escena3d.js?v=b827b49a2b";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=b827b49a2b";
+import { crearAzar, juntar } from "./escena3d.js?v=b5ef358b32";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=b5ef358b32";
 
-import { crearVentanas, hueco, VENTANA } from "./ventana3d.js?v=b827b49a2b";
+import { crearVentanas, hueco, VENTANA } from "./ventana3d.js?v=b5ef358b32";
 
 export const ESTANTERIA = { x: 3.1, z: -0.72 };
 const E = ESTANTERIA;
@@ -132,71 +132,160 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     const bicho = (c, color, tinta, dibuja) => { c.fillStyle = color; c.beginPath(); dibuja(); c.fill(); if (tinta) { raya(c, tinta); c.stroke(); } };
     const estrella = (c, x, y, r) => { c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? r * 0.28 : r; c.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } c.fill(); };
     const ojo = (c, x, y, r, mira = 0) => { bicho(c, "#ffffff", r * 0.3, () => c.arc(x, y, r, 0, 7)); c.fillStyle = "#151515"; c.beginPath(); c.arc(x + mira * r * 0.35, y + r * 0.15, r * 0.45, 0, 7); c.fill(); };
-    const noche = (c, W, H) => {
-      c.fillStyle = "#3f6fd0"; c.fillRect(0, 0, W, H);
-      c.fillStyle = "#24345f"; c.beginPath(); c.moveTo(W * 0.05, 0); c.lineTo(W, 0); c.lineTo(W, H * 0.62); c.fill();
-      c.fillStyle = "#4b9a4f"; c.beginPath(); c.arc(W * 0.95, H * 0.2, W * 0.2, 0, 7); c.arc(W * 0.86, H * 0.36, W * 0.13, 0, 7); c.fill();
-      c.beginPath(); c.arc(W * 0.04, H * 0.66, W * 0.15, 0, 7); c.fill();
-      c.fillStyle = "#e9efff"; c.beginPath(); c.arc(W * 0.12, H * 0.84, W * 0.07, 0, 7); c.arc(W * 0.22, H * 0.82, W * 0.09, 0, 7); c.fill();
-      c.fillStyle = "#ffd84a"; estrella(c, W * 0.3, H * 0.17, W * 0.11); estrella(c, W * 0.65, H * 0.12, W * 0.06); estrella(c, W * 0.25, H * 0.45, W * 0.05); estrella(c, W * 0.42, H * 0.53, W * 0.035);
-      for (let k = 0; k < 10; k++) { const a = k * 0.63; c.fillRect(W * 0.3 + Math.cos(a) * W * 0.16 - 2, H * 0.17 + Math.sin(a) * W * 0.16 - 2, 4, 4); }
-      for (const [px, py] of [[0.55, 0.06], [0.8, 0.5], [0.5, 0.3], [0.12, 0.35]]) c.fillRect(W * px - 2, H * py - 2, 5, 5);
-      bicho(c, "#ffd21f", 3, () => { c.moveTo(W * 0.78, H * 0.92); c.lineTo(W * 0.98, H * 0.78); c.lineTo(W * 0.9, H * 0.72); c.lineTo(W * 1.02, H * 0.6); c.lineTo(W * 1.02, H * 0.84); c.lineTo(W * 0.86, H * 0.95); });
-      for (const [bx, tx, ty] of [[0.44, 0.42, 0.42], [0.7, 0.86, 0.47]]) {
-        bicho(c, "#ffd21f", 3, () => { c.moveTo(W * (bx - 0.06), H * 0.62); c.lineTo(W * tx, H * ty); c.lineTo(W * (bx + 0.07), H * 0.61); });
-        c.fillStyle = "#151515"; c.beginPath(); c.moveTo(W * tx, H * ty); c.lineTo(W * (tx + (bx - tx) * 0.32 - 0.03), H * (ty + 0.055)); c.lineTo(W * (tx + (bx - tx) * 0.32 + 0.03), H * (ty + 0.06)); c.fill();
+    const curva = (c, pts) => {
+      const n = pts.length;
+      c.moveTo(...pts[0]);
+      for (let i = 0; i < n; i++) {
+        const [a, b, d, e] = [pts[(i - 1 + n) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]];
+        c.bezierCurveTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1]);
       }
-      bicho(c, "#ffd21f", 3, () => c.ellipse(W * 0.6, H * 0.95, W * 0.27, H * 0.22, 0, Math.PI, 0));
-      bicho(c, "#ffd21f", 3, () => c.ellipse(W * 0.56, H * 0.67, W * 0.22, H * 0.1, 0, 0, 7));
-      raya(c, 2.5);
-      for (const ox of [0.47, 0.64]) { c.beginPath(); c.arc(W * ox, H * 0.655, W * 0.035, 0.2, Math.PI - 0.2); c.stroke(); }
-      bicho(c, "#e8566b", 2, () => c.arc(W * 0.555, H * 0.69, W * 0.035, 0, Math.PI));
-      c.fillStyle = "#f05a3c"; for (const ox of [0.39, 0.73]) { c.beginPath(); c.arc(W * ox, H * 0.69, W * 0.045, 0, 7); c.fill(); }
-      bicho(c, "#ffd21f", 2.5, () => c.ellipse(W * 0.56, H * 0.8, W * 0.08, H * 0.04, 0, 0, 7));
-      c.fillStyle = "#f2c69a"; c.fillRect(0, H * 0.94, W, H * 0.06);
-      bicho(c, "#ffffff", 2, () => c.roundRect(W * 0.08, H * 0.86, W * 0.14, H * 0.08, 3));
-      c.fillStyle = "#d9a24a"; c.fillRect(W * 0.095, H * 0.865, W * 0.11, H * 0.015);
+      c.closePath();
+    };
+    const noche = (c, W, H) => {
+      const P = (u, v) => [u * W, v * H];
+      const forma = (color, pts, linea = null, g = 0) => { c.fillStyle = color; c.beginPath(); curva(c, pts.map(([u, v]) => P(u, v))); c.fill(); if (linea) { c.strokeStyle = linea; c.lineWidth = g * W; c.stroke(); } };
+      const trazo = (color, g, ...pts) => { c.strokeStyle = color; c.lineWidth = g * W; c.lineCap = c.lineJoin = "round"; c.beginPath(); pts.forEach(([u, v], i) => (i ? c.lineTo : c.moveTo).call(c, ...P(u, v))); c.stroke(); };
+      const brillo = (u, v, r) => { c.fillStyle = "#ffd84a"; c.beginPath(); const [x, y] = P(u, v), R = r * W; c.moveTo(x, y - R); c.quadraticCurveTo(x, y, x + R, y); c.quadraticCurveTo(x, y, x, y + R); c.quadraticCurveTo(x, y, x - R, y); c.quadraticCurveTo(x, y, x, y - R); c.fill(); };
+      const punto = (u, v, r = 0.009) => { c.fillStyle = "#ffd84a"; c.beginPath(); c.arc(...P(u, v), r * W, 0, 7); c.fill(); };
+      c.fillStyle = "#3f78d4"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "#33476e"; c.beginPath(); c.moveTo(...P(0.02, 0)); c.lineTo(...P(1, 0)); c.lineTo(...P(1, 0.84)); c.fill();
+      const mata = (color, bolas) => { c.fillStyle = color; c.beginPath(); for (const [u, v, r] of bolas) { c.moveTo(...P(u + r, v)); c.arc(...P(u, v), r * W, 0, 7); } c.fill(); };
+      mata("#5cb85c", [[0.72, 0.12, 0.07], [0.8, 0.06, 0.08], [0.9, 0.09, 0.08], [0.96, 0.2, 0.08], [0.88, 0.3, 0.09], [0.76, 0.3, 0.06], [0.82, 0.18, 0.11], [0.7, 0.22, 0.05]]);
+      trazo("#2f7d3d", 0.012, [0.72, 0.15], [0.84, 0.19], [0.92, 0.15]); trazo("#2f7d3d", 0.012, [0.84, 0.19], [0.86, 0.13]);
+      mata("#5cb85c", [[0.03, 0.4, 0.08], [0.11, 0.43, 0.07], [0.12, 0.51, 0.06], [0.05, 0.53, 0.08], [0.0, 0.47, 0.08]]);
+      trazo("#2f7d3d", 0.012, [0.05, 0.4], [0.08, 0.46], [0.1, 0.4]); trazo("#2f7d3d", 0.012, [0.07, 0.48], [0.1, 0.53], [0.12, 0.48]);
+      for (const [a, b] of [[[0, 0.76], [0.13, 0.81]], [[0, 0.88], [0.15, 0.86]], [[0.02, 0.95], [0.08, 0.84]]]) forma("#2f8a4c", [a, [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 0.03], b, [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 0.01]]);
+      brillo(0.23, 0.17, 0.09);
+      for (let k = 0; k < 14; k++) { const a = k * Math.PI * 2 / 14, r1 = 0.12, r2 = 0.155; trazo("#ffd84a", 0.012, [0.23 + Math.cos(a) * r1, 0.17 + Math.sin(a) * r1 * W / H], [0.23 + Math.cos(a) * r2, 0.17 + Math.sin(a) * r2 * W / H]); }
+      brillo(0.48, 0.13, 0.05); brillo(0.24, 0.32, 0.045); brillo(0.33, 0.39, 0.035);
+      for (const [u, v] of [[0.52, 0.06], [0.36, 0.17], [0.2, 0.39], [0.53, 0.22], [0.58, 0.27], [0.73, 0.52], [0.12, 0.08]]) punto(u, v);
+      forma("#cfe4f2", [[0.19, 0.6], [0.25, 0.58], [0.29, 0.62], [0.33, 0.64], [0.36, 0.7], [0.34, 0.76], [0.3, 0.77], [0.29, 0.71], [0.25, 0.68], [0.2, 0.67]]);
+      const rayo = [[0.69, 0.63], [0.8, 0.53], [0.93, 0.56], [0.86, 0.645], [0.96, 0.68], [0.85, 0.81], [0.79, 0.79], [0.84, 0.715], [0.75, 0.7]];
+      c.fillStyle = "#ffd21f"; c.strokeStyle = "#fff3c4"; c.lineWidth = 0.012 * W; c.lineJoin = "round"; c.beginPath(); rayo.forEach(([u, v], i) => (i ? c.lineTo : c.moveTo).call(c, ...P(u, v))); c.closePath(); c.stroke(); c.fill();
+      for (const oreja of [[[0.37, 0.47], [0.385, 0.36], [0.43, 0.235], [0.47, 0.33], [0.475, 0.42]], [[0.55, 0.43], [0.61, 0.34], [0.725, 0.28], [0.7, 0.37], [0.645, 0.47]]]) {
+        c.save(); forma("#ffd21f", oreja, "#fff3c4", 0.01); c.clip(); c.fillStyle = "#3a2a22"; c.beginPath(); c.arc(...P(...oreja[2]), 0.075 * W, 0, 7); c.fill(); c.restore();
+      }
+      const cabeza = [[0.315, 0.5], [0.34, 0.43], [0.42, 0.395], [0.52, 0.39], [0.61, 0.41], [0.665, 0.47], [0.645, 0.545], [0.56, 0.585], [0.44, 0.59], [0.35, 0.57]];
+      const cuerpo = [[0.36, 0.88], [0.35, 0.7], [0.38, 0.57], [0.6, 0.55], [0.7, 0.64], [0.77, 0.78], [0.775, 0.88]];
+      forma("#ffd21f", cuerpo, "#fff3c4", 0.016); forma("#ffd21f", cabeza, "#fff3c4", 0.016);
+      forma("#ffd21f", cuerpo); forma("#ffd21f", cabeza);
+      forma("#e9832e", [[0.655, 0.635], [0.705, 0.62], [0.715, 0.65], [0.665, 0.66]]);
+      forma("#e9832e", [[0.7, 0.715], [0.745, 0.7], [0.755, 0.73], [0.71, 0.74]]);
+      forma("#e9832e", [[0.715, 0.825], [0.775, 0.805], [0.785, 0.865], [0.72, 0.87]]);
+      const tinta = "#4a2c1c";
+      for (const ox of [0.42, 0.545]) { trazo(tinta, 0.009, [ox - 0.03, 0.468], [ox, 0.479], [ox + 0.03, 0.468]); trazo(tinta, 0.007, [ox - 0.03, 0.468], [ox - 0.04, 0.46]); trazo(tinta, 0.007, [ox + 0.03, 0.468], [ox + 0.04, 0.46]); }
+      c.fillStyle = tinta; c.beginPath(); c.arc(...P(0.483, 0.49), 0.005 * W, 0, 7); c.fill();
+      forma("#7a2e2e", [[0.458, 0.506], [0.508, 0.503], [0.497, 0.532], [0.47, 0.536]]);
+      forma("#f48ca0", [[0.466, 0.522], [0.498, 0.52], [0.492, 0.532], [0.472, 0.535]]);
+      c.fillStyle = "#f2553c"; for (const [u, v, r] of [[0.358, 0.522, 0.04], [0.605, 0.505, 0.042]]) { c.beginPath(); c.arc(...P(u, v), r * W, 0, 7); c.fill(); }
+      forma("#ffd21f", [[0.478, 0.568], [0.502, 0.556], [0.528, 0.566], [0.524, 0.588], [0.482, 0.588]], tinta, 0.006);
+      trazo(tinta, 0.007, [0.502, 0.558], [0.502, 0.585]);
+      trazo(tinta, 0.007, [0.482, 0.59], [0.44, 0.665]); trazo(tinta, 0.007, [0.524, 0.59], [0.57, 0.665]);
+      c.fillStyle = "#f4efe4"; c.fillRect(0, 0.87 * H, W, 0.06 * H);
+      c.fillStyle = "#d8894f"; c.fillRect(0, 0.93 * H, W, 0.07 * H);
+      c.fillStyle = "#e9e6e2"; c.beginPath(); c.roundRect(...P(0.31, 0.8), 0.12 * W, 0.085 * H, 0.02 * W); c.fill();
+      c.strokeStyle = "#e9e6e2"; c.lineWidth = 0.014 * W; c.beginPath(); c.arc(...P(0.43, 0.835), 0.025 * W, -1.3, 1.3); c.stroke();
+      c.fillStyle = "#d99a3a"; c.beginPath(); c.ellipse(...P(0.37, 0.805), 0.052 * W, 0.012 * H, 0, 0, 7); c.fill();
     };
     const monstruos = (c, W, H) => {
       c.fillStyle = "#fbfaf4"; c.fillRect(0, 0, W, H);
-      const m = W * 0.06, a = W - 2 * m, b = H * 0.82;
+      const m = W * 0.06, a = W - 2 * m, b = H * 0.86;
+      const P = (u, v) => [m + a * u, m + b * v];
+      const T = W / 110;
+      const NEGRO = "#151515";
+      const forma = (color, pts, g = T) => { c.fillStyle = color; c.beginPath(); curva(c, pts.map(([u, v]) => P(u, v))); c.fill(); c.strokeStyle = NEGRO; c.lineWidth = g; c.lineJoin = "round"; c.stroke(); };
+      const linea = (g, ...pts) => { c.strokeStyle = NEGRO; c.lineWidth = g; c.lineCap = c.lineJoin = "round"; c.beginPath(); pts.forEach(([u, v], i) => (i ? c.lineTo : c.moveTo).call(c, ...P(u, v))); c.stroke(); };
+      const circulo = (color, u, v, r, g = T) => { c.fillStyle = color; c.beginPath(); c.arc(...P(u, v), r * a, 0, 7); c.fill(); if (g) { c.strokeStyle = NEGRO; c.lineWidth = g; c.stroke(); } };
+      const ojo = (u, v, r, { mira = [0, 0.2], parpado = null } = {}) => {
+        circulo("#ffffff", u, v, r);
+        circulo(NEGRO, u + mira[0] * r, v + mira[1] * r * a / b, r * 0.42, 0);
+        if (parpado) { c.save(); c.beginPath(); c.arc(...P(u, v), r * a, 0, 7); c.clip(); c.fillStyle = parpado; c.fillRect(...P(u - r * 1.2, v - r * 1.2 * a / b), r * 2.4 * a, r * 1.05 * a); c.restore(); linea(T * 0.8, [u - r, v - r * 0.1 * a / b], [u + r, v - r * 0.1 * a / b]); c.strokeStyle = NEGRO; c.lineWidth = T; c.beginPath(); c.arc(...P(u, v), r * a, 0, 7); c.stroke(); }
+      };
+      const dormido = (u, v, r) => { c.strokeStyle = NEGRO; c.lineWidth = T * 0.8; c.beginPath(); c.arc(...P(u, v), r * a, 0.25, Math.PI - 0.25); c.stroke(); };
+      const dientes = (pts) => { for (const [u, v] of pts) { c.fillStyle = "#fff"; c.beginPath(); c.moveTo(...P(u - 0.012, v)); c.lineTo(...P(u + 0.012, v)); c.lineTo(...P(u, v + 0.02)); c.closePath(); c.fill(); c.strokeStyle = NEGRO; c.lineWidth = T * 0.6; c.stroke(); } };
+      const festón = (color, cu, cv, ru, rv, n, desde = 0, hasta = Math.PI * 2) => {
+        const en = (t, r = 1) => P(cu + Math.cos(t) * ru * r, cv + Math.sin(t) * rv * r);
+        const entero = hasta - desde >= Math.PI * 2 - 0.01;
+        c.fillStyle = color; c.beginPath(); c.moveTo(...en(desde));
+        for (let k = 0; k < n; k++) { const t0 = desde + (hasta - desde) * k / n, t1 = desde + (hasta - desde) * (k + 1) / n; c.quadraticCurveTo(...en((t0 + t1) / 2, 1.28), ...en(t1)); }
+        if (entero) c.closePath();
+        c.fill(); c.strokeStyle = NEGRO; c.lineWidth = T; c.lineJoin = "round"; c.stroke();
+      };
       c.save(); c.beginPath(); c.rect(m, m, a, b); c.clip();
-      c.fillStyle = "#f8f1c4"; c.fillRect(m, m, a, b);
-      c.strokeStyle = "#f2b8c0"; c.lineWidth = 3; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(m + a * (0.2 + k * 0.18), m + 6); c.lineTo(m + a * (0.25 + k * 0.17), m + b * 0.45); c.stroke(); }
-      const X = (u) => m + a * u, Y = (v) => m + b * v, T = Math.max(2, W / 70);
-      bicho(c, "#f6a91f", T, () => c.ellipse(X(0.86), Y(0.02), a * 0.16, b * 0.08, 0, 0, Math.PI));
-      for (const [u, col] of [[0.12, "#6fd0e0"], [0.2, "#e8566b"], [0.28, "#6fd0e0"]]) { raya(c, T); c.beginPath(); c.moveTo(X(u), Y(0.16)); c.lineTo(X(u), Y(0.08)); c.stroke(); bicho(c, col, T, () => c.arc(X(u), Y(0.075), a * 0.025, 0, 7)); }
-      bicho(c, "#5fc9a8", T, () => c.ellipse(X(0.22), Y(0.33), a * 0.2, b * 0.2, 0, 0, 7));
-      ojo(c, X(0.2), Y(0.24), a * 0.07);
-      bicho(c, "#ffffff", T, () => { for (let k = 0; k < 9; k++) c.arc(X(0.5) + Math.cos(k * 0.7) * a * 0.12, Y(0.17) + Math.sin(k * 0.7) * b * 0.07, a * 0.05, 0, 7); });
-      bicho(c, "#f39cc0", T, () => c.ellipse(X(0.53), Y(0.27), a * 0.08, b * 0.06, 0.3, 0, 7));
-      bicho(c, "#f58a1f", T, () => c.ellipse(X(0.75), Y(0.45), a * 0.17, b * 0.2, 0.2, 0, 7));
-      ojo(c, X(0.74), Y(0.37), a * 0.06, -1);
-      raya(c, T * 2.4); c.strokeStyle = "#f58a1f"; c.beginPath(); c.moveTo(X(0.82), Y(0.35)); c.lineTo(X(0.9), Y(0.14)); c.stroke();
-      bicho(c, "#2f62d8", T, () => c.ellipse(X(0.42), Y(0.5), a * 0.17, b * 0.17, 0, 0, 7));
-      raya(c, T); for (const ox of [0.36, 0.47]) { c.beginPath(); c.arc(X(ox), Y(0.44), a * 0.03, 0.2, Math.PI - 0.2); c.stroke(); }
-      bicho(c, "#ffd21f", T, () => c.ellipse(X(0.15), Y(0.7), a * 0.15, b * 0.13, 0, 0, 7));
-      raya(c, T); c.beginPath(); c.moveTo(X(0.08), Y(0.64)); c.lineTo(X(0.14), Y(0.66)); c.moveTo(X(0.18), Y(0.66)); c.lineTo(X(0.24), Y(0.64)); c.stroke();
-      bicho(c, "#3fa84a", T, () => c.ellipse(X(0.78), Y(0.75), a * 0.18, b * 0.22, 0, 0, 7));
-      c.fillStyle = "#e3182d"; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(X(0.64 + k * 0.08), Y(0.56)); c.lineTo(X(0.68 + k * 0.08), Y(0.47)); c.lineTo(X(0.72 + k * 0.08), Y(0.56)); c.fill(); }
-      ojo(c, X(0.74), Y(0.64), a * 0.045); ojo(c, X(0.84), Y(0.64), a * 0.045);
-      c.fillStyle = "#2a7a35"; for (let k = 0; k < 7; k++) { c.beginPath(); c.arc(X(0.7 + (k % 3) * 0.07), Y(0.75 + (k / 3 | 0) * 0.07), a * 0.012, 0, 7); c.fill(); }
-      bicho(c, "#23b3b8", T, () => c.ellipse(X(0.47), Y(0.84), a * 0.2, b * 0.18, 0, 0, 7));
-      bicho(c, "#9b6fe0", T, () => c.ellipse(X(0.47), Y(0.92), a * 0.13, b * 0.14, 0, 0, 7));
-      ojo(c, X(0.42), Y(0.84), a * 0.04); ojo(c, X(0.52), Y(0.84), a * 0.04);
-      bicho(c, "#f48fb1", T, () => c.ellipse(X(0.06), Y(0.92), a * 0.1, b * 0.1, 0, 0, 7));
-      bicho(c, "#8fd3ff", T, () => c.ellipse(X(0.22), Y(1.0), a * 0.14, b * 0.06, 0, 0, 7));
-      bicho(c, "#f08b8b", T, () => c.ellipse(X(0.9), Y(1.0), a * 0.14, b * 0.07, 0, 0, 7));
+      c.fillStyle = "#f8f2c6"; c.fillRect(m, m, a, b);
+      c.strokeStyle = "#f0b9bd"; c.lineWidth = T * 0.9;
+      for (const tr of [[[0.05, 0.04], [0.3, 0.06]], [[0.36, 0.05], [0.58, 0.03]], [[0.62, 0.22], [0.66, 0.36]], [[0.88, 0.22], [0.9, 0.42]], [[0.92, 0.45], [0.95, 0.6]], [[0.3, 0.36], [0.33, 0.5]]]) { c.beginPath(); c.moveTo(...P(...tr[0])); c.lineTo(...P(...tr[1])); c.stroke(); }
+      forma("#7b4bc0", [[0.66, 0.08], [0.69, 0.1], [0.67, 0.2], [0.645, 0.2], [0.655, 0.12]]);
+      forma("#7b4bc0", [[0.88, 0.09], [0.91, 0.1], [0.9, 0.19], [0.875, 0.2], [0.87, 0.12]]);
+      forma("#f6b229", [[0.6, -0.02], [0.98, -0.02], [0.96, 0.06], [0.88, 0.1], [0.78, 0.115], [0.68, 0.1], [0.62, 0.06]]);
+      forma(NEGRO, [[0.72, 0.015], [0.86, 0.015], [0.85, 0.045], [0.73, 0.045]]);
+      ojo(0.71, 0.08, 0.025, { mira: [0, -0.2] }); ojo(0.86, 0.08, 0.025, { mira: [0, -0.2] });
+      for (const [u0, u1, col] of [[0.05, 0.03, "#8fd8e0"], [0.11, 0.11, "#7fd3c0"], [0.18, 0.2, "#8fd8e0"], [0.24, 0.29, "#e8566b"]]) { linea(T, [u0, 0.15], [u1, 0.085]); circulo(col, u1, 0.075, 0.022); }
+      forma("#6fd1b5", [[0.0, 0.46], [-0.01, 0.28], [0.02, 0.17], [0.12, 0.12], [0.22, 0.14], [0.28, 0.22], [0.29, 0.34], [0.26, 0.46]]);
+      ojo(0.14, 0.22, 0.075, { mira: [0.1, 0.3], parpado: "#6fd1b5" });
+      linea(T * 0.8, [0.04, 0.31], [0.13, 0.33], [0.24, 0.3]);
+      c.strokeStyle = "#3e9f6a"; c.lineWidth = T * 0.9; for (const [u, v] of [[0.04, 0.36], [0.05, 0.39], [0.06, 0.42]]) { c.beginPath(); c.moveTo(...P(u, v)); c.lineTo(...P(u + 0.08, v + 0.005)); c.stroke(); }
+      festón("#ffffff", 0.47, 0.16, 0.15, 0.105, 12);
+      dormido(0.41, 0.14, 0.025); dormido(0.53, 0.14, 0.025);
+      for (const [u, v] of [[0.385, 0.18], [0.555, 0.18]]) circulo("#f7b9c4", u, v, 0.018, T * 0.6);
+      forma("#c83a4a", [[0.45, 0.12], [0.5, 0.12], [0.49, 0.14], [0.46, 0.14]], T * 0.7);
+      forma("#f39cc0", [[0.37, 0.24], [0.42, 0.19], [0.49, 0.2], [0.52, 0.25], [0.48, 0.3], [0.41, 0.3]]);
+      c.fillStyle = "#8a4fc8"; c.beginPath(); { const [x, y] = P(0.445, 0.255), r = 0.03 * a; c.moveTo(x, y + r * 0.9); c.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.3, x, y - r * 0.4); c.bezierCurveTo(x + r * 0.6, y - r * 1.3, x + r * 1.6, y - r * 0.2, x, y + r * 0.9); } c.fill();
+      forma("#f58a1f", [[0.71, 0.37], [0.74, 0.22], [0.77, 0.19], [0.8, 0.21], [0.77, 0.37]]);
+      forma("#f58a1f", [[0.52, 0.38], [0.42, 0.31], [0.4, 0.29], [0.42, 0.28], [0.53, 0.34]]);
+      forma("#f58a1f", [[0.5, 0.64], [0.48, 0.46], [0.52, 0.34], [0.6, 0.3], [0.7, 0.33], [0.78, 0.45], [0.82, 0.62]]);
+      forma("#a8683f", [[0.56, 0.31], [0.57, 0.26], [0.6, 0.285], [0.63, 0.26], [0.64, 0.31]], T * 0.7);
+      ojo(0.61, 0.38, 0.05, { mira: [-0.2, 0.2], parpado: "#f58a1f" });
+      linea(T * 0.9, [0.55, 0.45], [0.62, 0.44], [0.7, 0.41]); dientes([[0.57, 0.448], [0.62, 0.442], [0.67, 0.425]]);
+      forma("#ffd21f", [[0.19, 0.33], [0.17, 0.26], [0.23, 0.31]]); forma("#ffd21f", [[0.36, 0.31], [0.41, 0.24], [0.41, 0.31]]);
+      forma("#2f63d6", [[0.13, 0.66], [0.13, 0.42], [0.18, 0.33], [0.3, 0.3], [0.41, 0.31], [0.46, 0.38], [0.45, 0.47], [0.41, 0.6]]);
+      dormido(0.25, 0.355, 0.025); dormido(0.34, 0.35, 0.025);
+      linea(T * 0.8, [0.26, 0.41], [0.38, 0.4]); dientes([[0.29, 0.41], [0.34, 0.405]]);
+      forma("#ffe14a", [[0.31, 0.44], [0.4, 0.43], [0.43, 0.5], [0.41, 0.6], [0.33, 0.6], [0.3, 0.52]]);
+      c.strokeStyle = NEGRO; c.lineWidth = T * 0.7; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(...P(0.32, 0.46 + k * 0.035)); c.lineTo(...P(0.41, 0.455 + k * 0.035)); c.stroke(); }
+      forma("#2f63d6", [[0.39, 0.5], [0.47, 0.48], [0.48, 0.52], [0.4, 0.54]]);
+      linea(T, [0.05, 0.43], [0.03, 0.37]); linea(T, [0.13, 0.43], [0.17, 0.37]);
+      forma("#3aa650", [[0.0, 0.6], [-0.01, 0.47], [0.05, 0.42], [0.14, 0.43], [0.2, 0.49], [0.19, 0.6]]);
+      ojo(0.1, 0.49, 0.045, { mira: [0.2, 0.2], parpado: "#3aa650" });
+      linea(T * 0.8, [0.05, 0.55], [0.16, 0.545]); dientes([[0.08, 0.55], [0.13, 0.547]]);
+      forma("#ffd21f", [[0.0, 0.82], [-0.01, 0.62], [0.07, 0.59], [0.18, 0.61], [0.22, 0.7], [0.21, 0.82]]);
+      linea(T, [0.03, 0.635], [0.08, 0.65]); linea(T, [0.12, 0.65], [0.17, 0.635]);
+      circulo(NEGRO, 0.06, 0.665, 0.012, 0); circulo(NEGRO, 0.14, 0.665, 0.012, 0);
+      linea(T * 0.8, [0.06, 0.7], [0.15, 0.7]); dientes([[0.09, 0.7], [0.12, 0.7]]);
+      for (const [u, v] of [[0.59, 0.62], [0.59, 0.54], [0.63, 0.47], [0.69, 0.43], [0.76, 0.42]]) forma("#e3182d", [[u - 0.025, v + 0.03], [u - 0.02, v - 0.05], [u + 0.035, v + 0.01]], T * 0.8);
+      forma("#3fa84a", [[0.62, 0.95], [0.6, 0.62], [0.62, 0.5], [0.7, 0.45], [0.8, 0.46], [0.86, 0.52], [0.84, 0.6], [0.95, 0.66], [0.94, 0.72], [0.84, 0.72], [0.83, 0.95]]);
+      ojo(0.73, 0.51, 0.032, { mira: [0.2, 0.1] }); ojo(0.8, 0.505, 0.032, { mira: [0.2, 0.1] });
+      forma("#e3405a", [[0.76, 0.57], [0.8, 0.57], [0.79, 0.61], [0.77, 0.61]], T * 0.7);
+      c.fillStyle = "#1f6b2c"; for (let k = 0; k < 14; k++) { const [x, y] = P(0.65 + (k % 3) * 0.06 + (k % 2) * 0.01, 0.64 + (k / 3 | 0) * 0.06); c.beginPath(); c.ellipse(x, y, a * 0.01, a * 0.016, 0.3, 0, 7); c.fill(); }
+      festón("#1fb3b0", 0.42, 0.82, 0.2, 0.2, 7, Math.PI, Math.PI * 2);
+      forma("#1fb3b0", [[0.21, 0.82], [0.63, 0.82], [0.63, 1.02], [0.21, 1.02]]);
+      forma("#2f7d3d", [[0.3, 0.66], [0.4, 0.62], [0.52, 0.64], [0.56, 0.68], [0.46, 0.69], [0.36, 0.7]]);
+      for (const [u0, u1] of [[0.41, 0.37], [0.5, 0.53]]) { linea(T, [u0, 0.72], [u1, 0.665]); forma("#f6a7c0", [[u1 - 0.025, 0.665], [u1, 0.645], [u1 + 0.025, 0.665], [u1, 0.68]], T * 0.8); }
+      forma("#9b6fe0", [[0.33, 1.02], [0.32, 0.8], [0.36, 0.72], [0.45, 0.7], [0.54, 0.72], [0.58, 0.8], [0.58, 1.02]]);
+      ojo(0.41, 0.765, 0.035, { mira: [0.1, 0.3] }); ojo(0.5, 0.765, 0.035, { mira: [-0.1, 0.3] });
+      linea(T, [0.37, 0.73], [0.43, 0.745]); linea(T, [0.48, 0.745], [0.54, 0.73]);
+      linea(T, [0.38, 0.84], [0.42, 0.825], [0.46, 0.84], [0.5, 0.825], [0.53, 0.84]); dientes([[0.405, 0.83], [0.505, 0.83]]);
+      c.fillStyle = "#5b3fb0"; for (let k = 0; k < 12; k++) c.fillRect(...P(0.37 + (k % 4) * 0.05, 0.88 + (k / 4 | 0) * 0.04), a * 0.014, a * 0.014);
+      forma("#f48fb1", [[0.0, 0.96], [-0.01, 0.8], [0.06, 0.78], [0.13, 0.83], [0.14, 0.93]]);
+      forma("#c4122f", [[0.0, 0.85], [0.1, 0.84], [0.06, 0.91], [0.01, 0.92]], T * 0.8);
+      dormido(0.07, 0.81, 0.02);
+      for (const [u0, u1] of [[0.2, 0.18], [0.25, 0.27]]) { linea(T * 0.8, [u0, 0.92], [u1, 0.86]); ojo(u1, 0.855, 0.015, { mira: [0, 0] }); }
+      for (let k = 0; k < 5; k++) forma("#ffd21f", [[0.02 + k * 0.05, 0.93], [0.045 + k * 0.05, 0.9], [0.07 + k * 0.05, 0.93]], T * 0.7);
+      forma("#8fd3ff", [[0.0, 1.02], [0.01, 0.93], [0.15, 0.91], [0.3, 0.93], [0.31, 1.02]]);
+      ojo(0.08, 0.96, 0.018, { mira: [0, 0] });
+      forma("#e8807f", [[0.7, 1.02], [0.72, 0.92], [0.86, 0.89], [1.02, 0.9], [1.02, 1.02]]);
+      forma("#fff", [[0.8, 0.96], [0.87, 0.945], [0.92, 0.96], [0.86, 0.975]], T * 0.6);
+      forma("#e3182d", [[0.82, 0.96], [0.87, 0.952], [0.9, 0.96], [0.86, 0.968]], T * 0.4);
       c.restore();
-      raya(c, T * 1.6); c.strokeRect(m, m, a, b);
-      c.fillStyle = "#151515"; c.font = `bold ${Math.round(H * 0.06)}px sans-serif`; c.textAlign = "center"; c.fillText("-MLYON-", W * 0.7, H * 0.965);
+      c.strokeStyle = NEGRO; c.lineWidth = T * 1.6; c.strokeRect(m, m, a, b);
+      c.fillStyle = NEGRO; c.font = `bold ${Math.round(H * 0.045)}px sans-serif`; c.textAlign = "center"; c.fillText("-MLYON-", m + a * 0.72, H * 0.975);
     };
     const laminas = [
       [0.4, 0.53, 1.2, 2.0, noche],
       [0.38, 0.53, 1.7, 2.0, monstruos],
     ];
     for (const [w, h, x, y, pintar] of laminas) {
-      const t = lienzoDe(Math.round(w * 640), Math.round(h * 640), (c) => pintar(c, c.canvas.width, c.canvas.height));
+      const t = lienzoDe(Math.round(w * 1000), Math.round(h * 1000), (c) => pintar(c, c.canvas.width, c.canvas.height));
       caja(w + 0.06, h + 0.06, 0.03, 0.008, mate("#d9b98f"), x, y, ZP + 0.015, fondo);
       lamina(w, h, mate("#ffffff", { map: t }), ZP + 0.032, fondo).position.set(x, y, ZP + 0.032);
     }
