@@ -69,7 +69,6 @@ const ruido = (() => {
     nota({ en, f: f * 2.76, dura: 0.3, vol: vol * 0.35 });
   };
 
-
   const HZ = { C: 523.25, D: 587.33, E: 659.26, F: 698.46, G: 783.99 };
   const MELODIA = (
     "E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 " +
@@ -78,6 +77,91 @@ const ruido = (() => {
   const BAJOS = "CCCCFCGGCCCCFCGC".split("").map((n) => HZ[n] / 4);
   const PULSO = 0.34;
   let villa = null;
+
+  const NEGRA = 60 / 72;
+  const COMPAS = NEGRA * 4;
+  const hz = (s) => {
+    const m = /^([A-G])(#?)(\d)$/.exec(s);
+    return 440 * 2 ** ((12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0) - 69) / 12);
+  };
+  const ACORDES = [
+    "A2 E3 A3 C4 E4", "F2 C3 F3 A3 C4", "C3 G3 C4 E4 G4", "G2 D3 G3 B3 D4",
+    "A2 E3 A3 C4 E4", "F2 C3 F3 A3 C4", "C3 G3 C4 E4 G4", "E2 B2 E3 G#3 D4",
+    "A2 E3 A3 C4 E4", "F2 C3 F3 A3 C4", "C3 G3 C4 E4 G4", "G2 D3 G3 B3 D4",
+    "F2 C3 F3 A3 C4", "G2 D3 G3 B3 D4", "C3 G3 C4 E4 G4", "F2 C3 F3 A3 C4",
+    "C3 G3 C4 E4 G4",
+  ].map((a) => a.split(" ").map(hz));
+  const CANTO = [
+    "0 E5 1, 1 D5 .5, 1.5 C5 .5, 2 D5 1, 3 E5 1", "0 F5 1.5, 1.5 E5 .5, 2 C5 2", "0 G4 1, 1 C5 1, 2 E5 1, 3 D5 1", "0 D5 2.5, 2.5 B4 1.5",
+    "0 A4 1, 1 C5 1, 2 E5 1.5, 3.5 D5 .5", "0 C5 1, 1 A4 1, 2 F5 2", "0 E5 1.5, 1.5 D5 .5, 2 C5 1, 3 G4 1", "0 G#4 2, 2 B4 1, 3 D5 1",
+    "0 C5 2.5, 2.5 B4 .5, 3 E5 1", "0 A5 1.5, 1.5 G5 .5, 2 F5 1, 3 E5 1", "0 G5 2, 2 E5 1, 3 C5 1", "0 D5 3",
+    "0 C5 .5, .5 F5 .5, 1 A5 1, 2 G5 1, 3 F5 1", "0 G5 1, 1 A5 1, 2 B5 1, 3 D6 1", "0 E6 2, 2 D6 1, 3 C6 1", "0 A5 2, 2 G5 2",
+    "0 C6 4",
+  ].map((c) => c.split(", ").map((n) => { const [en, nota, d] = n.split(" "); return [+en, hz(nota), +d]; }));
+  const FUERZA = [[0, 0.55], [5, 0.7], [12, 0.55], [24, 0.6], [27, 0.7], [38, 0.65], [42, 0.85], [46, 1], [50, 0.85], [56, 0.7]];
+  const fuerza = (t) => {
+    for (let i = 1; i < FUERZA.length; i++) if (t <= FUERZA[i][0]) { const [a, b] = [FUERZA[i - 1], FUERZA[i]]; return a[1] + ((b[1] - a[1]) * (t - a[0])) / (b[0] - a[0]); }
+    return 0.7;
+  };
+  let banda = null;
+  let sala = null;
+  function cajitaBanda(g, t, f, dura, vol) {
+    for (const [k, a, d] of [[1, 1, dura], [2, 0.3, dura * 0.35], [5.4, 0.08, 0.25]]) {
+      const o = ctx.createOscillator();
+      o.type = k === 1 ? "triangle" : "sine";
+      o.frequency.value = f * k;
+      const e = ctx.createGain();
+      e.gain.setValueAtTime(0, t);
+      e.gain.linearRampToValueAtTime(vol * a, t + 0.01);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.3);
+      o.connect(e).connect(g);
+      o.start(t);
+      o.stop(t + d + 0.4);
+    }
+  }
+  function cuerdasBanda(g, t, notas, dura, vol) {
+    const e = ctx.createGain();
+    const filtro = ctx.createBiquadFilter();
+    filtro.type = "lowpass";
+    filtro.frequency.value = 1100;
+    filtro.Q.value = 0.4;
+    e.gain.setValueAtTime(0, t);
+    e.gain.linearRampToValueAtTime(vol, t + Math.min(1.2, dura * 0.4));
+    e.gain.setValueAtTime(vol, t + dura - 0.2);
+    e.gain.linearRampToValueAtTime(0, t + dura + 0.9);
+    e.connect(filtro).connect(g);
+    const vib = ctx.createOscillator();
+    const vg = ctx.createGain();
+    vib.frequency.value = 4.8;
+    vg.gain.value = 3;
+    vib.connect(vg);
+    vib.start(t);
+    vib.stop(t + dura + 1);
+    for (const f of notas) for (const d of [-7, 0, 6]) {
+      const o = ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      o.detune.value = d;
+      vg.connect(o.detune);
+      o.connect(e);
+      o.start(t);
+      o.stop(t + dura + 1);
+    }
+  }
+  function compasBanda() {
+    if (!banda) return;
+    while (banda.c < ACORDES.length && banda.t0 + banda.c * COMPAS < ctx.currentTime + 1.2) {
+      const c = banda.c++;
+      const t = banda.t0 + c * COMPAS;
+      const v = fuerza(c * COMPAS);
+      const fin = c === ACORDES.length - 1;
+      const [bajo, ...resto] = ACORDES[c];
+      cuerdasBanda(banda.g, t, [bajo, ...resto.slice(1, 4)], fin ? 4.5 : COMPAS, 0.035 * v * v);
+      if (!fin) [resto[1], resto[2], resto[3], resto[2]].forEach((f, i) => cajitaBanda(banda.g, t + i * NEGRA, f * 2, 1.2, 0.025 * v));
+      for (const [en, f, d] of CANTO[c]) cajitaBanda(banda.g, t + en * NEGRA, f, d * NEGRA + 0.4, 0.09 * v);
+    }
+    if (banda.c >= ACORDES.length) clearInterval(banda.reloj);
+  }
   function sonar(f, t, dura, vol, tipo) {
     const o = ctx.createOscillator();
     o.type = tipo;
@@ -154,6 +238,35 @@ const ruido = (() => {
       roce({ en, f: 2800, q: 1, dura: 0.012, vol: 0.05 });
     })),
     anochecer: () => [1319, 988, 831, 659, 831, 988, 1319, 1661].forEach((f, i) => campana(0.9 + i * 0.36, f, 0.06)),
+    musicaPrologo(si, calma = false) {
+      if (!si) {
+        if (!banda) return;
+        clearInterval(banda.reloj);
+        banda.g.gain.setTargetAtTime(0, ctx.currentTime, calma ? 0.45 : 0.08);
+        const g = banda.g;
+        setTimeout(() => g.disconnect(), calma ? 3000 : 800);
+        banda = null;
+        return;
+      }
+      if (banda || !hay()) return;
+      if (!sala) {
+        const largo = ctx.sampleRate * 2.8;
+        const ir = ctx.createBuffer(2, largo, ctx.sampleRate);
+        for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < largo; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / largo) ** 2.6; }
+        sala = ctx.createConvolver();
+        sala.buffer = ir;
+        const mojado = ctx.createGain();
+        mojado.gain.value = 0.35;
+        sala.connect(mojado).connect(salida);
+      }
+      const g = ctx.createGain();
+      const seco = ctx.createGain();
+      seco.gain.value = 0.8;
+      g.connect(seco).connect(salida);
+      g.connect(sala);
+      banda = { t0: ctx.currentTime + 0.05, c: 0, g, reloj: setInterval(compasBanda, 250) };
+      compasBanda();
+    },
     villancico(si) {
       if (!si) {
         if (!villa) return;

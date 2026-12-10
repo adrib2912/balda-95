@@ -1882,12 +1882,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   let terminado = false;
   const hecho = new Set();
   const una = (nombre, f, cuando = T[nombre]) => { if (!hecho.has(nombre) && reloj >= cuando) { hecho.add(nombre); f(); } };
-  const arpegio = (fs, bajo, paso = 0.32, dura = 1.6) => ruido.cajita?.([[0, bajo, 2.8, 0.06], ...fs.map((f, i) => [i * paso, f, dura, 0.045])]);
-  const MUSICA = [
-    [0.8, [220, 262, 330, 440], 110], [5.2, [175, 220, 262, 349], 87], [12.4, [262, 330, 392, 523], 131], [17.2, [196, 247, 294, 392], 98],
-    [22.2, [220, 262, 330, 440], 110], [T.asc, [175, 220, 262, 349], 87], [T.casa, [196, 247, 294, 392], 98], [T.respuesta + 1.2, [175, 220, 262, 349], 87],
-    [39.6, [220, 262, 330, 440], 87, 0.42, 2.8], [T.sube, [262, 330, 392, 523, 659], 131, 0.1, 2.6], [48.4, [262, 330, 392, 523], 131, 0.3, 2.6],
-  ];
 
 
   function gente(nombre) {
@@ -2100,7 +2094,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     while (dicha < frases.length && reloj >= T.frases[dicha]) dicho = decir(frases[dicha++]);
     for (const t of T.calla) una(`calla${t}`, () => { if (dicho) { decir(null); dicho = null; } }, t);
     una("entra", () => { decir(null); dicho = null; });
-    for (const [t, fs, bajo, paso, dura] of MUSICA) una("musica" + t, () => arpegio(fs, bajo, paso, dura), t);
+    una("musica", () => ruido.musicaPrologo?.(true), 0);
 
     una("deMaria", () => { meta = PLANOS.maria; ritmo = 0.9; });
     una("besoCerca", () => { meta = PLANOS.beso; ritmo = 1.6; }, T.beso[0] - 0.6);
@@ -2432,6 +2426,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     verSalon,
     retratar,
     quitar(conCalma = true) {
+      ruido.musicaPrologo?.(false, conCalma);
       devolver();
       deDia();
       mundo.removeFromParent();
