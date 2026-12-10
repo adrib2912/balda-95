@@ -1707,7 +1707,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     const p0 = mundo.worldToLocal(v.v.localToWorld(new THREE.Vector3(v.ancho / 2 + 0.11, v.suelo + CADERA, 0.13)));
     const escalera = MARIA.x + 0.62;
     const p1 = new THREE.Vector3(escalera, p0.y, p0.z);
-    const p2 = new THREE.Vector3(escalera, CADERA, MARIA.z + MARIA.fondo / 2 + 0.5);
+    const p2 = new THREE.Vector3(escalera, CADERA, MARIA.z + MARIA.fondo / 2 + 0.72);
     const p3 = new THREE.Vector3(APARCADO - 0.86, CADERA, CALLE.z + 0.28);
     const p4 = new THREE.Vector3(APARCADO + 0.1, CADERA, CALLE.z + 0.33);
     ruta = [p0, p1, p2, p3, p4];
@@ -1944,8 +1944,9 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     const giroV = u < 1 ? 0 : lerp(0, -Math.PI / 2, smoothstep(reloj, CRUCE.t[1], CRUCE.t[1] + 0.4));
     vecina.g.updateWorldMatrix(true, false);
     andarGente(vecina, dt, quieto, cruza || sigue, CRUCE.x - w * 1.2, lerp(CRUCE.desde, CRUCE.hasta, u), giroV, [null, vecina.g.localToWorld(manoG1.set(0.3, -0.1, 0.25))], 0.5);
-    const lado = new THREE.Vector3(0.1, 0, 0.05).applyAxisAngle(THREE.Object3D.DEFAULT_UP, vecina.g.rotation.y);
+    const lado = new THREE.Vector3(0.17, 0, 0.16).applyAxisAngle(THREE.Object3D.DEFAULT_UP, vecina.g.rotation.y);
     perro.g.position.copy(vecina.g.position).add(lado);
+    perro.g.position.y = (cruza || sigue) && !quieto ? Math.abs(Math.sin(perro.trote)) * 0.006 : 0;
     perro.g.rotation.y = vecina.g.rotation.y;
     if ((cruza || sigue) && !quieto) perro.trote += dt * 22;
     perro.patas.forEach((p, i) => { p.rotation.x = (cruza || sigue) && !quieto ? Math.sin(perro.trote + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.6 : 0; });
