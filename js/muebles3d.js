@@ -41,6 +41,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   };
 
 
+
   const madera = lienzoDe(512, 512, (c) => {
     for (let i = 0; i < 8; i++) {
       c.fillStyle = ["#b9784a", "#ad6d42", "#c08153", "#b27347"][i % 4];
@@ -81,6 +82,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   malla(new THREE.TorusGeometry(1.28, 0.03, 8, 80).rotateX(Math.PI / 2).scale(1, 0.3, 1), mate(ROJO), grupo, 0, 0.028, 1.35).castShadow = false;
 
 
+
   const tela = mate("#e3a13a");
   const tela2 = mate("#edb04c");
   const pata = mate("#6b3f26");
@@ -109,6 +111,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   lamina(0.26, 0.26, mate("#ffffff", { map: copo, transparent: true }), 0.077, cojin);
 
 
+
   const bombillas = COLORES.map((c) => new THREE.MeshBasicMaterial({ color: c }));
   const gBombilla = new THREE.SphereGeometry(0.028, 12, 10).scale(1, 1.35, 1);
   const cable = mate("#1d4a36");
@@ -125,6 +128,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     }
   }
   guirnalda([[-2.4, 3.75, -0.8], [-1.7, 3.4, -0.78], [-0.85, 3.6, -0.78], [0, 3.36, -0.76], [0.85, 3.6, -0.78], [1.8, 3.4, -0.8], [2.7, 3.62, -0.78], [3.6, 3.42, -0.78], [4.6, 3.7, -0.88]], 0.19, fondo);
+
 
   {
     const ZP = PARED + 0.02;
@@ -191,6 +195,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   }
 
 
+
   const arbol = new THREE.Group();
   arbol.position.set(-1.75, 0, -0.1);
   grupo.add(arbol);
@@ -236,6 +241,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     caja(t * 0.16, t * 0.82, t * 1.02, 0.008, cinta, 0, 0, 0, r);
     for (const q of [-1, 1]) malla(new THREE.TorusGeometry(t * 0.13, t * 0.035, 8, 20), cinta, r, q * t * 0.12, t * 0.5, 0).rotation.y = q * 0.5;
   }
+
 
 
   const cTele = Object.assign(document.createElement("canvas"), { width: 256, height: 144 }).getContext("2d");
@@ -356,6 +362,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       malla(new THREE.CylinderGeometry(0.003, 0.003, 5.4 - sy, 4), hilo, delante, sx, (5.4 + sy) / 2 + 0.18, 3.52);
     }
   }
+
 
 
   const laton = mate("#ffd36b", { metalness: 0.8, roughness: 0.3 });
@@ -483,6 +490,7 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       c.fillRect(0, k, 256, w);
     }
   }, [2, 2]) });
+
 
 
   const halo = lienzoDe(256, 256, (c) => {

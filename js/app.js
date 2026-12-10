@@ -11,6 +11,7 @@ const cuerpo = document.body.classList;
 const caja = $("caja");
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
+
 const descubiertas = new Set();
 const valesEscuchados = new Set();
 const papelitosEnCurso = new Set();
@@ -41,6 +42,7 @@ function actualizarGuardian() {
   marcarSiguiente();
   guardian?.actualizar(cumpleGuardian(), !cuerpo.contains("con-cinta"), !$("entrada").open && !$("sorpresa").open && !$("estanteria").classList.contains("entrando"));
 }
+
 
 
 function letraSobre(color) {
@@ -145,6 +147,7 @@ function rellenarFicha(cinta) {
   $("marco").hidden = Boolean(cinta.audio) || !cinta.youtube;
   pintarRadio();
 }
+
 
 
 let abierta = null;
@@ -341,6 +344,7 @@ async function voltear() {
 }
 
 
+
 let metida = false;
 const suelta = $("suelta");
 
@@ -497,6 +501,7 @@ function pintarRadio() {
   $("expulsar").disabled = !metida;
   ruido.soplo(metida && (suena || !empezada));
 }
+
 
 
 function ofrecerVale() {
@@ -873,6 +878,7 @@ function tocarSorpresa(e) {
 }
 
 
+
 const tieneCasete = (cinta) => Boolean(cinta?.audio || cinta?.youtube);
 const tieneMusica = (cinta) => tieneCasete(cinta) && (cinta.vale?.tipo !== "granada" || viajeDescubierto);
 
@@ -1057,6 +1063,7 @@ setInterval(() => {
   $("dentro").querySelector(".rollo-a")?.setAttribute("r", 70 - 34 * avance);
   $("dentro").querySelector(".rollo-b")?.setAttribute("r", 36 + 34 * avance);
 }, 1000);
+
 
 
 async function caerCintas() {

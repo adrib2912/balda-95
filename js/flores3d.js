@@ -21,6 +21,7 @@ export function crearRamo({ malla, copias }) {
     papel: mate("#a9c3ff", { ...DOBLE, roughness: 0.8 }),
     lazo: mate("#ff5fa2", { ...DOBLE, roughness: 0.35 }),
   };
+
   function lamina(largo, ancho, forma, caida, hueco) {
     const g = new THREE.PlaneGeometry(1, 1, 3, 5);
     const p = g.attributes.position;
@@ -115,6 +116,7 @@ export function crearRamo({ malla, copias }) {
       o.scale.setScalar(azar(0.6, 1.15));
     });
   }
+
 
   function papel(alto, radio, pliegues, vuelo) {
     const g = new THREE.PlaneGeometry(1, 1, 48, 10);

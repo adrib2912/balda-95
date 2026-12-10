@@ -56,6 +56,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   const matPiel = mat(P.piel, { roughness: 0.62 });
 
 
+
   const lunares = (p) => {
     const u = Math.atan2(p.x, p.z) * 1.9;
     const v = p.y * 11;
@@ -126,6 +127,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   }
 
 
+
   const cuello = new THREE.Group();
   cuello.position.y = CUELLO;
   raiz.add(cuello);
@@ -158,6 +160,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     return { color: color.copy(C.pelo).lerp(C.reflejo, clamp(hebra * hebra * 0.5 + brillo * 0.7, 0, 1)), largo: 0 };
   });
   poner(gPelo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.9 }), cuello).receiveShadow = true;
+
 
   const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }).getContext("2d");
   c.fillStyle = "#fffdf9";
@@ -221,6 +224,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     return { abierto, cerrado, parpados, brillos, ceja, l };
   });
 
+
   const zNariz = frente(0, -0.095);
   poner(new THREE.SphereGeometry(0.03, 20, 14).scale(1, 0.8, 0.8), matPiel, cuello, 0, CARA - 0.095, zNariz + 0.008);
   if (P.aro) poner(new THREE.TorusGeometry(0.0125, 0.0032, 8, 20), mat("#f2f4f8", { metalness: 1, roughness: 0.15, emissive: "#8a8f9a", emissiveIntensity: 0.4 }), cuello, 0.029, CARA - 0.105, zNariz + 0.02).rotation.y = 0.9;
@@ -241,6 +245,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   const haciaMano = new THREE.Vector3();
   const abajoBrazo = new THREE.Vector3(0, -1, 0);
   const giroBrazo = new THREE.Quaternion();
+
 
   let calle = null;
   function hacerCalle() {
@@ -336,7 +341,7 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     raiz,
     manos,
     vestir,
-    pintar(dt, t, { objetivo, habla = 0, cara = "normal", feliz = false, inclina = 0, depie = 0, paso = null, quieto, arrodilla = 0, manos: metasManos, pesoManos = 1, timida = 0 }) {
+    pintar(dt, t, { objetivo, habla = 0, cara = "normal", feliz = false, inclina = 0, depie = 0, paso = null, quieto, arrodilla = 0, manos: metasManos, pesoManos = 1, timida = 0, guino = 0 }) {
       const aire = Math.sin((quieto ? 0 : t) * 1.9 + (P.aro ? 0 : 2));
       tronco.scale.set(1 + aire * 0.008, 1 + aire * 0.01, 1 + aire * 0.014);
       raiz.updateWorldMatrix(true, false);
@@ -358,13 +363,14 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
       for (const k in gesto) gesto[k] = damp(gesto[k], K[k] ?? CARAS.normal[k], 8, dt);
       for (const { abierto, cerrado, parpados: [arriba, abajo], brillos, ceja, l } of ojos) {
         abierto.scale.set(0.86 * gesto.ojos, 1.04 * gesto.ojos, 0.42);
-        abierto.visible = !feliz;
-        cerrado.visible = feliz;
+        const cierra = feliz || guino === l;
+        abierto.visible = !cierra;
+        cerrado.visible = cierra;
         const tapa = lerp(gesto.arriba, 0.86, cierre);
         arriba.rotation.x = (tapa - 0.5) * 2.9;
         abajo.rotation.x = -(lerp(gesto.abajo, 0.16, cierre) - 0.5) * 2.9;
-        brillos[0].visible = !feliz && tapa < 0.42;
-        brillos[1].visible = !feliz && tapa < 0.64;
+        brillos[0].visible = !cierra && tapa < 0.42;
+        brillos[1].visible = !cierra && tapa < 0.64;
         ceja.position.y = CARA + yCeja + gesto.ceja + abre * 0.008 - cierre * 0.006;
         ceja.rotation.z = -l * gesto.pena;
       }

@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { seguirCalidad } from "./escena3d.js";
 
 
-
 export const elipsoide = (p, x, y, z, a, b, c) => {
   const [dx, dy, dz] = [p.x - x, p.y - y, p.z - z];
   const k0 = Math.hypot(dx / a, dy / b, dz / c);
@@ -86,7 +85,6 @@ export function moldear(distancia, min, max, paso, pintar) {
   g.setIndex(caras);
   return g;
 }
-
 
 
 export const relleno = { value: 0.52 };

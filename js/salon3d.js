@@ -19,7 +19,7 @@ const PLANOS = {
   lomos: { a: [E.x, 1.98, E.z], desde: [-0.1, 0.03, 1], ancho: 0.66, alto: 1.12 },
   radio: { a: [E.x + 0.05, 1.02, E.z], desde: [-0.16, 0.12, 1], ancho: 0.62, alto: 0.62 },
   juntas: { a: [0, 1.03, 0.05], desde: [0.03, 0.1, 1], ancho: 0.82, alto: 1.12 },
-  postal: { a: [-0.15, 1.2, 0.05], desde: [0.1, 0.13, 1], ancho: 1.3, alto: 1.5 },
+  postal: { a: [-0.03, 0.95, 0.35], desde: [0.08, 0.13, 1], ancho: 1.3, alto: 1.45 },
 };
 const SOFA = { asiento: 0.6, x: 0.52, z: 0.02 };
 const DE_PIE = 0.345;
@@ -28,6 +28,7 @@ export function crear(lienzo, { vale, decir }) {
   const s = crearEscena(lienzo, { encuadre: { ancho: 1, alto: 1, centro: 1 }, alPintar });
   s.giroMeta = 0;
   const { escena, grupo, malla, sol } = s;
+
 
 
   escena.background = new THREE.Color("#232a55");
@@ -41,6 +42,7 @@ export function crear(lienzo, { vale, decir }) {
   grupo.add(luzArbol, luzTele);
 
   const salon = crearSalon(s, vale.cintas || [], vale.flores);
+
 
 
   const morena = crearPersona("morena");
@@ -110,6 +112,7 @@ export function crear(lienzo, { vale, decir }) {
   }
 
 
+
   const plano = (nombre) => { const { a, desde, ancho, alto } = PLANOS[nombre]; return [...a, ...desde, ancho, alto]; };
   let ahora = plano(vale.final ? "radio" : "tele");
   let meta = plano(vale.final ? "radio" : "teleCerca");
@@ -164,6 +167,7 @@ export function crear(lienzo, { vale, decir }) {
     prologo.retratar(camSalon);
     prologo.verSalon(false);
   }
+
 
 
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
@@ -258,7 +262,66 @@ export function crear(lienzo, { vale, decir }) {
   };
   const tramo = ([a, b]) => smoothstep(reloj, a, b);
 
+  const SITIOS = [
+    [morena, new THREE.Vector3(-0.4, SOFA.asiento, SOFA.z), new THREE.Vector3(-0.36, DE_PIE, 0.74), -1],
+    [clara, new THREE.Vector3(0.4, SOFA.asiento, SOFA.z), new THREE.Vector3(0.36, DE_PIE, 0.74), 1],
+  ];
+  const GATITOS = [
+    [naranja, new THREE.Vector3(-0.17, SOFA.asiento - 0.06, 0.12), new THREE.Vector3(-0.66, 0, 0.98), -1],
+    [negro, new THREE.Vector3(0.17, SOFA.asiento - 0.06, 0.12), new THREE.Vector3(0.62, 0, 0.98), 1],
+  ];
+  const DEJADA = new THREE.Vector3(-0.42, SOFA.asiento + 0.06, 0.3);
+  const [manoA, manoB, mirarA] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  function bailar(dt, quieto) {
+    const sube = quieto ? 1 : smoothstep(t, 1.2, 2.6);
+    const salto = Math.sin(sube * Math.PI);
+    const b = quieto ? 0.8 : reloj * 5.4;
+    const parte = quieto ? 0 : Math.floor(Math.max(0, t - 2.6) / 3.1) % 3;
+    const enParte = quieto ? 0 : (Math.max(0, t - 2.6) % 3.1) / 3.1;
+    const baila = quieto ? 1 : smoothstep(t, 2.2, 2.8);
+    flotar(quieto ? 1.7 : reloj);
+    cajaCinta.position.lerp(DEJADA, Math.min(1, sube * 2));
+    cajaCinta.rotation.set(-1.4, 0.3, 0);
+    for (const [p, desde, hasta, lado] of SITIOS) {
+      const r = p.raiz;
+      r.position.lerpVectors(desde, hasta, sube);
+      r.position.y += salto * 0.22 + baila * Math.abs(Math.sin(b)) * 0.035;
+      const vuelta = parte === 2 ? smoothstep(enParte, 0.25, 0.75) * Math.PI * 2 * lado : 0;
+      r.rotation.set(0, lado * -0.22 * baila + Math.sin(b * 0.5) * 0.14 * baila + vuelta, Math.sin(b) * 0.11 * baila, "YXZ");
+      r.updateWorldMatrix(true, false);
+      let manos;
+      if (parte === 1) {
+        const medio = manoA.set(0, 0.74 + Math.sin(b) * 0.04, 0.9);
+        const fuera = r.localToWorld(manoB.set(lado * 0.44, 0.82 + Math.sin(b + 1) * 0.08, 0.22));
+        manos = lado < 0 ? [fuera, medio] : [medio, fuera];
+      } else {
+        manos = [-1, 1].map((m, i) => r.localToWorld((i ? manoB : manoA).set(m * (0.44 + 0.06 * Math.sin(b + i * Math.PI)), 0.8 + 0.12 * Math.sin(b + i * Math.PI), 0.25)));
+      }
+      caraDe(p === morena ? clara : morena, mirarA);
+      p.pintar(dt, reloj, {
+        objetivo: parte === 0 && enParte < 0.5 ? mirarA.set(0, 0.9, 3) : mirarA,
+        habla: baila * (parte === 0 ? 0.35 * Math.abs(Math.sin(b * 2)) : 0),
+        cara: "ilusion", feliz: (Math.sin(b * 0.25 + lado) > 0.2) && parte !== 0, inclina: Math.sin(b) * 0.1 * baila, quieto,
+        depie: smoothstep(sube, 0.2, 0.7), paso: baila > 0 && !quieto ? b : null,
+        manos, pesoManos: baila,
+      });
+    }
+    for (const [g, desde, hasta, lado] of GATITOS) {
+      const r = g.raiz;
+      const u = quieto ? 1 : smoothstep(t, 1.5, 2.5);
+      r.position.lerpVectors(desde, hasta, u);
+      r.position.y += Math.sin(u * Math.PI) * 0.3 + baila * Math.abs(Math.sin(b + lado)) * 0.07;
+      r.scale.setScalar(lerp(0.52, 0.6, u));
+      r.rotation.set(0, lado * -0.35 + (parte === 2 ? smoothstep(enParte, 0.4, 0.9) * Math.PI * 2 * -lado : 0), Math.sin(b + lado) * 0.14 * baila);
+      g.pintar(dt, reloj + (lado > 0 ? 3 : 0), {
+        objetivo: mirarA.set(0, 0.6, 3), habla: 0, cara: "ilusion", feliz: Math.sin(b * 0.5 + lado) > 0, inclina: Math.sin(b) * 0.15, rapidez: 4, quieto,
+        saluda: baila,
+      });
+    }
+  }
+
   function acurrucar(dt, quieto) {
+    if (fase === "postal" && (quieto || t > 1.2)) return bailar(dt, quieto);
     const vaiven = quieto ? 0 : Math.sin(reloj * 1.5) * 0.018;
     const rato = quieto ? 0.9 : (reloj * 0.1) % 1;
     flotar(quieto ? 1.7 : reloj);

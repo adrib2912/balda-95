@@ -5,6 +5,7 @@ import { pintarGrano } from "./frutas.js";
 const { clamp, lerp } = THREE.MathUtils;
 
 
+
 function sitiosGranos(paso, azar) {
   const sitios = [];
   for (let f = -9; f <= 9; f++) for (let k = -9; k <= 9; k++) {
@@ -72,6 +73,7 @@ function piezas() {
   const mapa = new THREE.CanvasTexture(lienzo);
   mapa.colorSpace = THREE.SRGBColorSpace;
   mapa.anisotropy = 4;
+
 
 
   const punto = (polar, a) => {
@@ -167,6 +169,7 @@ export function crearGranada(abierta = false) {
   if (abierta) g.add(new THREE.Mesh(P.granos, P.matGrano));
   return g;
 }
+
 
 
 const CUANTAS = 150;

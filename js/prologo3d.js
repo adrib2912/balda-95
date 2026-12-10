@@ -519,7 +519,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     {
       const H = 4.9;
       pon(conVentanas(new RoundedBoxGeometry(0.85, H, 0.65, 2, 0.22), 1, H * 1.1), piel, TORRES_X + 3.75, H / 2, ZT + 0.2);
-      pon(new THREE.BoxGeometry(0.6, 0.35, 0.04), brilla("#ffffff"), TORRES_X + 3.75, H - 0.3, ZT + 0.53);
       remate(TORRES_X + 3.75, H + 0.05, ZT + 0.2);
     }
     for (const l of [-1, 1]) {

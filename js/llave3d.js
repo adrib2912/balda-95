@@ -133,7 +133,7 @@ function crearRetrato(renderer, nombre, lado) {
   const camara = new THREE.OrthographicCamera(-0.5, 0.5, 0.61, -0.61, 0.1, 10);
   camara.position.set(0, 0.85, 4);
   camara.lookAt(0, 0.81, 0);
-  const p = crearPersona(nombre, { ligera: true });
+  const p = crearPersona(nombre, { ligera: true, articulada: true });
   p.raiz.rotation.y = -lado * 0.35;
   escena.add(p.raiz);
   const copa = new THREE.Group();
@@ -153,9 +153,21 @@ function crearRetrato(renderer, nombre, lado) {
   const mano = new THREE.Vector3();
   const rt = new THREE.WebGLRenderTarget(400, 488, { samples: 4 });
   let ultimo = -1;
-  function pintar(dt, reloj, { habla = 0, cara = "ilusion", feliz = false, hablaOtra = false, brinda = 0, quieto = false }) {
+  function pintar(dt, reloj, { habla = 0, cara = "ilusion", feliz = false, hablaOtra = false, brinda = 0, quieto = false, libre = false }) {
     mirar.copy(hablaOtra || Math.sin(reloj * 0.7 + lado) < 0.3 ? aLaOtra : aNosotros);
-    p.pintar(dt, reloj, { objetivo: mirar, habla, cara, feliz, inclina: Math.sin(reloj * 0.9 + lado) * 0.05 + brinda * lado * -0.08, depie: 1, quieto, manos, pesoManos: 1 });
+    let timida = 0;
+    let guino = 0;
+    let ladea = 0;
+    if (libre && !quieto && !feliz) {
+      const u = (reloj + (lado > 0 ? 4.6 : 0)) % 11;
+      if (u < 2.2) cara = "ilusion";
+      else if (u < 3.6) { feliz = true; habla = 0.35 + 0.3 * Math.abs(Math.sin(reloj * 14)); ladea = 0.12; }
+      else if (u < 5.4) { cara = "pillo"; guino = u < 4.6 ? -lado : 0; mirar.copy(aNosotros); }
+      else if (u < 7.4) { cara = "timida"; timida = smoothstep(u, 5.4, 6) * (1 - smoothstep(u, 6.9, 7.4)); mirar.copy(aLaOtra); }
+      else if (u < 8.6) { cara = "sorpresa"; habla = 0.25; }
+      else cara = "ilusion";
+    }
+    p.pintar(dt, reloj, { objetivo: mirar, habla, cara, feliz, timida, guino, inclina: Math.sin(reloj * 0.9 + lado) * 0.05 + brinda * lado * -0.08 + ladea * lado * -Math.abs(Math.sin(reloj * 7)), depie: 1, quieto, manos, pesoManos: 1 });
     p.raiz.updateMatrixWorld(true);
     p.manos[dentro].getWorldPosition(mano);
     copa.position.copy(mano).add(new THREE.Vector3(0, -0.03, 0.03));
@@ -463,7 +475,7 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
       c.fillStyle = "#fff6e0";
       c.fillRect(0, 0, 256, 64);
       c.fillStyle = "#8f1230";
-      c.font = '800 34px "Cabinet Grotesk", system-ui, sans-serif';
+      c.font = '800 30px "Cabinet Grotesk", system-ui, sans-serif';
       c.textAlign = "center";
       c.fillText("CAVA", 128, 44);
       c.fillStyle = "#c9a13b";
@@ -502,6 +514,36 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
   const matCorazon = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(96, 96, (c) => { c.fillStyle = "#ff4f74"; corazon(c, 48, 52, 24); }) });
   const corazones = Array.from({ length: 7 }, (_, i) => poner(new THREE.PlaneGeometry(0.04, 0.04), matCorazon, 0, 0, F + 0.03 + i * 0.001));
 
+  const cartel = new THREE.Group();
+  cartel.position.set(0.055, suite - VENTANA.h / 2 - 0.008, F + 0.03);
+  raiz.add(cartel);
+  {
+    const dibujo = textura(320, 200, (c) => {
+      c.fillStyle = "#fff6e4";
+      c.beginPath(); c.roundRect(6, 30, 308, 164, 26); c.fill();
+      c.strokeStyle = TINTA; c.lineWidth = 6; c.stroke();
+      c.beginPath(); c.moveTo(60, 34); c.lineTo(160, 4); c.lineTo(260, 34); c.stroke();
+      c.fillStyle = "#ffffff";
+      c.beginPath(); c.moveTo(34, 72); c.lineTo(96, 72); c.lineTo(90, 122); c.quadraticCurveTo(65, 134, 40, 122); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.arc(100, 92, 11, -1.3, 1.3); c.stroke();
+      c.fillStyle = "#7a4a2a"; c.fillRect(40, 76, 50, 9);
+      c.strokeStyle = "#b9a48f"; c.lineWidth = 4;
+      for (const x of [52, 70]) { c.beginPath(); c.moveTo(x, 66); c.bezierCurveTo(x - 8, 56, x + 8, 50, x, 40); c.stroke(); }
+      c.fillStyle = "#e9a449"; c.strokeStyle = TINTA; c.lineWidth = 5;
+      c.beginPath(); c.ellipse(232, 98, 56, 30, 0, Math.PI, 0); c.quadraticCurveTo(232, 120, 176, 98); c.fill(); c.stroke();
+      c.strokeStyle = "#b86d22"; c.lineWidth = 4;
+      for (const x of [206, 232, 258]) { c.beginPath(); c.moveTo(x, 72); c.quadraticCurveTo(x + 6, 92, x, 108); c.stroke(); }
+      c.fillStyle = TINTA;
+      c.textAlign = "center";
+      c.font = '800 30px "Cabinet Grotesk", system-ui, sans-serif';
+      c.fillText("Desayuno", 160, 150);
+      c.font = '800 32px "Cabinet Grotesk", system-ui, sans-serif';
+      c.fillText("incluido", 160, 186);
+    });
+    cartel.add(new THREE.Mesh(new THREE.PlaneGeometry(0.088, 0.055).translate(0, -0.0275, 0), new THREE.MeshBasicMaterial({ map: dibujo, transparent: true, alphaTest: 0.1 })));
+  }
+  cartel.visible = false;
+
   const [apagado, encendido] = [new THREE.Color("#34304c"), new THREE.Color("#ffffff")];
   const cerradura = new THREE.Vector3(OJO.x, OJO.y + 0.012, F + 0.016);
   return {
@@ -527,7 +569,7 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
         m.material.map = mapas[suya && habla > 0.25 ? 1 : 0];
         if (retrato && m.visible && luz > 0) {
           const brinda = choca;
-          retrato.pintar(reloj, { habla: suya ? habla : 0, cara: (suya ? cara : caraOtra) || "ilusion", feliz: brinda > 0.5, hablaOtra: !!quien && !suya, brinda, quieto });
+          retrato.pintar(reloj, { habla: suya ? habla : 0, cara: (suya ? cara : caraOtra) || "ilusion", feliz: brinda > 0.5, hablaOtra: !!quien && !suya, brinda, quieto, libre: !quien });
         }
         m.position.x = l * (0.056 - choca * 0.004);
         m.position.y = suite - VENTANA.h / 2 - 0.107 + sube * 0.1 + Math.sin(reloj * 2 + l) * 0.001 + (suya ? habla * 0.003 : 0);
@@ -535,6 +577,9 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
       }
       cava.visible = t > 1.2;
       cava.scale.setScalar(Math.max(0.001, rebote((t - 1.8) * 1.3)));
+      cartel.visible = t > 2.6;
+      cartel.scale.setScalar(Math.max(0.001, clamp(rebote((t - 2.6) * 1.4), 0, 1.2)));
+      cartel.rotation.z = quieto ? 0 : Math.sin(reloj * 1.7) * 0.06 * (1 + 2 * Math.exp(-(t - 2.6) * 1.5));
       corazones.forEach((m, i) => {
         const u = ((b - 1.4) * 0.34 + 1 - i / 7) % 1;
         m.visible = brindis >= 0 && b > 1.4 + i * 0.4;
