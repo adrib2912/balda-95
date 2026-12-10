@@ -50,26 +50,20 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida =
   let condicion = false, visible = false, libre = false;
   let accion = null, transcurrido = 0, antes = 0, cuadro = 0;
   let recorrido = 0, dicho = false, saltando = false;
-  const SALIDA = { estira: 0.45, mira: 1.35, agacha: 1.9, salta: 2.2, fin: 3.0 };
+  const SALIDA = { estira: 0.45, mira: 1.35, levanta: 1.9, anda: 2.3 };
+  const VELOCIDAD = 190;
   const objetivo = new THREE.Vector3(0, 0.4, 4);
-  const saltar = (salto) => {
-    const x = -salto * recorrido;
-    const y = -Math.sin(salto * Math.PI * 0.5) * 300;
-    figura.style.translate = `${x}px ${y}px`;
-    figura.style.rotate = `${-salto * 200}deg`;
-  };
-  function dibujar(despierto = 0, estira = 0, bostezo = 0, { salto = 0, agacha = 0, cara = null, feliz = false } = {}) {
-    saltar(salto);
+  function dibujar(despierto = 0, estira = 0, bostezo = 0, { anda = 0, gira = 0, paso = 0, avance = 0, cara = null, feliz = false } = {}) {
+    figura.style.translate = `${-avance}px ${-Math.abs(Math.sin(paso)) * 1.5 * anda}px`;
     if (!renderer) return;
-    const vuela = salto > 0;
     modelo.raiz.position.set(0, 0, 0);
-    modelo.raiz.rotation.set(0, vuela ? -0.9 : -0.15 + agacha * 0.2, 0);
-    modelo.raiz.scale.set(1.08 * (1 + agacha * 0.12), 1 - agacha * 0.2 + (vuela ? 0.08 : 0), 1);
-    objetivo.set(vuela ? -3 : 0, vuela ? 2 : 0.4, 4);
-    modelo.pintar(1, transcurrido, {
+    modelo.raiz.rotation.set(0, THREE.MathUtils.lerp(-0.15, -Math.PI / 2, gira), 0);
+    modelo.raiz.scale.set(1.08, 1, 1);
+    objetivo.set(gira > 0.5 ? -4 : 0, 0.4, gira > 0.5 ? 0.6 : 4);
+    modelo.pintar(accion ? 1 / 24 : 1, transcurrido, {
       objetivo, habla: bostezo, cara: cara || (despierto > 0.45 ? "sospecha" : "dormido"), feliz,
-      inclina: -despierto * 0.15, rapidez: 10, quieto: !accion,
-      tumbado: 1 - despierto, estira,
+      inclina: -despierto * 0.15 * (1 - anda), rapidez: 10, quieto: !accion,
+      tumbado: 1 - despierto, estira, anda, paso,
     });
     renderer.render(escena, camara);
   }
@@ -102,22 +96,24 @@ export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida =
     transcurrido += dt;
     const t = transcurrido;
     if (accion === "salir") {
-      if (t >= SALIDA.fin || reducido.matches) return terminar();
-      const { clamp, smoothstep } = THREE.MathUtils;
       const S = SALIDA;
+      const avance = Math.max(0, t - S.anda) * VELOCIDAD;
+      if (avance > recorrido || reducido.matches) return terminar();
+      const { clamp, smoothstep } = THREE.MathUtils;
       const despierto = smoothstep(t, 0, 0.2);
       const estira = Math.sin(clamp((t - S.estira) / (S.mira - S.estira), 0, 1) * Math.PI);
-      const agacha = Math.sin(clamp((t - S.agacha) / (S.salta - S.agacha + 0.08), 0, 1) * Math.PI * 0.5) * (t < S.salta ? 1 : 0);
-      const salto = clamp((t - S.salta) / (S.fin - S.salta), 0, 1);
+      const anda = smoothstep(t, S.levanta, S.levanta + 0.35);
+      const gira = smoothstep(t, S.levanta + 0.15, S.anda);
+      const paso = Math.max(0, t - S.levanta - 0.2) * 15;
       if (t > S.mira && !dicho) { dicho = true; if (despedida) hablar(despedida); }
-      if (salto > 0 && !saltando) {
+      if (t > S.anda && !saltando) {
         saltando = true;
         figura.classList.add("saltando");
         lomo.classList.add("liberada");
         if (lomo.parentElement) lomo.parentElement.style.overflow = "visible";
       }
-      const cara = t < S.estira ? "sorpresa" : t < S.mira ? null : salto > 0 ? "ilusion" : "pillo";
-      dibujar(despierto, estira, estira * 0.8, { salto, agacha, cara, feliz: t > S.mira + 0.1 && t < S.agacha });
+      const cara = t < S.estira ? "sorpresa" : t < S.mira ? null : t > S.levanta ? "ilusion" : "pillo";
+      dibujar(despierto, estira * (1 - anda), estira * 0.8, { anda, gira, paso, avance, cara, feliz: t > S.mira + 0.1 && t < S.levanta });
     } else {
       if (t >= 1.8 || reducido.matches) {
         accion = null;

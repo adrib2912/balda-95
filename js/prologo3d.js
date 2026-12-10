@@ -1951,8 +1951,8 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     pieza(new THREE.BoxGeometry(an + 0.01, al + 0.01, 0.04), mate(cinta), regalos.g, 0, y, 0.33);
     pieza(new THREE.BoxGeometry(0.04, al + 0.01, fo + 0.01), mate(cinta), regalos.g, 0, y, 0.33);
   }
-  const CRUCE = { x: SEMAFORO - 0.36, desde: CALLE.z - CALLE.ancho / 2 - 0.08, hasta: CALLE.z + CALLE.ancho / 2 + 0.14, t: [16.4, 19.6], luego: 22.5 };
-  const PASEO = { z: CALLE.z - CALLE.ancho / 2 - 0.12, desde: 2.4, hasta: -2.8, t: [10.5, 25] };
+  const CRUCE = { x: SEMAFORO - 0.36, desde: CALLE.z - CALLE.ancho / 2 - 0.08, hasta: CALLE.z + CALLE.ancho / 2 + 0.14, t: [16.4, 19.6], luego: 40 };
+  const PASEO = { z: CALLE.z - CALLE.ancho / 2 - 0.12, desde: 2.4, hasta: -8.9, t: [10.5, 42] };
   const enMano = new THREE.Vector3();
   const collar = new THREE.Vector3();
   function pintarGente(dt, quieto) {
@@ -1965,7 +1965,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     const sigue = w > 0 && w < 1;
     const giroV = u < 1 ? 0 : lerp(0, -Math.PI / 2, smoothstep(reloj, CRUCE.t[1], CRUCE.t[1] + 0.4));
     vecina.g.updateWorldMatrix(true, false);
-    andarGente(vecina, dt, quieto, cruza || sigue, CRUCE.x - w * 1.2, lerp(CRUCE.desde, CRUCE.hasta, u), giroV, [null, vecina.g.localToWorld(manoG1.set(0.3, -0.1, 0.25))], 0.5);
+    andarGente(vecina, dt, quieto, cruza || sigue, CRUCE.x - w * 9.6, lerp(CRUCE.desde, CRUCE.hasta, u), giroV, [null, vecina.g.localToWorld(manoG1.set(0.3, -0.1, 0.25))], 0.5);
     const lado = new THREE.Vector3(0.17, 0, 0.16).applyAxisAngle(THREE.Object3D.DEFAULT_UP, vecina.g.rotation.y);
     perro.g.position.copy(vecina.g.position).add(lado);
     perro.g.position.y = (cruza || sigue) && !quieto ? Math.abs(Math.sin(perro.trote)) * 0.006 : 0;

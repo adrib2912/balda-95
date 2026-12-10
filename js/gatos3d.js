@@ -246,7 +246,22 @@ export function crearGato(nombre, lado, lejos = false) {
     gCola.setAttribute("largo", new THREE.Float32BufferAttribute(new Float32Array(v).fill(0.04), 1));
     gCola.setIndex(caras);
   }
-  raiz.add(ponerPelo(gCola, pelo));
+  const colaM = ponerPelo(gCola, pelo);
+  raiz.add(colaM);
+  let patas = null;
+  function hacerPatas() {
+    const [base, claro] = [new THREE.Color(P.base), new THREE.Color(P.claro)];
+    const c = new THREE.Color();
+    const g = moldear((p) => palo(p, [0, 0, 0], [0, -0.13, 0.01], 0.048, 0.042), [-0.08, -0.2, -0.08], [0.08, 0.08, 0.1], lejos ? 0.028 : 0.019,
+      (p) => ({ color: c.copy(base).lerp(claro, smoothstep(-p.y, 0.09, 0.12)), largo: 0.02 }));
+    patas = [[-1, 1, 0], [1, 1, Math.PI], [-1, -1, Math.PI], [1, -1, 0]].map(([x, z, fase]) => {
+      const o = new THREE.Group();
+      o.add(ponerPelo(g, pelo));
+      o.position.set(x * 0.1, 0, z * 0.12);
+      raiz.add(o);
+      return { o, fase };
+    });
+  }
   const hueso = Array.from({ length: 5 }, () => new THREE.Vector3());
   const curva = new THREE.CatmullRomCurve3(hueso);
   const [pt, tg, n1, n2, nn] = Array.from({ length: 5 }, () => new THREE.Vector3());
@@ -289,7 +304,7 @@ export function crearGato(nombre, lado, lejos = false) {
   let ladeo = 0;
   return {
     raiz,
-    pintar(dt, t, { objetivo, habla, cara = "normal", feliz, inclina, rapidez, quieto, tumbado = 0, estira = 0, saluda = 0 }) {
+    pintar(dt, t, { objetivo, habla, cara = "normal", feliz, inclina, rapidez, quieto, tumbado = 0, estira = 0, saluda = 0, anda = 0, paso = 0 }) {
       const reloj = quieto ? 0 : t;
       pata.visible = saluda > 0.02;
       if (pata.visible) pata.rotation.set(lerp(2.6, 0.25, saluda), 0, lado * (0.75 + Math.sin(reloj * 10) * 0.3 * saluda), "XZY");
@@ -315,6 +330,20 @@ export function crearGato(nombre, lado, lejos = false) {
       cuello.position.z = 0.05 + tumbado * 0.1 + estira * 0.1;
       cuello.rotation.z += tumbado * 0.22;
       cuello.rotation.x += estira * 0.18;
+      if (anda > 0 && !patas) hacerPatas();
+      const alto = anda * 0.12;
+      tronco.position.y = -0.005 + alto + Math.abs(Math.sin(paso)) * 0.012 * anda;
+      tronco.scale.y *= 1 - anda * 0.14;
+      tronco.scale.z *= 1 + anda * 0.22;
+      cuello.position.y += alto;
+      cuello.position.z += anda * 0.08;
+      colaM.position.y = alto;
+      if (patas) for (const { o, fase } of patas) {
+        o.visible = anda > 0.02;
+        o.position.y = alto + 0.02;
+        o.scale.y = Math.max(0.001, anda);
+        o.rotation.x = Math.sin(paso + fase) * 0.6 * anda;
+      }
       iris.offset.set(-clamp((giroY - mira.y) * 0.16, -0.14, 0.14), clamp((giroX - mira.x) * 0.16, -0.1, 0.1));
 
       parpadeo -= dt;
