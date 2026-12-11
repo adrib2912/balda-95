@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=96fb232e53";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=96fb232e53";
-import { crearPersona } from "./personas3d.js?v=96fb232e53";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=7a69be4247";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=7a69be4247";
+import { crearPersona } from "./personas3d.js?v=7a69be4247";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1197,13 +1197,13 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     techo.rotation.z = -0.012;
     for (const l of [-1, 1]) {
       const z = l * 0.287;
-      if (l > 0) pieza(new THREE.BoxGeometry(0.92, 0.008, 0.004), azulClaro, cuerpoCoche, 0.0, 0.29, z);
-      else for (const [x0, x1] of [[-0.46, -0.2], [0.2, 0.46]]) pieza(new THREE.BoxGeometry(x1 - x0, 0.008, 0.004), azulClaro, cuerpoCoche, (x0 + x1) / 2, 0.29, z);
-      pieza(new THREE.BoxGeometry(0.78, 0.035, 0.006), negro, cuerpoCoche, 0, 0.115, z);
+      if (l > 0) pieza(new THREE.BoxGeometry(0.92, 0.008, 0.006), azulClaro, cuerpoCoche, 0.0, 0.29, l * 0.291);
+      else for (const [x0, x1] of [[-0.46, -0.2], [0.2, 0.46]]) pieza(new THREE.BoxGeometry(x1 - x0, 0.008, 0.006), azulClaro, cuerpoCoche, (x0 + x1) / 2, 0.29, l * 0.291);
+      pieza(new THREE.BoxGeometry(0.78, 0.035, 0.012), negro, cuerpoCoche, 0, 0.115, l * 0.289);
       for (const x of [0.2, -0.2, -0.43]) pieza(new THREE.BoxGeometry(0.004, 0.2, 0.004), negro, cuerpoCoche, x, 0.235, z);
       for (const x of l > 0 ? [-0.06, -0.36] : [-0.36]) pieza(new THREE.BoxGeometry(0.055, 0.012, 0.008), cromo, cuerpoCoche, x, 0.3, z + l * 0.002);
       for (const x of [0.38, -0.38]) {
-        const arco = pieza(new THREE.RingGeometry(0.122, 0.146, 24, 1, 0, Math.PI), negro, cuerpoCoche, x, 0.12, z + l * 0.003);
+        const arco = pieza(new THREE.RingGeometry(0.122, 0.146, 24, 1, 0, Math.PI), negro, cuerpoCoche, x, 0.12, l * 0.297);
         if (l < 0) arco.rotation.y = Math.PI;
         arco.material.side = THREE.DoubleSide;
       }

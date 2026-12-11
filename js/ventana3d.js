@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { crearAzar, crearEscena } from "./escena3d.js?v=96fb232e53";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=96fb232e53";
+import { crearAzar, crearEscena } from "./escena3d.js?v=7a69be4247";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=7a69be4247";
 
 const GRUESO = 0.16;
 const MARCO = 0.055;

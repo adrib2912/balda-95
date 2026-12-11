@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=96fb232e53";
+import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=7a69be4247";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const CALLE = {

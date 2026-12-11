@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=96fb232e53";
-import { RoomEnvironment } from "./three/RoomEnvironment.js?v=96fb232e53";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=7a69be4247";
+import { RoomEnvironment } from "./three/RoomEnvironment.js?v=7a69be4247";
 
 const seccion = $("radio");
 const ANCHO = 3.78;
