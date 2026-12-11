@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { crearAzar, juntar } from "./escena3d.js?v=7a69be4247";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=7a69be4247";
+import { crearAzar, juntar } from "./escena3d.js?v=e91434fbc2";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=e91434fbc2";
 
-import { crearVentanas, hueco, VENTANA } from "./ventana3d.js?v=7a69be4247";
+import { crearVentanas, hueco, VENTANA } from "./ventana3d.js?v=e91434fbc2";
 
 export const ESTANTERIA = { x: 3.1, z: -0.72 };
 const E = ESTANTERIA;
@@ -633,6 +633,15 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       c.fillRect(k, 0, w, 256);
       c.fillRect(0, k, 256, w);
     }
+    c.globalAlpha = 0.35;
+    for (const [k, color] of [[48, "#fff6e6"], [182, "#fff6e6"], [96, "#1f3d7a"], [232, ROJO]]) {
+      c.fillStyle = color;
+      c.fillRect(k, 0, 3, 256);
+      c.fillRect(0, k, 256, 3);
+    }
+    c.globalAlpha = 0.07;
+    for (let y = 0; y < 256; y += 2) { c.fillStyle = y % 4 ? "#000" : "#fff"; c.fillRect(0, y, 256, 1); }
+    for (let x = 0; x < 256; x += 2) { c.fillStyle = x % 4 ? "#fff" : "#000"; c.fillRect(x, 0, 1, 256); }
   }, [2, 2]) });
 
 

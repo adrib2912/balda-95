@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=7a69be4247";
-import { crearPersona } from "./personas3d.js?v=7a69be4247";
-import { contraluz, relleno } from "./peluche.js?v=7a69be4247";
+import { Recortable } from "./papel.js?v=e91434fbc2";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=e91434fbc2";
+import { contraluz, relleno } from "./peluche.js?v=e91434fbc2";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const suaviza = (u) => u * u * (3 - 2 * u);
@@ -185,9 +185,10 @@ function crearRetrato(renderer, nombre, lado) {
     p.manos[dentro].getWorldPosition(mano);
     copa.position.copy(mano).add(new THREE.Vector3(0, -0.03, 0.03));
     copa.rotation.z = brinda * lado * 0.25;
-    const antes = { color: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), relleno: relleno.value, contraluz: contraluz.value, rt: renderer.getRenderTarget() };
+    const antes = { color: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), relleno: relleno.value, contraluz: contraluz.value, brillo: brilloPelo.value, rt: renderer.getRenderTarget() };
     relleno.value = 0.45;
     contraluz.value = 0;
+    brilloPelo.value = 0;
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(rt);
     renderer.clear();
@@ -196,6 +197,7 @@ function crearRetrato(renderer, nombre, lado) {
     renderer.setClearColor(antes.color, antes.alfa);
     relleno.value = antes.relleno;
     contraluz.value = antes.contraluz;
+    brilloPelo.value = antes.brillo;
   }
   pintar(1, 0, { quieto: true });
   p.manos[fuera].getWorldPosition(reposo);

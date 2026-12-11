@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=7a69be4247";
+import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=e91434fbc2";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const CALLE = {
@@ -39,6 +39,7 @@ function frente(x, y) {
 }
 const OJO = { x: 0.142, y: -0.03, r: 0.088 };
 
+export const brilloPelo = { value: 0 };
 export function crearPersona(nombre, { articulada = false, ligera = false } = {}) {
   const P = ASPECTO[nombre];
   const color = new THREE.Color();
@@ -54,7 +55,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   };
   const raiz = new THREE.Group();
   const matPiel = mat(P.piel, { roughness: 0.62 });
-
 
 
   const lunares = (p) => {
@@ -127,7 +127,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   }
 
 
-
   const cuello = new THREE.Group();
   cuello.position.y = CUELLO;
   raiz.add(cuello);
@@ -159,8 +158,15 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     const brillo = Math.exp(-(((p.y - CARA - 0.2 + 0.02 * Math.sin(a * 23)) / 0.045) ** 2));
     return { color: color.copy(C.pelo).lerp(C.reflejo, clamp(hebra * hebra * 0.5 + brillo * 0.7, 0, 1)), largo: 0 };
   });
-  poner(gPelo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.9 }), cuello).receiveShadow = true;
-
+  const matPelo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.9 });
+  matPelo.onBeforeCompile = (sh) => {
+    sh.uniforms.brilloPelo = brilloPelo;
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float brilloPelo;")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nif (brilloPelo > 0.0) { float b = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += brilloPelo * (vec3(1.0, 0.62, 0.3) * pow(b, 5.0) * 1.2 + diffuseColor.rgb * 0.9); }");
+  };
+  matPelo.customProgramCacheKey = () => "peloPersona";
+  poner(gPelo, matPelo, cuello).receiveShadow = true;
 
   const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }).getContext("2d");
   c.fillStyle = "#fffdf9";
@@ -224,7 +230,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
     return { abierto, cerrado, parpados, brillos, ceja, l };
   });
 
-
   const zNariz = frente(0, -0.095);
   poner(new THREE.SphereGeometry(0.03, 20, 14).scale(1, 0.8, 0.8), matPiel, cuello, 0, CARA - 0.095, zNariz + 0.008);
   if (P.aro) poner(new THREE.TorusGeometry(0.0125, 0.0032, 8, 20), mat("#f2f4f8", { metalness: 1, roughness: 0.15, emissive: "#8a8f9a", emissiveIntensity: 0.4 }), cuello, 0.029, CARA - 0.105, zNariz + 0.02).rotation.y = 0.9;
@@ -245,7 +250,6 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
   const haciaMano = new THREE.Vector3();
   const abajoBrazo = new THREE.Vector3(0, -1, 0);
   const giroBrazo = new THREE.Quaternion();
-
 
   let calle = null;
   function hacerCalle() {

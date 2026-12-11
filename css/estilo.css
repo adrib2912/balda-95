@@ -65,7 +65,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .vista i { position: absolute; inset: -200px 0 0; animation: nevar 11s infinite linear; }
 .vista i + i { left: -20px; opacity: .55; animation-duration: 19s; }
 @keyframes nevar { to { transform: translateY(200px); } }
-.portada h1:empty + p { position: absolute; top: calc(var(--pie) - 31px); left: 0; width: 100%; margin: 0; color: #f6ead6; text-align: center; }
+.portada h1:empty + p { position: absolute; top: calc(var(--pie) - 34px); left: 0; width: 100%; margin: 0; color: #fff3d6; text-align: center; font: 700 1.08rem/1.2 var(--titulos); letter-spacing: .02em; text-shadow: 0 0 12px #ffd58a99, 0 1px 2px #0009; animation: invitar 2.6s ease-in-out infinite; }
+.portada h1:empty + p:not(:empty)::before, .portada h1:empty + p:not(:empty)::after { content: "✦"; margin: 0 .5em; font-size: .7em; color: #ffd58a; vertical-align: .15em; }
+@keyframes invitar { 50% { transform: translateY(-3px); opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .portada h1:empty + p { animation: none; } }
 .portada h1:not(:empty) { position: relative; }
 .ventana:has(+ h1:not(:empty)) { display: none; }
 
@@ -77,7 +80,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .con-cinta .portada { opacity: 0; transform: translateY(-30px); visibility: hidden; transition: opacity .25s, transform .5s, visibility 0s .5s; }
 
 
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: repeating-linear-gradient(90deg, var(--raya-a) 0 25%, var(--raya-b) 0 50%) 50% 0 / calc(var(--alto-lomo) * .947) 100%; transition: opacity .5s; }
+
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(120% 40% at 85% 100%, #ffb24c1f, #0000 60%), radial-gradient(circle, #ffffff14 1.2px, #0000 1.8px) 0 0 / 18px 18px, radial-gradient(circle, #ffd58a12 1px, #0000 1.6px) 9px 9px / 18px 18px, repeating-linear-gradient(90deg, var(--raya-a) 0 25%, var(--raya-b) 0 50%) 50% 0 / calc(var(--alto-lomo) * .947) 100%; transition: opacity .5s; }
 .con-cinta::before { opacity: 0; }
 
 
@@ -156,7 +160,9 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .adornos { position: absolute; inset: auto 0 calc(var(--bajo-balda) + 16px); height: 0; pointer-events: none; }
 .adornos svg { position: absolute; bottom: 0; display: none; }
 .maceta { left: 20px; width: 40px; }
-.vela { right: 24px; width: 18px; }
+.vela { right: 24px; width: 18px; filter: drop-shadow(0 0 7px #ffc54dbb); }
+.libros { left: 62px; width: 30px; }
+.bola { right: 46px; width: 30px; }
 @media (min-width: 390px) { .adornos svg { display: block; } }
 .suelo { position: absolute; z-index: -2; inset: auto 0 0; height: var(--bajo-balda); background: repeating-linear-gradient(90deg, #0000 0 88px, #5a331a40 88px 90px), linear-gradient(#a8693f, #8a5232); box-shadow: inset 0 6px 8px -4px #0006; }
 .balda {

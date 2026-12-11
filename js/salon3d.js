@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=7a69be4247";
-import { apertura, crearGato } from "./gatos3d.js?v=7a69be4247";
-import { relleno } from "./peluche.js?v=7a69be4247";
-import { crearPersona } from "./personas3d.js?v=7a69be4247";
-import { crearPrologo } from "./prologo3d.js?v=7a69be4247";
-import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=7a69be4247";
-import { iluminar } from "./ventana3d.js?v=7a69be4247";
+import { crearEscena } from "./escena3d.js?v=e91434fbc2";
+import { apertura, crearGato } from "./gatos3d.js?v=e91434fbc2";
+import { relleno } from "./peluche.js?v=e91434fbc2";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=e91434fbc2";
+import { crearPrologo } from "./prologo3d.js?v=e91434fbc2";
+import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=e91434fbc2";
+import { iluminar } from "./ventana3d.js?v=e91434fbc2";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -30,7 +30,6 @@ export function crear(lienzo, { vale, decir }) {
   const { escena, grupo, malla, sol } = s;
 
 
-
   escena.background = new THREE.Color("#232a55");
   iluminar(s);
   Object.assign(sol.shadow.camera, { left: -3.4, right: 4.6, top: 3.8, bottom: -2.6 });
@@ -42,7 +41,6 @@ export function crear(lienzo, { vale, decir }) {
   grupo.add(luzArbol, luzTele);
 
   const salon = crearSalon(s, vale.cintas || [], vale.flores);
-
 
 
   const morena = crearPersona("morena");
@@ -59,19 +57,40 @@ export function crear(lienzo, { vale, decir }) {
   negro.raiz.position.set(0, SOFA.asiento, 0.08);
 
   function manta(ancho, bulto) {
-    const g = new THREE.PlaneGeometry(1, 1, 36, 36);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) * 2;
-      const v = p.getY(i) + 0.5;
+    const punto = (u, v, out) => {
       const sobre = Math.min(v / 0.55, 1);
       const cuelga = Math.max(0, v - 0.55) / 0.45;
       const alto = (0.15 + 0.05 * sobre + bulto(u)) * (1 - smoothstep(Math.abs(u), 1 - 0.15 / ancho, 1));
-      g.attributes.uv.setX(i, 0.5 + u * ancho * 1.5);
-      p.setXYZ(i, u * (ancho + 0.02 * v), lerp(0.025 + alto, 0.01, smoothstep(cuelga, 0, 0.25)) - cuelga * 0.26, 0.13 + sobre * 0.31 + Math.sin(Math.min(1, cuelga * 3) * 1.57) * 0.06 + cuelga * 0.012 * Math.sin(u * ancho * 42));
+      const largo = 0.26 * (1 + 0.1 * Math.sin(u * 5.3 + 1)) + Math.abs(u) ** 3 * 0.05;
+      const pliegue = cuelga * (0.016 * Math.sin(u * ancho * 34) + 0.007 * Math.sin(u * ancho * 71 + 1.3)) + sobre * 0.004 * Math.sin(u * ancho * 50);
+      return out.set(
+        u * (ancho + 0.02 * v) + Math.sign(u) * Math.abs(u) ** 3 * cuelga * 0.03,
+        lerp(0.025 + alto, 0.01, smoothstep(cuelga, 0, 0.25)) - cuelga * largo,
+        0.13 + sobre * 0.31 + Math.sin(Math.min(1, cuelga * 3) * 1.57) * 0.06 + pliegue,
+      );
+    };
+    const g = new THREE.PlaneGeometry(1, 1, 48, 40);
+    const p = g.attributes.position;
+    const q = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) * 2;
+      const v = p.getY(i) + 0.5;
+      g.attributes.uv.setXY(i, 0.5 + u * ancho * 2.6, v * 1.9);
+      p.setXYZ(i, ...punto(u, v, q).toArray());
     }
     g.computeVertexNormals();
-    return malla(g, salon.cuadros);
+    const m = malla(g, salon.cuadros);
+    const n = Math.round(ancho * 70);
+    const fleco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0025, 0.0018, 0.03, 4).translate(0, -0.015, 0), new THREE.MeshStandardMaterial({ color: "#f3e6cc", roughness: 0.9 }), n);
+    const o = new THREE.Object3D();
+    for (let k = 0; k < n; k++) {
+      punto(-1 + (2 * (k + 0.5)) / n, 1, o.position);
+      o.rotation.z = Math.sin(k * 2.7) * 0.15;
+      o.updateMatrix();
+      fleco.setMatrixAt(k, o.matrix);
+    }
+    m.add(fleco);
+    return m;
   }
   if (vale.final) {
     manta(0.84, (u) => 0.03 * Math.cos(Math.abs(u) * 7.5 - 3.7)).position.set(0, SOFA.asiento, SOFA.z + 0.02);
@@ -110,7 +129,6 @@ export function crear(lienzo, { vale, decir }) {
       o.scale.setScalar(corazon ? 0.11 : 0.15);
     }
   }
-
 
 
   const plano = (nombre) => { const { a, desde, ancho, alto } = PLANOS[nombre]; return [...a, ...desde, ancho, alto]; };
@@ -167,7 +185,6 @@ export function crear(lienzo, { vale, decir }) {
     prologo.retratar(camSalon);
     prologo.verSalon(false);
   }
-
 
 
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
@@ -462,6 +479,7 @@ export function crear(lienzo, { vale, decir }) {
   function vivir(dt, quieto) {
     ahora = salida ? salida.de.map((v, k) => lerp(v, salida.a[k], salida.u)) : ahora.map((v, k) => damp(v, meta[k], ritmo, dt));
     salon.pintar(quieto ? 0 : reloj, { haciaTele: fase === "tele", aviso: fase === "pregunta" });
+    brilloPelo.value = damp(brilloPelo.value, fase === "tele" ? 0.7 : 0, 3, quieto ? 1 : 1 / 60);
     luzTele.intensity = 3.2 + (quieto ? 0 : Math.sin(reloj * 9) * 0.5 + Math.sin(reloj * 23) * 0.4);
 
     if (vale.final) return acurrucar(dt, quieto);
