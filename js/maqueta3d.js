@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { crearAzar } from "./escena3d.js?v=28e304adcf";
-import { apertura, crearGato } from "./gatos3d.js?v=28e304adcf";
-import { crearHotel, crearLlave, HOTEL } from "./llave3d.js?v=28e304adcf";
-import { relleno } from "./peluche.js?v=28e304adcf";
-import { casilla, dibujarLamina, Recortable } from "./papel.js?v=28e304adcf";
+import { crearAzar } from "./escena3d.js?v=e22184b885";
+import { apertura, crearGato } from "./gatos3d.js?v=e22184b885";
+import { crearHotel, crearLlave, HOTEL } from "./llave3d.js?v=e22184b885";
+import { relleno } from "./peluche.js?v=e22184b885";
+import { casilla, dibujarLamina, Recortable } from "./papel.js?v=e22184b885";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PISO = 0.135;

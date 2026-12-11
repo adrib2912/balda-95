@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=28e304adcf";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=28e304adcf";
-import { crearPersona } from "./personas3d.js?v=28e304adcf";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=e22184b885";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=e22184b885";
+import { crearPersona } from "./personas3d.js?v=e22184b885";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -82,7 +82,31 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     for (const z of [CALLE.z - CALLE.ancho / 2 - 0.12, CALLE.z + CALLE.ancho / 2 + 0.12]) pieza(new THREE.BoxGeometry(w, 0.03, 0.24), ACERA, padre, (x0 + x1) / 2, 0.015, z);
     const rayas = Math.floor(w / 0.42);
     for (let i = 0; i < rayas; i++) pieza(new THREE.BoxGeometry(0.22, 0.004, 0.035), mate("#f3e2a0", { emissive: "#6b5a20", emissiveIntensity: 0.3 }), padre, x0 + 0.21 + i * 0.42, 0.014, CALLE.z);
+    parque(padre, x0, x1);
   };
+  const azarParque = crearAzar(7);
+  const SETO = { z: CALLE.z + CALLE.ancho / 2 + 0.24 + 0.14, alto: 0.1, fondo: 0.12 };
+  function parque(padre, x0, x1) {
+    const trozos = [];
+    for (let x = x0 + 0.1; x < x1 - 0.3; x += 0.95) trozos.push([x + 0.37, Math.min(0.74, x1 - x - 0.1)]);
+    const seto = mate("#2b5238", { flatShading: true });
+    s.copias(new RoundedBoxGeometry(1, 1, 1, 2, 0.25), seto, trozos.length, padre, (o, i) => { o.position.set(trozos[i][0], SETO.alto / 2, SETO.z); o.scale.set(trozos[i][1], SETO.alto, SETO.fondo); }, false);
+    s.copias(new RoundedBoxGeometry(1, 1, 1, 2, 0.3), NIEVE, trozos.length, padre, (o, i) => { o.position.set(trozos[i][0], SETO.alto + 0.002, SETO.z - 0.01); o.scale.set(trozos[i][1] - 0.06, 0.018, SETO.fondo - 0.04); }, false);
+    const matas = [];
+    for (let k = 0; k < 400 && matas.length < (x1 - x0) * 4.5; k++) {
+      const x = azarParque(x0 + 0.2, x1 - 0.2);
+      const z = azarParque(SETO.z + 0.4, 6.5);
+      const t = 0.06 + Math.min(z - SETO.z, 3) * 0.04 + azarParque(0, 0.05);
+      if (matas.some(([a, b, r]) => Math.hypot(a - x, b - z) < (r + t) * 1.3)) continue;
+      matas.push([x, z, t]);
+    }
+    const bola = new THREE.IcosahedronGeometry(1, 1).scale(1, 0.7, 1);
+    s.copias(bola, mate("#2f5a3c", { flatShading: true }), matas.length, padre, (o, i) => { const [x, z, t] = matas[i]; o.position.set(x, t * 0.45, z); o.scale.setScalar(t); o.rotation.y = i; }, false);
+    s.copias(bola, NIEVE, matas.length, padre, (o, i) => { const [x, z, t] = matas[i]; o.position.set(x, t * 0.75, z); o.scale.set(t * 0.8, t * 0.5, t * 0.8); o.rotation.y = i; }, false);
+    const abetitos = [];
+    for (let x = x0 + azarParque(0.3, 0.9); x < x1 - 0.3; x += azarParque(0.45, 0.8)) abetitos.push([x, azarParque(3.0, 6.4), azarParque(0.7, 1.1)]);
+    abetos(padre, abetitos);
+  }
   const solar = new THREE.Group();
   mundo.add(solar);
   const HUECO = 1.5;
@@ -538,7 +562,31 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       pon(new THREE.CylinderGeometry(0.012, 0.025, 1.3, 6), mate("#e8e4e4"), x, 3.82, z);
       remate(x, 4.5, z);
     }
-    pon(new THREE.PlaneGeometry(46, 8).rotateX(-Math.PI / 2), mate("#4b4d8a"), -1, -0.02, -8.1);
+    {
+      const az = crearAzar(23);
+      const casas = [];
+      for (let k = 0; k < 900 && casas.length < 170; k++) {
+        const z = az(-4.35, -6.8);
+        const x = az(-16, 14);
+        const w = az(0.35, 0.8);
+        const d = az(0.3, 0.5);
+        const h = az(0.2, 0.42) + (-4.35 - z) * 0.12;
+        if (casas.some(([a, b, c, , e]) => Math.abs(a - x) < (c + w) / 2 + 0.04 && Math.abs(b - z) < (e + d) / 2 + 0.04)) continue;
+        casas.push([x, z, w, h, d]);
+      }
+      const cuerpo = conVentanas(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0.65, 0.4);
+      s.copias(cuerpo, piel, casas.length, horizonte, (o, i) => { const [x, z, w, h, d] = casas[i]; o.position.set(x, 0, z); o.scale.set(w, h, d); }, false);
+      s.copias(new THREE.BoxGeometry(1, 1, 1), NIEVE, casas.length, horizonte, (o, i) => { const [x, z, w, h, d] = casas[i]; o.position.set(x, h + 0.012, z); o.scale.set(w + 0.03, 0.025, d + 0.03); }, false);
+      const arboles = [];
+      for (let k = 0; k < 600 && arboles.length < 60; k++) {
+        const x = az(-16, 14);
+        const z = az(-4.3, -6.2);
+        if (casas.some(([a, b, c, , e]) => Math.abs(a - x) < c / 2 + 0.1 && Math.abs(b - z) < e / 2 + 0.1)) continue;
+        arboles.push([x, z, az(0.6, 0.95)]);
+      }
+      abetos(horizonte, arboles);
+    }
+    pon(new THREE.PlaneGeometry(46, 8).rotateX(-Math.PI / 2), mate("#aab0dc", { roughness: 0.95, emissive: "#4a5490", emissiveIntensity: 0.25 }), -1, -0.02, -8.1);
     const n = 260;
     const p = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) p.set([azar(-16, 14), 0.04, azar(-4.3, -11)], i * 3);

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { crearAzar, juntar } from "./escena3d.js?v=28e304adcf";
+import { crearAzar, juntar } from "./escena3d.js?v=e22184b885";
 
 const FLORES = 18;
 const TANDAS = 6;

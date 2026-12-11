@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=28e304adcf";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=e22184b885";
 
 const escenario = $("escenario");
 let renderer;
