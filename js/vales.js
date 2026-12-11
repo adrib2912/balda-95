@@ -1,4 +1,4 @@
-import { pintarFruta } from "./frutas.js?v=e91434fbc2";
+import { pintarFruta } from "./frutas.js?v=a43432507c";
 
 const [ANCHO, ALTO] = [960, 480];
 const COLORES = {

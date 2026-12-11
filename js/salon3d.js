@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=e91434fbc2";
-import { apertura, crearGato } from "./gatos3d.js?v=e91434fbc2";
-import { relleno } from "./peluche.js?v=e91434fbc2";
-import { brilloPelo, crearPersona } from "./personas3d.js?v=e91434fbc2";
-import { crearPrologo } from "./prologo3d.js?v=e91434fbc2";
-import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=e91434fbc2";
-import { iluminar } from "./ventana3d.js?v=e91434fbc2";
+import { crearEscena } from "./escena3d.js?v=a43432507c";
+import { apertura, crearGato } from "./gatos3d.js?v=a43432507c";
+import { relleno } from "./peluche.js?v=a43432507c";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=a43432507c";
+import { crearPrologo } from "./prologo3d.js?v=a43432507c";
+import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=a43432507c";
+import { iluminar } from "./ventana3d.js?v=a43432507c";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -347,12 +347,15 @@ export function crear(lienzo, { vale, decir }) {
       const r = g.raiz;
       const u = quieto ? 1 : smoothstep(t, 1.9, 2.9);
       r.position.lerpVectors(desde, hasta, u);
-      r.position.y += Math.sin(u * Math.PI) * 0.3 + baila * Math.abs(Math.sin(b + lado)) * 0.07;
-      r.scale.setScalar(lerp(0.52, 0.6, u));
+      const s = Math.abs(Math.sin(b + lado));
+      const aire = baila * Math.max(0, (s - 0.3) / 0.7);
+      const aplasta = baila * Math.max(0, 1 - s / 0.3);
+      r.position.y += Math.sin(u * Math.PI) * 0.3 + Math.sqrt(aire) * 0.16;
+      const k = lerp(0.52, 0.6, u);
+      r.scale.set(k * (1 + aplasta * 0.1), k * (1 - aplasta * 0.14 + aire * 0.07), k * (1 + aplasta * 0.1));
       r.rotation.set(0, lado * -0.35 + (parte === 3 ? smoothstep(enParte, 0.3, 0.7) * Math.PI * 2 * -lado : 0), Math.sin(b / 2) * 0.14 * baila);
       g.pintar(dt, reloj + (lado > 0 ? 3 : 0), {
         objetivo: mirarA.set(0, 0.6, 3), habla: 0, cara: "ilusion", feliz: Math.sin(b * 0.5 + lado) > 0, inclina: Math.sin(b) * 0.15, rapidez: 4, quieto,
-        saluda: baila,
       });
     }
   }

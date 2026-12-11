@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { seguirCalidad } from "./escena3d.js?v=e91434fbc2";
+import { seguirCalidad } from "./escena3d.js?v=a43432507c";
 
 
 export const elipsoide = (p, x, y, z, a, b, c) => {
