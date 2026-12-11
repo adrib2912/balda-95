@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=6470871e96";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=6470871e96";
-import { crearPersona } from "./personas3d.js?v=6470871e96";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=96fb232e53";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=96fb232e53";
+import { crearPersona } from "./personas3d.js?v=96fb232e53";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };

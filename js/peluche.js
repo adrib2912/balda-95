@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { seguirCalidad } from "./escena3d.js?v=6470871e96";
+import { seguirCalidad } from "./escena3d.js?v=96fb232e53";
 
 
 export const elipsoide = (p, x, y, z, a, b, c) => {
@@ -88,16 +88,17 @@ export function moldear(distancia, min, max, paso, pintar) {
 
 
 export const relleno = { value: 0.52 };
+export const contraluz = { value: 0 };
 function materialPelo(densidad, raiz, cuantas) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { relleno, cuantas });
+    Object.assign(s.uniforms, { relleno, contraluz, cuantas });
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float orden; uniform float cuantas; attribute float largo; attribute vec3 pelo; varying float vCapa; varying vec3 vPelo;")
       .replace("#include <begin_vertex>", "float capa = orden / cuantas; vec3 transformed = position + largo * (capa * normal + capa * capa * vec3(0.0, -0.45, 0.0)); vCapa = capa; vPelo = pelo;");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", `#include <common>
-        uniform float relleno; varying float vCapa; varying vec3 vPelo;
+        uniform float relleno; uniform float contraluz; varying float vCapa; varying vec3 vPelo;
         vec3 azar3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
         vec3 sitio = vPelo * ${densidad.toFixed(1)} + 200.0 + 0.45 * sin(vPelo.zxy * ${(densidad * 0.83).toFixed(1)});
@@ -105,7 +106,7 @@ function materialPelo(densidad, raiz, cuantas) {
         float alto = 0.45 + 0.55 * suerte.x;
         if (vCapa > 0.0 && length(fract(sitio) - 0.5 - 0.3 * (suerte - 0.5)) > 0.72 * (1.0 - vCapa / alto)) discard;
         diffuseColor.rgb *= mix(${raiz.toFixed(2)}, 1.08, vCapa) * (0.93 + 0.14 * suerte.y);`)
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * relleno * mix(vec3(0.94, 0.86, 0.88), vec3(0.96, 1.0, 1.06), normalize(vNormal).y * 0.5 + 0.5);");
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * relleno * mix(vec3(0.94, 0.86, 0.88), vec3(0.96, 1.0, 1.06), normalize(vNormal).y * 0.5 + 0.5);\nif (contraluz > 0.0) { float borde = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += vec3(1.0, 0.78, 0.5) * contraluz * borde * borde * (0.45 + 0.55 * vCapa); }");
   };
   m.customProgramCacheKey = () => `pelo${densidad}/${raiz}`;
   return m;

@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=6470871e96";
-import { crearPersona } from "./personas3d.js?v=6470871e96";
-import { relleno } from "./peluche.js?v=6470871e96";
+import { Recortable } from "./papel.js?v=96fb232e53";
+import { crearPersona } from "./personas3d.js?v=96fb232e53";
+import { contraluz, relleno } from "./peluche.js?v=96fb232e53";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const suaviza = (u) => u * u * (3 - 2 * u);
@@ -120,6 +120,7 @@ export function crearLlave({ hotel, detalle }) {
       const centro = ARRANCA.clone().multiplyScalar(escala).applyQuaternion(raiz.quaternion);
       const sobre = new THREE.Vector3(0, lerp(0.025, -0.012, mete), 0.004).applyQuaternion(recto);
       raiz.position.lerp(centro.negate().add(cerradura).add(sobre), u);
+      raiz.position.y -= Math.sin(u * Math.PI) * 0.22 * (1 - mete);
     },
   };
 }
@@ -184,8 +185,9 @@ function crearRetrato(renderer, nombre, lado) {
     p.manos[dentro].getWorldPosition(mano);
     copa.position.copy(mano).add(new THREE.Vector3(0, -0.03, 0.03));
     copa.rotation.z = brinda * lado * 0.25;
-    const antes = { color: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), relleno: relleno.value, rt: renderer.getRenderTarget() };
+    const antes = { color: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), relleno: relleno.value, contraluz: contraluz.value, rt: renderer.getRenderTarget() };
     relleno.value = 0.45;
+    contraluz.value = 0;
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(rt);
     renderer.clear();
@@ -193,6 +195,7 @@ function crearRetrato(renderer, nombre, lado) {
     renderer.setRenderTarget(antes.rt);
     renderer.setClearColor(antes.color, antes.alfa);
     relleno.value = antes.relleno;
+    contraluz.value = antes.contraluz;
   }
   pintar(1, 0, { quieto: true });
   p.manos[fuera].getWorldPosition(reposo);
@@ -246,19 +249,18 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
       if (brilla) luces.push([px(x - an / 2), py(y + al), an * K, al * K, brilla]);
     };
     const filas = [0.13, 0.2, 0.27, 0.34, 0.41, 0.48];
-    const cols = [-0.31, -0.262, -0.214, -0.166];
+    const cols = [-0.31, -0.262, -0.214];
     filas.forEach((y, j) => cols.forEach((x, i) => ventana(x, y, 0.024, 0.028, (i * 3 + j) % 5 === 1 ? 0.8 : (i + j) % 4 === 0 ? 0.5 : 0)));
     c.strokeStyle = "#f6f3ec";
     c.lineWidth = 6;
-    for (const x of [-0.335, -0.286, -0.238, -0.19, -0.142]) { c.beginPath(); c.moveTo(px(x), py(0.53)); c.lineTo(px(x), py(0.1)); c.stroke(); }
-    for (const y of [...filas.map((y) => y - 0.012), 0.53]) { c.beginPath(); c.moveTo(px(-0.335), py(y)); c.lineTo(px(-0.142), py(y)); c.stroke(); }
+    for (const x of [-0.335, -0.286, -0.238, -0.19]) { c.beginPath(); c.moveTo(px(x), py(0.53)); c.lineTo(px(x), py(0.1)); c.stroke(); }
+    for (const y of [...filas.map((y) => y - 0.012), 0.53]) { c.beginPath(); c.moveTo(px(-0.335), py(y)); c.lineTo(px(-0.19), py(y)); c.stroke(); }
     c.strokeStyle = TINTA;
     for (const [x, y] of [[0.16, 0.42], [0.16, 0.3], [0.3, 0.42], [0.3, 0.3], [0.23, 0.48]]) ventana(x, y, 0.022, 0.05, x === 0.3 && y === 0.42 ? 0.9 : x === 0.16 && y === 0.3 ? 0.6 : 0);
     c.fillStyle = "#3a1d14";
     c.textAlign = "left";
     c.font = '800 15px "Cabinet Grotesk", system-ui, sans-serif';
-    ["BAÑOS ÁRABES", "SALUD Y BELLEZA", "PISCINA"].forEach((l, i) => c.fillText(l, px(0.135), py(0.235) + i * 19));
-    ["CONGRESOS", "CONVENCIONES"].forEach((l, i) => c.fillText(l, px(0.245), py(0.235) + i * 19));
+    ["BAÑOS ÁRABES", "SALUD Y BELLEZA", "PISCINA", "", "CONGRESOS", "CONVENCIONES"].forEach((l, i) => c.fillText(l, px(0.185), py(0.255) + i * 17));
     caja("#33505f", 0, py(0.1), PW, 0.1 * K, 4);
     const brillo = c.createLinearGradient(0, py(0.1), PW, PH);
     brillo.addColorStop(0, "#9fd0e033");
@@ -329,6 +331,29 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
   const led = new THREE.MeshBasicMaterial({ color: "#ff2b2b" });
   poner(new THREE.SphereGeometry(0.0035, 12, 8), led, 0, -0.02, 0.011, lector);
   const [rojo, verde] = [new THREE.Color("#ff2b2b"), new THREE.Color("#2bff6a")];
+
+  const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
+  poner(new THREE.BoxGeometry(0.16, 0.008, 0.045), lambert("#5c2a20"), 0, 0.116, F + 0.022);
+  const tira = lambert("#ffe2a8", { emissive: "#ffb24c", emissiveIntensity: 0 });
+  poner(new THREE.BoxGeometry(0.15, 0.002, 0.004), tira, 0, 0.1115, F + 0.042);
+  poner(new THREE.BoxGeometry(0.075, 0.002, 0.13), lambert("#9c1f2e"), 0, 0.0092, F + 0.067);
+  for (const x of [-0.034, 0.034]) poner(new THREE.BoxGeometry(0.004, 0.0024, 0.13), lambert("#d9b25a"), x, 0.0094, F + 0.067);
+  for (const x of [-0.135, 0.135]) {
+    poner(new THREE.CylinderGeometry(0.014, 0.011, 0.024, 16), lambert("#b8582e"), x, 0.02, F + 0.03);
+    poner(new THREE.CylinderGeometry(0.0145, 0.0145, 0.003, 16), lambert("#9a4524"), x, 0.0325, F + 0.03);
+    poner(new THREE.CylinderGeometry(0.0018, 0.0025, 0.032, 6), lambert("#6b4a35"), x, 0.048, F + 0.03);
+    for (const [dx, dy, r] of [[0, 0.062, 0.02], [-0.011, 0.055, 0.013], [0.011, 0.057, 0.014]]) poner(new THREE.IcosahedronGeometry(r, 1).scale(1, 0.8, 1), lambert("#5e7a4a", { flatShading: true }), x + dx, dy + 0.008, F + 0.03);
+  }
+  const farolillo = lambert("#fff0c8", { emissive: "#ffb24c", emissiveIntensity: 0 });
+  const hierro = lambert("#23201e");
+  const matBrillo = new THREE.MeshBasicMaterial({ map: halo, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, color: "#ffb866" });
+  for (const x of [-0.1, 0.1]) {
+    poner(new THREE.BoxGeometry(0.004, 0.004, 0.012), hierro, x, 0.084, F + 0.006);
+    poner(new THREE.BoxGeometry(0.011, 0.016, 0.011), farolillo, x, 0.075, F + 0.013);
+    poner(new THREE.ConeGeometry(0.01, 0.008, 4).rotateY(Math.PI / 4), hierro, x, 0.087, F + 0.013);
+    poner(new THREE.PlaneGeometry(0.08, 0.08), matBrillo, x, 0.075, F + 0.004);
+  }
+  const charco = poner(new THREE.PlaneGeometry(0.26, 0.16).rotateX(-Math.PI / 2), matBrillo.clone(), 0, 0.0098, F + 0.07);
 
   const rotulo = textura(1200, 300, (c) => {
     c.fillStyle = "#6e1f22";
@@ -577,15 +602,19 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
   return {
     raiz,
     cerradura: (v) => raiz.localToWorld(v.copy(cerradura)),
-    pintar(noche, t, reloj, nombre, { quien, habla, cara, caraOtra, brindis, quieto }) {
+    pintar(noche, t, reloj, nombre, { quien, habla, cara, caraOtra, brindis, quieto, lejos = 0 }) {
       led.color.copy(t > -0.75 ? verde : rojo);
       const abre = quieto ? (t > 0 ? 1 : 0) : smoothstep(t, -0.1, 0.9);
       for (const { hoja, l } of puertas) hoja.position.set(l * (0.025 + abre * 0.044), 0, F + 0.006);
       letrero.visible = nombre > 0;
-      letrero.scale.y = Math.max(0.001, nombre);
+      const k = 1 + 0.6 * lejos;
+      letrero.scale.set(k, Math.max(0.001, nombre) * k, k);
       if (llegan.length) andarDentro(t, reloj, quieto);
       t -= llegan.length ? HOTEL.entran : 0;
       matFachada.emissiveIntensity = noche * 1.1;
+      farolillo.emissiveIntensity = tira.emissiveIntensity = 0.3 + noche * 1.2;
+      matBrillo.opacity = noche * 0.55;
+      charco.material.opacity = noche * (0.5 + abre * 0.4);
       matRotulo.emissiveIntensity = noche * 0.75;
       const luz = t < 0.35 ? 0 : t < 0.43 ? 0.7 : t < 0.55 ? 0.1 : smoothstep(t, 0.55, 1);
       matCuarto.color.lerpColors(apagado, encendido, luz);

@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=6470871e96";
-import { crearAvalancha } from "./fruta3d.js?v=6470871e96";
-import { crearGatos } from "./gatos3d.js?v=6470871e96";
-import { crearMaqueta } from "./maqueta3d.js?v=6470871e96";
-import { crearTragaperras } from "./tragaperras3d.js?v=6470871e96";
+import { crearEscena } from "./escena3d.js?v=96fb232e53";
+import { crearAvalancha } from "./fruta3d.js?v=96fb232e53";
+import { crearGatos } from "./gatos3d.js?v=96fb232e53";
+import { crearMaqueta } from "./maqueta3d.js?v=96fb232e53";
+import { contraluz } from "./peluche.js?v=96fb232e53";
+import { crearTragaperras } from "./tragaperras3d.js?v=96fb232e53";
 
 const SUELO = -0.9;
 const PLANOS = {
@@ -40,7 +41,6 @@ export function crear(lienzo, { vale, decir }) {
   }
 
 
-
   let charla = null;
   let musicaPedida = false;
   function conversar(lineas, quien, alAcabar) {
@@ -63,7 +63,6 @@ export function crear(lienzo, { vale, decir }) {
     decir(null);
     alAcabar();
   }
-
 
 
   let cerca = false;
@@ -98,7 +97,6 @@ export function crear(lienzo, { vale, decir }) {
     if (mango && !cerca) acercarse();
     return mango;
   };
-
 
 
   let hotel = "";
@@ -243,7 +241,7 @@ export function crear(lienzo, { vale, decir }) {
   }
 
   return {
-    activar: s.activar,
+    activar: (si) => { if (!si) contraluz.value = 0; return s.activar(si); },
     calentar: s.calentar,
     bajarNota() {
       if (!vale.llave || fase !== "fin") return false;

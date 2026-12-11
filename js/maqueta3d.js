@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { crearAzar } from "./escena3d.js?v=6470871e96";
-import { apertura, crearGato } from "./gatos3d.js?v=6470871e96";
-import { crearHotel, crearLlave, HOTEL } from "./llave3d.js?v=6470871e96";
-import { relleno } from "./peluche.js?v=6470871e96";
-import { casilla, dibujarLamina, Recortable } from "./papel.js?v=6470871e96";
+import { crearAzar } from "./escena3d.js?v=96fb232e53";
+import { apertura, crearGato } from "./gatos3d.js?v=96fb232e53";
+import { crearHotel, crearLlave, HOTEL } from "./llave3d.js?v=96fb232e53";
+import { contraluz, relleno } from "./peluche.js?v=96fb232e53";
+import { casilla, dibujarLamina, Recortable } from "./papel.js?v=96fb232e53";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PISO = 0.135;
@@ -158,6 +158,52 @@ export function crearMaqueta(s, llave) {
   const mesa = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), mesaMat);
   mesa.receiveShadow = true;
   raiz.add(mesa);
+
+  {
+    const az = crearAzar(77);
+    const dentro = (x, z) => Math.abs(x) < 6.3 && z > -5.05 && z < 4.6;
+    const pos = [];
+    const col = [];
+    const uv = [];
+    const c = new THREE.Color();
+    const TONOS = ["#a9b26a", "#c9b77a", "#8fa05a", "#d8c08a", "#7d9455", "#b7a86e", "#9aa865", "#c4a46a"];
+    const olivos = [];
+    const cortijos = [];
+    for (let x = -15; x < 15; x += 0.8) for (let z = -15; z < 6; z += 0.6) {
+      const [w, d] = [0.8 - 0.05, 0.6 - 0.05];
+      const [cx, cz] = [x + w / 2 + az(-0.05, 0.05), z + d / 2 + az(-0.05, 0.05)];
+      if (dentro(cx, cz) || dentro(x, z) || dentro(x + w, z + d)) continue;
+      c.set(TONOS[Math.floor(az(0, TONOS.length))]).offsetHSL(0, 0, az(-0.03, 0.03));
+      const g = az(-0.12, 0.12);
+      const esq = [[-w / 2, -d / 2], [w / 2, -d / 2 + g * 0.3], [w / 2, d / 2], [-w / 2, d / 2 - g * 0.3]];
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        const [ex, ez] = esq[k];
+        pos.push(cx + ex, 0.004, cz + ez);
+        col.push(c.r, c.g, c.b);
+        uv.push((cx + ex) * 0.6, (cz + ez) * 0.6);
+      }
+      if (az() < 0.35) for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) olivos.push([cx + i * 0.14, cz + j * 0.17, az(0.8, 1.2)]);
+      else if (az() < 0.05) cortijos.push([cx, cz, az(0, Math.PI)]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.computeVertexNormals();
+    const vega = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: grano }));
+    vega.receiveShadow = true;
+    raiz.add(vega);
+    const copas = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.045, 0).scale(1, 0.75, 1), new THREE.MeshLambertMaterial({ color: "#4f6a3a", flatShading: true }), olivos.length);
+    const o = new THREE.Object3D();
+    olivos.forEach(([x, z, t], i) => { o.position.set(x, 0.035 * t, z); o.scale.setScalar(t); o.rotation.y = i; o.updateMatrix(); copas.setMatrixAt(i, o.matrix); });
+    copas.castShadow = true;
+    raiz.add(copas);
+    const blancas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.1, 0.14).translate(0, 0.05, 0), new THREE.MeshLambertMaterial({ color: "#f4efe4" }), cortijos.length);
+    const tejas = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 0.5, 0.85).translate(0, 0.125, 0), new THREE.MeshLambertMaterial({ color: "#b8582e" }), cortijos.length);
+    cortijos.forEach(([x, z, r], i) => { o.position.set(x, 0, z); o.scale.setScalar(1); o.rotation.set(0, r, 0); o.updateMatrix(); blancas.setMatrixAt(i, o.matrix); tejas.setMatrixAt(i, o.matrix); });
+    blancas.castShadow = tejas.castShadow = true;
+    raiz.add(blancas, tejas);
+  }
 
 
 
@@ -543,7 +589,7 @@ export function crearMaqueta(s, llave) {
     if (tLlave >= 0) tLlave += dt;
     if (tViaje >= 0) tViaje += dt;
     if (tBrindis >= 0) tBrindis += dt;
-    elHotel.pintar(n, tViaje - PUERTA, quieto ? 0 : t, resorte(tLlave - 1), { quien: charla?.linea.gato, habla: apertura(charla?.dicho), cara: charla?.linea.cara, caraOtra: charla?.linea.caraOtro, brindis: tBrindis, quieto });
+    elHotel.pintar(n, tViaje - PUERTA, quieto ? 0 : t, resorte(tLlave - 1), { quien: charla?.linea.gato, habla: apertura(charla?.dicho), cara: charla?.linea.cara, caraOtra: charla?.linea.caraOtro, brindis: tBrindis, quieto, lejos: 1 - llegada() });
     if (tViaje > PUERTA - 0.15 && !sonoPuerta) {
       sonoPuerta = true;
       ruido.cerradura();
@@ -681,6 +727,7 @@ export function crearMaqueta(s, llave) {
         else objetivo.set(-0.35, 1.75, -3);
         gato.pintar(dt, t, { objetivo, habla: suya ? apertura(charla.dicho) : 0, cara, feliz: false, quieto, inclina: lado * (charla ? 0.05 : 0.2 * juntos), rapidez: 4 });
       }
+      contraluz.value = gatos[1].gato.raiz.visible ? lerp(0.3, 0.75, n) + tarde * 0.15 : 0;
     },
     filmar(camara, giro) {
       if (aspecto !== camara.aspect) {
