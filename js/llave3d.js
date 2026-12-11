@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=cc6078856c";
-import { crearPersona } from "./personas3d.js?v=cc6078856c";
-import { relleno } from "./peluche.js?v=cc6078856c";
+import { Recortable } from "./papel.js?v=28e304adcf";
+import { crearPersona } from "./personas3d.js?v=28e304adcf";
+import { relleno } from "./peluche.js?v=28e304adcf";
 
-const { clamp, lerp, smoothstep } = THREE.MathUtils;
+const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
+const suaviza = (u) => u * u * (3 - 2 * u);
 const TINTA = "#4b3527";
 const rebote = (t, f = 6.5) => (t <= 0 ? 0 : 1 - Math.exp(-3.6 * t) * Math.cos(f * t));
 
@@ -144,9 +145,13 @@ function crearRetrato(renderer, nombre, lado) {
   copa.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 8).translate(0, 0.045, 0), vidrio));
   escena.add(copa);
   const dentro = lado < 0 ? 1 : 0;
-  const meta = new THREE.Vector3(-lado * 0.42, 0.47, 0.4);
+  const fuera = 1 - dentro;
+  const meta = new THREE.Vector3();
+  const gesto = new THREE.Vector3();
+  const reposo = new THREE.Vector3();
   const manos = [null, null];
   manos[dentro] = meta;
+  let charla = 0;
   const aLaOtra = new THREE.Vector3(-lado * 1.2, 0.95, 3);
   const aNosotros = new THREE.Vector3(-lado * 0.3, 0.95, 4);
   const mirar = aLaOtra.clone();
@@ -164,7 +169,17 @@ function crearRetrato(renderer, nombre, lado) {
       else if (u < 6) mirar.copy(aNosotros);
       else { mirar.copy(aLaOtra); timida = Math.sin(((u - 6) / 2) * Math.PI); }
     }
-    p.pintar(dt, reloj, { objetivo: mirar, habla, cara, feliz, timida, inclina: Math.sin(reloj * 0.9 + lado) * 0.04 + (brinda + acerca * 0.6) * lado * -0.08, depie: 1, quieto, manos, pesoManos: 1 });
+    const junta = quieto ? 0 : brinda + acerca * 0.6;
+    const mece = quieto ? 0 : Math.sin(reloj * 0.8 + lado * 1.7);
+    p.raiz.rotation.set(0, -lado * 0.35 + mece * 0.07 + (hablaOtra ? -lado * 0.06 : 0), lado * 0.07 * junta + Math.sin(reloj * 0.6 + lado) * 0.02 * (quieto ? 0 : 1));
+    p.raiz.position.x = -lado * 0.035 * junta;
+    meta.set(-lado * (0.42 + 0.07 * brinda), 0.47 + 0.07 * brinda + (quieto ? 0 : Math.sin(reloj * 1.1 + lado) * 0.012), 0.4);
+    charla = quieto ? 0 : damp(charla, habla > 0.05 ? 1 : 0, habla > 0.05 ? 5 : 1.6, dt);
+    if (charla > 0.01) {
+      gesto.set(lado * 0.24 + Math.sin(reloj * 2.3) * 0.03, 0.43 + Math.sin(reloj * 3.1 + 1) * 0.04, 0.42);
+      manos[fuera] = gesto.lerpVectors(reposo, gesto, suaviza(charla));
+    } else manos[fuera] = null;
+    p.pintar(dt, reloj, { objetivo: mirar, habla, cara, feliz, timida, inclina: Math.sin(reloj * 0.9 + lado) * 0.04 + junta * lado * -0.06, depie: 1, quieto, manos, pesoManos: 1 });
     p.raiz.updateMatrixWorld(true);
     p.manos[dentro].getWorldPosition(mano);
     copa.position.copy(mano).add(new THREE.Vector3(0, -0.03, 0.03));
@@ -180,6 +195,7 @@ function crearRetrato(renderer, nombre, lado) {
     relleno.value = antes.relleno;
   }
   pintar(1, 0, { quieto: true });
+  p.manos[fuera].getWorldPosition(reposo);
   return {
     textura: rt.texture,
     pintar(reloj, opciones) {
@@ -511,35 +527,6 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
   const matCorazon = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(96, 96, (c) => { c.fillStyle = "#ff4f74"; corazon(c, 48, 52, 24); }) });
   const corazones = Array.from({ length: 7 }, (_, i) => poner(new THREE.PlaneGeometry(0.04, 0.04), matCorazon, 0, 0, F + 0.03 + i * 0.001));
 
-  const cartel = new THREE.Group();
-  cartel.position.set(0.055, suite - VENTANA.h / 2 - 0.008, F + 0.03);
-  raiz.add(cartel);
-  {
-    const dibujo = textura(320, 200, (c) => {
-      c.fillStyle = "#fff6e4";
-      c.beginPath(); c.roundRect(6, 30, 308, 164, 26); c.fill();
-      c.strokeStyle = TINTA; c.lineWidth = 6; c.stroke();
-      c.beginPath(); c.moveTo(60, 34); c.lineTo(160, 4); c.lineTo(260, 34); c.stroke();
-      c.fillStyle = "#ffffff";
-      c.beginPath(); c.moveTo(34, 72); c.lineTo(96, 72); c.lineTo(90, 122); c.quadraticCurveTo(65, 134, 40, 122); c.closePath(); c.fill(); c.stroke();
-      c.beginPath(); c.arc(100, 92, 11, -1.3, 1.3); c.stroke();
-      c.fillStyle = "#7a4a2a"; c.fillRect(40, 76, 50, 9);
-      c.strokeStyle = "#b9a48f"; c.lineWidth = 4;
-      for (const x of [52, 70]) { c.beginPath(); c.moveTo(x, 66); c.bezierCurveTo(x - 8, 56, x + 8, 50, x, 40); c.stroke(); }
-      c.fillStyle = "#e9a449"; c.strokeStyle = TINTA; c.lineWidth = 5;
-      c.beginPath(); c.ellipse(232, 98, 56, 30, 0, Math.PI, 0); c.quadraticCurveTo(232, 120, 176, 98); c.fill(); c.stroke();
-      c.strokeStyle = "#b86d22"; c.lineWidth = 4;
-      for (const x of [206, 232, 258]) { c.beginPath(); c.moveTo(x, 72); c.quadraticCurveTo(x + 6, 92, x, 108); c.stroke(); }
-      c.fillStyle = TINTA;
-      c.textAlign = "center";
-      c.font = '800 30px "Cabinet Grotesk", system-ui, sans-serif';
-      c.fillText("Desayuno", 160, 150);
-      c.font = '800 32px "Cabinet Grotesk", system-ui, sans-serif';
-      c.fillText("incluido", 160, 186);
-    });
-    cartel.add(new THREE.Mesh(new THREE.PlaneGeometry(0.088, 0.055).translate(0, -0.0275, 0), new THREE.MeshBasicMaterial({ map: dibujo, transparent: true, alphaTest: 0.1 })));
-  }
-  cartel.visible = false;
 
   const PEQUE = 0.048;
   const llegan = [];
@@ -605,7 +592,8 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
       matHalo.opacity = luz * 0.42;
       const b = quieto ? 9 : brindis;
       for (const { m, l, mapas, retrato, nombre: suyo } of ellas) {
-        const sube = clamp(rebote((t - 1.3 - (l > 0 ? 0.3 : 0)) * 1.2), 0, 1.2);
+        const llega = clamp((t - 1.3 - (l > 0 ? 0.3 : 0)) / 0.75, 0, 1);
+        const sube = 1 - (1 - llega) ** 3;
         const suya = quien === suyo;
         const choca = brindis < 0 ? 0 : smoothstep(b, 0.75, 1.15) * (1 - 0.6 * smoothstep(b, 1.5, 2.2));
         m.visible = sube > 0;
@@ -615,14 +603,11 @@ export function crearHotel({ hotel }, { casas, halo, renderer }) {
           retrato.pintar(reloj, { habla: suya ? habla : 0, cara: (suya ? cara : caraOtra) || "ilusion", feliz: brinda > 0.5, hablaOtra: !!quien && !suya, brinda, quieto, libre: !quien });
         }
         m.position.x = l * (0.056 - choca * 0.004);
-        m.position.y = suite - VENTANA.h / 2 - 0.107 + sube * 0.1 + Math.sin(reloj * 2 + l) * 0.001 + (suya ? habla * 0.003 : 0);
-        m.rotation.z = l * (0.02 + choca * 0.09 + Math.sin(reloj * 1.3) * 0.015);
+        m.position.y = suite - VENTANA.h / 2 - 0.107 + sube * 0.1;
+        m.rotation.z = retrato ? 0 : l * (0.02 + choca * 0.09 + Math.sin(reloj * 1.3) * 0.015);
       }
       cava.visible = t > 1.2;
       cava.scale.setScalar(Math.max(0.001, rebote((t - 1.8) * 1.3)));
-      cartel.visible = t > 2.6;
-      cartel.scale.setScalar(Math.max(0.001, clamp(rebote((t - 2.6) * 1.4), 0, 1.2)));
-      cartel.rotation.z = quieto ? 0 : Math.sin(reloj * 1.7) * 0.06 * (1 + 2 * Math.exp(-(t - 2.6) * 1.5));
       corazones.forEach((m, i) => {
         const u = ((b - 1.4) * 0.34 + 1 - i / 7) % 1;
         m.visible = brindis >= 0 && b > 1.4 + i * 0.4;

@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { crearAzar, muelle } from "./escena3d.js?v=cc6078856c";
-import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=cc6078856c";
-import { crearGranada } from "./fruta3d.js?v=cc6078856c";
-import { textura } from "./tragaperras3d.js?v=cc6078856c";
+import { crearAzar, muelle } from "./escena3d.js?v=28e304adcf";
+import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=28e304adcf";
+import { crearGranada } from "./fruta3d.js?v=28e304adcf";
+import { textura } from "./tragaperras3d.js?v=28e304adcf";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PELAJES = {

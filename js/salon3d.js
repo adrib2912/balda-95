@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=cc6078856c";
-import { apertura, crearGato } from "./gatos3d.js?v=cc6078856c";
-import { relleno } from "./peluche.js?v=cc6078856c";
-import { crearPersona } from "./personas3d.js?v=cc6078856c";
-import { crearPrologo } from "./prologo3d.js?v=cc6078856c";
-import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=cc6078856c";
-import { iluminar } from "./ventana3d.js?v=cc6078856c";
+import { crearEscena } from "./escena3d.js?v=28e304adcf";
+import { apertura, crearGato } from "./gatos3d.js?v=28e304adcf";
+import { relleno } from "./peluche.js?v=28e304adcf";
+import { crearPersona } from "./personas3d.js?v=28e304adcf";
+import { crearPrologo } from "./prologo3d.js?v=28e304adcf";
+import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=28e304adcf";
+import { iluminar } from "./ventana3d.js?v=28e304adcf";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -30,6 +30,7 @@ export function crear(lienzo, { vale, decir }) {
   const { escena, grupo, malla, sol } = s;
 
 
+
   escena.background = new THREE.Color("#232a55");
   iluminar(s);
   Object.assign(sol.shadow.camera, { left: -3.4, right: 4.6, top: 3.8, bottom: -2.6 });
@@ -41,6 +42,7 @@ export function crear(lienzo, { vale, decir }) {
   grupo.add(luzArbol, luzTele);
 
   const salon = crearSalon(s, vale.cintas || [], vale.flores);
+
 
 
   const morena = crearPersona("morena");
@@ -110,6 +112,7 @@ export function crear(lienzo, { vale, decir }) {
   }
 
 
+
   const plano = (nombre) => { const { a, desde, ancho, alto } = PLANOS[nombre]; return [...a, ...desde, ancho, alto]; };
   let ahora = plano(vale.final ? "radio" : "tele");
   let meta = plano(vale.final ? "radio" : "teleCerca");
@@ -164,6 +167,7 @@ export function crear(lienzo, { vale, decir }) {
     prologo.retratar(camSalon);
     prologo.verSalon(false);
   }
+
 
 
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));

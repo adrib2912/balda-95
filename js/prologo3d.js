@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=cc6078856c";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=cc6078856c";
-import { crearPersona } from "./personas3d.js?v=cc6078856c";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=28e304adcf";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=28e304adcf";
+import { crearPersona } from "./personas3d.js?v=28e304adcf";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1050,7 +1050,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     const plata = mate("#d3d7de", { metalness: 0.85, roughness: 0.22 });
     const cromo = mate("#e2e6ee", { metalness: 0.9, roughness: 0.15 });
     const HUECO = [[0.2, 0.118], [0.2, 0.32], [-0.2, 0.32], [-0.2, 0.118]];
-    pieza(perfil([[-0.6, 0.1, 0.03], [0.6, 0.1, 0.03], [0.655, 0.15, 0.05], [0.66, 0.235, 0.07], [0.6, 0.29, 0.1], [0.24, 0.335, 0.05], [-0.48, 0.355, 0.05], [-0.615, 0.33, 0.05], [-0.635, 0.16, 0.03]], 0.5, 0.035, [HUECO]), azul, cuerpoCoche);
+    pieza(perfil([[-0.5, 0.1, 0.07], [0.5, 0.1, 0.07], [0.575, 0.16, 0.09], [0.585, 0.25, 0.11], [0.53, 0.318, 0.13], [0.27, 0.355, 0.1], [-0.44, 0.37, 0.1], [-0.56, 0.34, 0.1], [-0.575, 0.16, 0.08]], 0.5, 0.04, [HUECO]), azul, cuerpoCoche);
     pieza(new THREE.BoxGeometry(0.42, 0.24, 0.016), azul, cuerpoCoche, 0, 0.225, 0.279);
     {
       const tapiz = mate("#2c2f3a", { roughness: 0.9 });
@@ -1072,27 +1072,27 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       }
     }
     const ventanillas = [
-      [[0.17, 0.36], [0.015, 0.462], [-0.18, 0.468], [-0.18, 0.36]],
-      [[-0.215, 0.36], [-0.215, 0.468], [-0.415, 0.462], [-0.415, 0.36]],
-      [[-0.445, 0.36], [-0.445, 0.455], [-0.525, 0.37]],
+      [[0.17, 0.37], [0.03, 0.49], [-0.18, 0.5], [-0.18, 0.37]],
+      [[-0.215, 0.37], [-0.215, 0.5], [-0.405, 0.49], [-0.405, 0.37]],
+      [[-0.43, 0.38], [-0.43, 0.49], [-0.5, 0.39]],
     ];
-    pieza(perfil([[0.25, 0.335, 0.02], [-0.01, 0.49, 0.07], [-0.47, 0.49, 0.07], [-0.575, 0.355, 0.03]], 0.42, 0.03, ventanillas), lunas, cuerpoCoche);
+    pieza(perfil([[0.28, 0.355, 0.03], [0.05, 0.535, 0.13], [-0.44, 0.535, 0.13], [-0.545, 0.37, 0.05]], 0.42, 0.03, ventanillas), lunas, cuerpoCoche);
     const cristal = new THREE.MeshStandardMaterial({ color: "#5d7fb0", roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
     for (const z of [-0.215, 0.215]) for (const h of ventanillas) {
       const c = pieza(new THREE.ShapeGeometry(new THREE.Shape(h.map(([x, y]) => new THREE.Vector2(x, y)))), cristal, cuerpoCoche, 0, 0, z);
       if (z < 0 && h === ventanillas[0]) ventanilla.push(c);
     }
-    const techo = pieza(new RoundedBoxGeometry(0.5, 0.032, 0.46, 3, 0.015), blanco, cuerpoCoche, -0.245, 0.513, 0);
+    const techo = pieza(new RoundedBoxGeometry(0.48, 0.034, 0.46, 3, 0.016), blanco, cuerpoCoche, -0.195, 0.562, 0);
     techo.rotation.z = -0.012;
     for (const l of [-1, 1]) {
       const z = l * 0.287;
-      if (l > 0) pieza(new THREE.BoxGeometry(1.02, 0.008, 0.004), azulClaro, cuerpoCoche, 0.0, 0.29, z);
-      else for (const [x0, x1] of [[-0.51, -0.2], [0.2, 0.51]]) pieza(new THREE.BoxGeometry(x1 - x0, 0.008, 0.004), azulClaro, cuerpoCoche, (x0 + x1) / 2, 0.29, z);
-      pieza(new THREE.BoxGeometry(0.9, 0.035, 0.006), negro, cuerpoCoche, 0, 0.115, z);
-      for (const x of [0.2, -0.2, -0.47]) pieza(new THREE.BoxGeometry(0.004, 0.2, 0.004), negro, cuerpoCoche, x, 0.235, z);
+      if (l > 0) pieza(new THREE.BoxGeometry(0.92, 0.008, 0.004), azulClaro, cuerpoCoche, 0.0, 0.29, z);
+      else for (const [x0, x1] of [[-0.46, -0.2], [0.2, 0.46]]) pieza(new THREE.BoxGeometry(x1 - x0, 0.008, 0.004), azulClaro, cuerpoCoche, (x0 + x1) / 2, 0.29, z);
+      pieza(new THREE.BoxGeometry(0.78, 0.035, 0.006), negro, cuerpoCoche, 0, 0.115, z);
+      for (const x of [0.2, -0.2, -0.43]) pieza(new THREE.BoxGeometry(0.004, 0.2, 0.004), negro, cuerpoCoche, x, 0.235, z);
       for (const x of l > 0 ? [-0.06, -0.36] : [-0.36]) pieza(new THREE.BoxGeometry(0.055, 0.012, 0.008), cromo, cuerpoCoche, x, 0.3, z + l * 0.002);
       for (const x of [0.38, -0.38]) {
-        const arco = pieza(new THREE.RingGeometry(0.108, 0.132, 24, 1, 0, Math.PI), negro, cuerpoCoche, x, 0.105, z + l * 0.003);
+        const arco = pieza(new THREE.RingGeometry(0.122, 0.146, 24, 1, 0, Math.PI), negro, cuerpoCoche, x, 0.12, z + l * 0.003);
         if (l < 0) arco.rotation.y = Math.PI;
         arco.material.side = THREE.DoubleSide;
       }
@@ -1110,12 +1110,12 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       c.fillStyle = "#e9edf3"; c.beginPath(); c.arc(128, 31, 6, 0, 7); c.fill();
       c.fillStyle = "#2a7a3a"; c.beginPath(); c.arc(128, 31, 3.5, 0, 7); c.fill();
       for (const l of [-1, 1]) {
-        const faro = (k) => { k.beginPath(); k.moveTo(128 + l * 62, 40); k.lineTo(128 + l * 122, 30); k.lineTo(128 + l * 120, 50); k.lineTo(128 + l * 66, 58); k.closePath(); };
-        c.fillStyle = "#2a2e38"; faro(c); c.fill();
-        c.strokeStyle = "#cfd5df"; c.lineWidth = 2; faro(c); c.stroke();
-        c.fillStyle = "#fff5d8"; c.beginPath(); c.arc(128 + l * 100, 42, 7, 0, 7); c.fill();
-        luzF.fillStyle = "#fff0c8"; luzF.beginPath(); luzF.arc(128 + l * 100, 42, 7, 0, 7); luzF.fill();
-        luzF.fillRect(128 + l * (l > 0 ? 66 : 118), 50, 52, 3);
+        const [fx, fy] = [128 + l * 92, 46];
+        c.fillStyle = "#dfe4ec"; c.beginPath(); c.arc(fx, fy, 22, 0, 7); c.fill();
+        c.fillStyle = "#2a2e38"; c.beginPath(); c.arc(fx, fy, 18, 0, 7); c.fill();
+        c.fillStyle = "#fff5d8"; c.beginPath(); c.arc(fx, fy, 13, 0, 7); c.fill();
+        c.fillStyle = "#ffffff"; c.beginPath(); c.arc(fx - 5, fy - 5, 4, 0, 7); c.fill();
+        luzF.fillStyle = "#fff0c8"; luzF.beginPath(); luzF.arc(fx, fy, 14, 0, 7); luzF.fill();
         c.fillStyle = "#1a1c22"; c.fillRect(128 + l * 96 - 14, 92, 28, 14);
         c.fillStyle = "#d9dde6"; c.beginPath(); c.arc(128 + l * 96, 99, 5, 0, 7); c.fill();
       }
@@ -1127,14 +1127,14 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       c.fillStyle = "#2b4fa8"; c.fillRect(100, 74, 6, 11);
     });
     lucesF.needsUpdate = true;
-    const morro = pieza(new THREE.PlaneGeometry(0.5, 0.25), new THREE.MeshStandardMaterial({ map: frente, emissive: "#ffffff", emissiveMap: lucesF, transparent: true, alphaTest: 0.3, roughness: 0.4 }), cuerpoCoche, 0.697, 0.205, 0);
+    const morro = pieza(new THREE.PlaneGeometry(0.5, 0.25), new THREE.MeshStandardMaterial({ map: frente, emissive: "#ffffff", emissiveMap: lucesF, transparent: true, alphaTest: 0.3, roughness: 0.4 }), cuerpoCoche, 0.628, 0.21, 0);
     morro.rotation.y = Math.PI / 2;
     for (const l of [-1, 1]) {
-      const p = pieza(new THREE.BoxGeometry(0.02, 0.06, 0.08), brilla("#ff2d2d"), cuerpoCoche, -0.665, 0.285, l * 0.215);
+      const p = pieza(new THREE.BoxGeometry(0.02, 0.06, 0.08), brilla("#ff2d2d"), cuerpoCoche, -0.607, 0.285, l * 0.2);
       p.rotation.y = l * 0.3;
     }
-    pieza(new THREE.BoxGeometry(0.01, 0.045, 0.15), mate("#f4f4f4"), cuerpoCoche, -0.672, 0.2, 0);
-    pieza(new THREE.BoxGeometry(0.012, 0.045, 0.42), negro, cuerpoCoche, -0.665, 0.13, 0);
+    pieza(new THREE.BoxGeometry(0.01, 0.045, 0.15), mate("#f4f4f4"), cuerpoCoche, -0.618, 0.2, 0);
+    pieza(new THREE.BoxGeometry(0.012, 0.045, 0.42), negro, cuerpoCoche, -0.61, 0.13, 0);
     puerta.position.set(0.2, 0, -0.293);
     cuerpoCoche.add(puerta);
     pieza(new RoundedBoxGeometry(0.4, 0.255, 0.016, 2, 0.006), azul, puerta, -0.2, 0.235, 0);
@@ -1143,20 +1143,20 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     ventanilla.push(pieza(new THREE.ShapeGeometry(new THREE.Shape(ventanillas[0].map(([x, y]) => new THREE.Vector2(x - 0.2, y)))), cristal, puerta, 0, 0, 0.004));
     pieza(new THREE.BoxGeometry(0.37, 0.012, 0.012), negro, puerta, -0.21, 0.364, 0);
     const gRadio = new THREE.BoxGeometry(0.056, 0.006, 0.011);
-    gRadio.translate(0.036, 0.046, 0);
+    gRadio.translate(0.038, 0.051, 0);
     for (const [x, z] of [[0.38, -0.26], [0.38, 0.26], [-0.38, -0.26], [-0.38, 0.26]]) {
-      const r = pieza(new THREE.CylinderGeometry(0.105, 0.105, 0.09, 20), mate("#15161c"), coche, x, 0.105, z);
+      const r = pieza(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 24), mate("#15161c"), coche, x, 0.12, z);
       r.rotation.x = Math.PI / 2;
       ruedas.push(r);
       const cara = z > 0 ? 1 : -1;
-      pieza(new THREE.CylinderGeometry(0.072, 0.072, 0.092, 20), mate("#3b3f48", { metalness: 0.5 }), r);
-      pieza(new THREE.TorusGeometry(0.07, 0.006, 6, 24).rotateX(Math.PI / 2), plata, r, 0, cara * 0.046, 0);
+      pieza(new THREE.CylinderGeometry(0.076, 0.076, 0.102, 20), mate("#3b3f48", { metalness: 0.5 }), r);
+      pieza(new THREE.TorusGeometry(0.074, 0.007, 6, 24).rotateX(Math.PI / 2), plata, r, 0, cara * 0.051, 0);
       for (let k = 0; k < 10; k++) {
         const radio = pieza(gRadio, plata, r, 0, 0, 0);
         radio.rotation.y = (k / 10) * Math.PI * 2;
         if (cara < 0) radio.scale.y = -1;
       }
-      pieza(new THREE.CylinderGeometry(0.016, 0.016, 0.096, 10), cromo, r);
+      pieza(new THREE.CylinderGeometry(0.018, 0.018, 0.106, 10), cromo, r);
     }
     const cono = new THREE.ConeGeometry(0.42, 1.5, 16, 1, true);
     cono.rotateZ(Math.PI / 2);
@@ -2135,7 +2135,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
 
     const x = posicionCoche();
     const va = Math.abs(x - coche.position.x) / Math.max(dt, 1e-3);
-    giroRuedas += Math.abs(x - coche.position.x) / 0.105;
+    giroRuedas += Math.abs(x - coche.position.x) / 0.12;
     for (const r of ruedas) r.rotation.y = -giroRuedas;
     coche.position.x = x;
     puerta.rotation.y = -1.45 * (suave((reloj - T.abre[0]) / (T.abre[1] - T.abre[0])) - suave((reloj - T.cierra[0]) / (T.cierra[1] - T.cierra[0])));

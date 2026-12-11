@@ -11,6 +11,7 @@ const cuerpo = document.body.classList;
 const caja = $("caja");
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
+
 const descubiertas = new Set();
 const valesEscuchados = new Set();
 const papelitosEnCurso = new Set();
@@ -41,6 +42,7 @@ function actualizarGuardian() {
   marcarSiguiente();
   guardian?.actualizar(cumpleGuardian(), !cuerpo.contains("con-cinta"), !$("entrada").open && !$("sorpresa").open && !$("estanteria").classList.contains("entrando"));
 }
+
 
 
 function letraSobre(color) {
@@ -145,6 +147,7 @@ function rellenarFicha(cinta) {
   $("marco").hidden = Boolean(cinta.audio) || !cinta.youtube;
   pintarRadio();
 }
+
 
 
 let abierta = null;
@@ -348,6 +351,7 @@ async function voltear() {
 }
 
 
+
 let metida = false;
 const suelta = $("suelta");
 
@@ -506,6 +510,7 @@ function pintarRadio() {
 }
 
 
+
 function ofrecerVale() {
   const cinta = C?.cintas[abierta];
   const vale = cinta?.vale;
@@ -524,7 +529,7 @@ async function caerPapelito(vale) {
   try {
     const nota = $("papelito");
     const i = abierta;
-    const { montarVale } = await import("./vales.js?v=cc6078856c");
+    const { montarVale } = await import("./vales.js?v=28e304adcf");
     await Promise.race([document.fonts.ready, esperar(800)]);
     if (vale.tipo === "ramo") await esperar(vale.musicaEnNota ? 350 : 1400);
     if (abierta !== i || !cuerpo.contains("leyendo")) return;
@@ -537,7 +542,7 @@ async function caerPapelito(vale) {
   } finally { papelitosEnCurso.delete(vale); }
 }
 
-const SORPRESAS = { ramo: "./ramo3d.js?v=cc6078856c", granada: "./granada3d.js?v=cc6078856c", salon: "./salon3d.js?v=cc6078856c" };
+const SORPRESAS = { ramo: "./ramo3d.js?v=28e304adcf", granada: "./granada3d.js?v=28e304adcf", salon: "./salon3d.js?v=28e304adcf" };
 const creadas = new Map();
 let sorpresa = null;
 
@@ -622,7 +627,7 @@ async function hacerPostal(esta) {
   void $("sorpresa").offsetWidth;
   $("sorpresa").classList.add("flash");
   ruido.idea?.();
-  const { componerPostal, pdfDePostal } = await import("./postal.js?v=cc6078856c");
+  const { componerPostal, pdfDePostal } = await import("./postal.js?v=28e304adcf");
   const lienzo = await componerPostal(foto, C.final?.postal);
   const jpg = await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.92));
   postalLista = { lienzo, jpg };
@@ -841,7 +846,7 @@ function pintarFinal() {
   $("misiva").classList.remove("doblada");
   $("misiva").setAttribute("aria-expanded", "true");
   prepararCarta(sorpresa);
-  import("./vales.js?v=cc6078856c").then(({ texturaPapel }) => {
+  import("./vales.js?v=28e304adcf").then(({ texturaPapel }) => {
     if (!$("misiva").style.backgroundImage) $("misiva").style.backgroundImage = `url(${texturaPapel()})`;
   });
 }
@@ -878,6 +883,7 @@ function tocarSorpresa(e) {
   if (sorpresa.vale.tipo === "ramo" && sorpresa.notaVisible) empezarMusicaRamo(sorpresa.vale);
   if (sorpresa.modelo?.tocar(e.currentTarget === $("sorpresa-tocar"))) terminarSorpresa();
 }
+
 
 
 const tieneCasete = (cinta) => Boolean(cinta?.audio || cinta?.youtube);
@@ -1066,6 +1072,7 @@ setInterval(() => {
 }, 1000);
 
 
+
 async function caerCintas() {
   if (sinMovimiento.matches) { actualizarGuardian(); return; }
   moviendo = true;
@@ -1154,7 +1161,7 @@ async function empezar() {
     const lomo = $("lomos").children[ultima];
     lomo.setAttribute("aria-label", "Un gatito duerme sobre esta cinta");
     lomo.setAttribute("aria-disabled", "true");
-    import("./guardian.js?v=cc6078856c").then(({ crearGuardian }) => {
+    import("./guardian.js?v=28e304adcf").then(({ crearGuardian }) => {
       guardian = crearGuardian(lomo, C.guardian, () => {
         ultimaLibre = true;
         lomo.setAttribute("aria-label", C.cintas[ultima].titulo);
