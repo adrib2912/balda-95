@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { pintarFruta } from "./frutas.js?v=e22184b885";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=e22184b885";
+import { pintarFruta } from "./frutas.js?v=1d1b449de4";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=1d1b449de4";
 
 const FRUTAS = ["manzana", "platano", "granada", "uvas", "limon", "cereza"];
 const TIRADAS = [
