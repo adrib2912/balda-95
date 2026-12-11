@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=f28979737e";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=f28979737e";
-import { crearPersona } from "./personas3d.js?v=f28979737e";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=6470871e96";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=6470871e96";
+import { crearPersona } from "./personas3d.js?v=6470871e96";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -86,30 +86,66 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   };
   const azarParque = crearAzar(7);
   const SETO = { z: CALLE.z + CALLE.ancho / 2 + 0.24 + 0.14, alto: 0.1, fondo: 0.12 };
+  const paseoZ = (x) => 3.3 + 0.4 * Math.sin(x * 0.5 + 0.8);
   const PELEA = { z: SETO.z + 0.6 };
   const MUNECO = { x: 0.62, z: SETO.z + 0.75 };
-  const FUENTE = { x: -4.4, z: SETO.z + 1.45 };
-  const CLAROS = [[-1.05, PELEA.z + 0.08, 1.2], [MUNECO.x + 0.05, MUNECO.z, 0.4], [FUENTE.x, FUENTE.z, 0.55]];
-  const enClaro = (x, z, r = 0) => CLAROS.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + r);
+  const FUENTE = { x: -4.4, z: paseoZ(-4.4) };
+  const CLAROS = [[-0.5, PELEA.z + 0.08, 0.85], [MUNECO.x + 0.05, MUNECO.z, 0.4], [FUENTE.x, FUENTE.z, 0.65]];
+  const enClaro = (x, z, r = 0) => CLAROS.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + r) || Math.abs(z - paseoZ(x)) < 0.26 + r;
+  const PISADA = mate("#c3c8e6", { roughness: 0.95, emissive: "#6a76b0", emissiveIntensity: 0.28 });
   function parque(padre, x0, x1) {
     const trozos = [];
     for (let x = x0 + 0.1; x < x1 - 0.3; x += 0.95) trozos.push([x + 0.37, Math.min(0.74, x1 - x - 0.1)]);
     const seto = mate("#2b5238", { flatShading: true });
     s.copias(new RoundedBoxGeometry(1, 1, 1, 2, 0.25), seto, trozos.length, padre, (o, i) => { o.position.set(trozos[i][0], SETO.alto / 2, SETO.z); o.scale.set(trozos[i][1], SETO.alto, SETO.fondo); }, false);
     s.copias(new RoundedBoxGeometry(1, 1, 1, 2, 0.3), NIEVE, trozos.length, padre, (o, i) => { o.position.set(trozos[i][0], SETO.alto + 0.002, SETO.z - 0.01); o.scale.set(trozos[i][1] - 0.06, 0.018, SETO.fondo - 0.04); }, false);
+    {
+      const w = x1 - x0;
+      const g = new THREE.PlaneGeometry(w, 0.3, Math.ceil(w * 6), 1).rotateX(-Math.PI / 2);
+      const q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) { const x = q.getX(i) + (x0 + x1) / 2; q.setZ(i, q.getZ(i) + paseoZ(x)); }
+      g.computeVertexNormals();
+      pieza(g, PISADA, padre, (x0 + x1) / 2, 0.003, 0);
+      if (FUENTE.x > x0 && FUENTE.x < x1) pieza(new THREE.CircleGeometry(0.6, 32).rotateX(-Math.PI / 2), PISADA, padre, FUENTE.x, 0.004, FUENTE.z);
+    }
+    {
+      const bancos = [];
+      for (let x = x0 + 0.7; x < x1 - 0.4; x += 1.7) {
+        const z = paseoZ(x) - 0.24;
+        if (!CLAROS.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + 0.2)) bancos.push([x, z, -Math.atan(0.2 * Math.cos(x * 0.5 + 0.8))]);
+      }
+      const pon = (g, m) => s.copias(g, m, bancos.length, padre, (o, i) => { o.position.set(bancos[i][0], 0, bancos[i][1]); o.rotation.y = bancos[i][2]; }, false);
+      const madera = mate("#8a5a3a");
+      const hierro = mate("#23262e", { metalness: 0.5, roughness: 0.5 });
+      pon(new THREE.BoxGeometry(0.3, 0.012, 0.075).translate(0, 0.06, 0), madera);
+      pon(new THREE.BoxGeometry(0.3, 0.05, 0.01).translate(0, 0.1, -0.035).rotateX(-0.15), madera);
+      pon(new THREE.BoxGeometry(0.28, 0.008, 0.06).translate(0, 0.07, 0.005), NIEVE);
+      for (const l of [-1, 1]) pon(new THREE.BoxGeometry(0.012, 0.12, 0.07).translate(l * 0.13, 0.06, -0.005), hierro);
+    }
     const matas = [];
-    for (let k = 0; k < 400 && matas.length < (x1 - x0) * 7; k++) {
-      const x = azarParque(x0 + 0.2, x1 - 0.2);
-      const z = azarParque(SETO.z + 0.4, 9);
-      const t = 0.06 + Math.min(z - SETO.z, 3) * 0.04 + azarParque(0, 0.05);
-      if (enClaro(x, z, t) || matas.some(([a, b, r]) => Math.hypot(a - x, b - z) < (r + t) * 1.3)) continue;
-      matas.push([x, z, t]);
+    const abetitos = [];
+    for (let c = 0; c < (x1 - x0) * 1.8; c++) {
+      const cx = azarParque(x0 + 0.3, x1 - 0.3);
+      const cz = azarParque(SETO.z + 0.45, 9);
+      const n = Math.floor(azarParque(2, 6));
+      let puestas = 0;
+      for (let k = 0; k < n * 4 && puestas < n; k++) {
+        const x = cx + azarParque(-0.4, 0.4);
+        const z = cz + azarParque(-0.3, 0.3);
+        const t = 0.045 + Math.min(Math.max(z - SETO.z, 0), 4) * 0.022 + azarParque(0, 0.03);
+        if (x < x0 + 0.1 || x > x1 - 0.1 || enClaro(x, z, t) || matas.some(([a, b, r]) => Math.hypot(a - x, b - z) < (r + t) * 1.15)) continue;
+        matas.push([x, z, t]);
+        puestas++;
+      }
+      if (cz > 4.6 && azarParque() < 0.6) for (let k = 0; k < 3; k++) {
+        const x = cx + azarParque(-0.45, 0.45);
+        const z = cz + azarParque(-0.35, 0.35);
+        if (!enClaro(x, z, 0.2) && !abetitos.some(([a, b]) => Math.hypot(a - x, b - z) < 0.3)) abetitos.push([x, z, azarParque(0.75, 1.15)]);
+      }
     }
     const bola = new THREE.IcosahedronGeometry(1, 1).scale(1, 0.7, 1);
     s.copias(bola, mate("#2f5a3c", { flatShading: true }), matas.length, padre, (o, i) => { const [x, z, t] = matas[i]; o.position.set(x, t * 0.45, z); o.scale.setScalar(t); o.rotation.y = i; }, false);
     s.copias(bola, NIEVE, matas.length, padre, (o, i) => { const [x, z, t] = matas[i]; o.position.set(x, t * 0.75, z); o.scale.set(t * 0.8, t * 0.5, t * 0.8); o.rotation.y = i; }, false);
-    const abetitos = [];
-    for (let x = x0 + azarParque(0.3, 0.9); x < x1 - 0.3; x += azarParque(0.45, 0.8)) { const z = azarParque(3.0, 8.6); const t = azarParque(0.7, 1.1); if (!enClaro(x, z, 0.25)) abetitos.push([x, z, t]); }
     abetos(padre, abetitos);
   }
   const solar = new THREE.Group();
@@ -118,7 +154,8 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   tablero(izq, -9.6, -MEDIO);
   tablero(solar, -MEDIO, MEDIO);
   tablero(der, MEDIO, 9.6);
-  pieza(new THREE.PlaneGeometry(60, 45).rotateX(-Math.PI / 2), NIEVE, mundo, 0, -0.012, 18.4);
+  pieza(new THREE.PlaneGeometry(60, 34).rotateX(-Math.PI / 2), NIEVE, mundo, 0, 0, 6.9 + 17);
+  for (const l of [-1, 1]) pieza(new THREE.PlaneGeometry(20.4, 11).rotateX(-Math.PI / 2), NIEVE, mundo, l * (9.6 + 10.2), 0, 1.4);
 
   {
     const cielo = lienzo(8, 512, (c) => {
@@ -591,6 +628,26 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
         arboles.push([x, z, az(0.6, 0.95)]);
       }
       abetos(horizonte, arboles);
+    }
+    {
+      const az = crearAzar(41);
+      const libres = [[-1.6, -1.7], [0.6, -1.8], [2.4, -1.6]];
+      const casitas = [];
+      for (let k = 0; k < 500 && casitas.length < 26; k++) {
+        const x = az(-2.85, 2.85);
+        const z = az(-2.35, -3.9);
+        const w = az(0.38, 0.62);
+        const d = az(0.34, 0.46);
+        const h = az(0.26, 0.42);
+        if (libres.some(([a, b]) => Math.hypot(a - x, b - z) < 0.6)) continue;
+        if (casitas.some(([a, b, c, , e]) => Math.abs(a - x) < (c + w) / 2 + 0.05 && Math.abs(b - z) < (e + d) / 2 + 0.05)) continue;
+        casitas.push([x, z, w, h, d]);
+      }
+      const cuerpo = conVentanas(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0.5, 0.35);
+      s.copias(cuerpo, piel, casitas.length, medio, (o, i) => { const [x, z, w, h, d] = casitas[i]; o.position.set(x, 0, z); o.scale.set(w, h, d); }, false);
+      const tejado = new THREE.CylinderGeometry(0.5, 0.5, 1, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).translate(0, 0.25, 0);
+      s.copias(tejado, NIEVE, casitas.length, medio, (o, i) => { const [x, z, w, h, d] = casitas[i]; o.position.set(x, h, z); o.scale.set(w + 0.06, 0.28, (d + 0.08) / 0.866); }, false);
+      s.copias(new THREE.BoxGeometry(0.05, 0.12, 0.05), mate("#8a4a3a"), casitas.length, medio, (o, i) => { const [x, z, w, h] = casitas[i]; o.position.set(x + w * 0.25, h + 0.1, z - 0.05); }, false);
     }
     pon(new THREE.PlaneGeometry(46, 8).rotateX(-Math.PI / 2), mate("#aab0dc", { roughness: 0.95, emissive: "#4a5490", emissiveIntensity: 0.25 }), -1, -0.02, -8.1);
     const n = 260;
@@ -2039,47 +2096,78 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const piel = mate("#f0c4a0");
   const vaquero = mate("#3a4766");
   const ojito = mate("#1a1414", { roughness: 0.3 });
-  function nino(abrigo, gorro, bufanda) {
+  const blanco = mate("#f4f1ea");
+  function nino(abrigo, gorro, bufanda, pelo = "#4a2e1e") {
     const g = new THREE.Group();
     const cuerpo = new THREE.Group();
     g.add(cuerpo);
-    for (const l of [-1, 1]) pieza(new THREE.CapsuleGeometry(0.075, 0.18, 4, 8), vaquero, cuerpo, l * 0.09, 0.16, 0);
-    for (const l of [-1, 1]) pieza(new THREE.SphereGeometry(0.085, 10, 6).scale(1, 0.6, 1.3), mate("#3a2a24"), cuerpo, l * 0.09, 0.04, 0.03);
-    pieza(new THREE.CapsuleGeometry(0.17, 0.2, 6, 12), mate(abrigo), cuerpo, 0, 0.44, 0);
-    pieza(new THREE.TorusGeometry(0.13, 0.05, 6, 14).rotateX(Math.PI / 2), mate(bufanda), cuerpo, 0, 0.62, 0);
-    pieza(new THREE.BoxGeometry(0.07, 0.16, 0.035), mate(bufanda), cuerpo, 0.07, 0.53, 0.15).rotation.z = 0.15;
+    const matAbrigo = mate(abrigo);
+    const matGorro = mate(gorro);
+    const matBufanda = mate(bufanda);
+    const matPelo = mate(pelo);
+    for (const l of [-1, 1]) {
+      pieza(new THREE.CapsuleGeometry(0.075, 0.18, 4, 8), vaquero, cuerpo, l * 0.09, 0.17, 0);
+      pieza(new RoundedBoxGeometry(0.15, 0.09, 0.21, 2, 0.04), mate("#5a3826"), cuerpo, l * 0.09, 0.05, 0.03);
+      pieza(new THREE.BoxGeometry(0.15, 0.02, 0.21), mate("#2a1c16"), cuerpo, l * 0.09, 0.01, 0.03);
+    }
+    pieza(new THREE.CapsuleGeometry(0.17, 0.2, 6, 14), matAbrigo, cuerpo, 0, 0.44, 0);
+    pieza(new THREE.TorusGeometry(0.168, 0.025, 6, 18).rotateX(Math.PI / 2), matAbrigo, cuerpo, 0, 0.3, 0);
+    pieza(new THREE.BoxGeometry(0.014, 0.26, 0.02), mate("#d8d8de", { metalness: 0.5 }), cuerpo, 0, 0.42, 0.168);
+    for (const y of [0.36, 0.46]) for (const l of [-1, 1]) pieza(new THREE.SphereGeometry(0.018, 6, 4), mate("#2a2626"), cuerpo, l * 0.06, y, 0.162);
+    pieza(new THREE.TorusGeometry(0.13, 0.05, 6, 16).rotateX(Math.PI / 2), matBufanda, cuerpo, 0, 0.62, 0);
+    for (const [x, y, r] of [[0.07, 0.52, 0.15], [0.12, 0.5, -0.1]]) pieza(new THREE.BoxGeometry(0.065, 0.17, 0.03), matBufanda, cuerpo, x, y, 0.16).rotation.z = r;
     const cabeza = new THREE.Group();
     cabeza.position.y = 0.82;
     cuerpo.add(cabeza);
-    pieza(new THREE.SphereGeometry(0.22, 16, 12), piel, cabeza);
-    pieza(new THREE.SphereGeometry(0.232, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), mate(gorro), cabeza, 0, 0.02, 0);
-    pieza(new THREE.TorusGeometry(0.205, 0.035, 6, 18).rotateX(Math.PI / 2), mate("#f4f1ea"), cabeza, 0, 0.04, 0);
-    pieza(new THREE.SphereGeometry(0.07, 10, 8), mate("#f4f1ea"), cabeza, 0, 0.26, 0);
+    pieza(new THREE.SphereGeometry(0.22, 18, 14), piel, cabeza);
+    pieza(new THREE.SphereGeometry(0.03, 8, 6), mate("#e8a888"), cabeza, 0, -0.045, 0.215);
+    pieza(new THREE.TorusGeometry(0.04, 0.009, 4, 10, Math.PI).rotateZ(Math.PI), mate("#9a3a3a"), cabeza, 0, -0.095, 0.2);
     for (const l of [-1, 1]) {
-      pieza(new THREE.SphereGeometry(0.026, 8, 6), ojito, cabeza, l * 0.075, -0.02, 0.2);
-      pieza(new THREE.SphereGeometry(0.035, 8, 6).scale(1, 0.6, 0.4), mate("#f29a8a"), cabeza, l * 0.13, -0.08, 0.17);
+      pieza(new THREE.SphereGeometry(0.03, 8, 6).scale(0.9, 1.15, 0.6), ojito, cabeza, l * 0.08, -0.01, 0.195);
+      pieza(new THREE.SphereGeometry(0.009, 6, 4), blanco, cabeza, l * 0.08 + 0.01, 0.005, 0.212);
+      pieza(new THREE.SphereGeometry(0.036, 8, 6).scale(1, 0.6, 0.4), mate("#f29a8a"), cabeza, l * 0.135, -0.075, 0.165);
+      pieza(new THREE.SphereGeometry(0.07, 8, 6).scale(0.7, 1.1, 0.8), matPelo, cabeza, l * 0.185, -0.02, 0.04);
     }
+    for (const x of [-0.11, -0.04, 0.04, 0.11]) pieza(new THREE.SphereGeometry(0.05, 8, 6).scale(1, 0.7, 0.6), matPelo, cabeza, x, 0.075, 0.17);
+    pieza(new THREE.SphereGeometry(0.235, 18, 9, 0, Math.PI * 2, 0, Math.PI * 0.47), matGorro, cabeza, 0, 0.035, 0);
+    pieza(new THREE.TorusGeometry(0.21, 0.04, 8, 22).rotateX(Math.PI / 2), blanco, cabeza, 0, 0.06, 0);
+    pieza(new THREE.IcosahedronGeometry(0.075, 1), blanco, cabeza, 0, 0.29, 0);
     const brazos = [];
     for (const l of [-1, 1]) {
       const hombro = new THREE.Group();
       hombro.position.set(l * 0.2, 0.56, 0);
       cuerpo.add(hombro);
-      pieza(new THREE.CapsuleGeometry(0.055, 0.2, 4, 8), mate(abrigo), hombro, 0, -0.13, 0);
-      const manopla = pieza(new THREE.SphereGeometry(0.06, 8, 6), mate(gorro), hombro, 0, -0.28, 0);
+      pieza(new THREE.CapsuleGeometry(0.055, 0.2, 4, 8), matAbrigo, hombro, 0, -0.13, 0);
+      pieza(new THREE.TorusGeometry(0.05, 0.018, 6, 12).rotateX(Math.PI / 2), blanco, hombro, 0, -0.235, 0);
+      pieza(new THREE.SphereGeometry(0.06, 10, 8), matGorro, hombro, 0, -0.28, 0);
+      pieza(new THREE.SphereGeometry(0.026, 6, 4), matGorro, hombro, -l * 0.045, -0.26, 0.03);
       hombro.rotation.z = l * 0.25;
-      brazos.push({ hombro, manopla });
+      juntar(hombro);
+      brazos.push({ hombro });
     }
+    juntar(cabeza);
+    juntar(cuerpo);
     g.scale.setScalar(0.17);
     mundo.add(g);
     return { g, cuerpo, cabeza, brazos };
   }
   const bola = (r = 0.022) => pieza(new THREE.SphereGeometry(r, 10, 8), NIEVE, mundo);
+  const POLVILLO = 10;
+  const matPolvillo = new THREE.PointsMaterial({ size: 0.025, color: "#ffffff", transparent: true, depthWrite: false, toneMapped: false });
   const pelea = [
-    { n: nino("#e8553e", "#2f6fb5", "#f2c14a"), x: -2.0, z: PELEA.z - 0.02, ritmo: 2.6, fase: 0 },
-    { n: nino("#3f8f5a", "#d93a4a", "#f4f1ea"), x: -1.75, z: PELEA.z + 0.25, ritmo: 3.1, fase: 1.3 },
-    { n: nino("#f2b632", "#6a3fa0", "#e8553e"), x: -0.15, z: PELEA.z + 0.08, ritmo: 2.2, fase: 0.6 },
+    { n: nino("#e8553e", "#2f6fb5", "#f2c14a", "#6b3e22"), x: -1.12, z: PELEA.z - 0.02, ritmo: 2.6, fase: 0 },
+    { n: nino("#3f8f5a", "#d93a4a", "#f4f1ea", "#1e1612"), x: -0.9, z: PELEA.z + 0.24, ritmo: 3.1, fase: 1.3 },
+    { n: nino("#f2b632", "#6a3fa0", "#e8553e", "#c08a4a"), x: 0.08, z: PELEA.z + 0.08, ritmo: 2.2, fase: 0.6 },
   ];
-  for (const q of pelea) { q.bola = bola(); q.bola.visible = false; q.n.g.position.set(q.x, 0, q.z); }
+  for (const q of pelea) {
+    q.bola = bola();
+    q.bola.visible = false;
+    q.n.g.position.set(q.x, 0, q.z);
+    q.polvo = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(POLVILLO * 3), 3)), matPolvillo);
+    q.polvo.frustumCulled = false;
+    q.polvo.visible = false;
+    mundo.add(q.polvo);
+  }
   {
     const m = new THREE.Group();
     m.position.set(MUNECO.x, 0, MUNECO.z);
@@ -2094,8 +2182,9 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     pieza(new THREE.CylinderGeometry(0.028, 0.03, 0.045, 12), mate("#2a2626"), m, 0, 0.3, 0);
     pieza(new THREE.CylinderGeometry(0.045, 0.045, 0.006, 14), mate("#2a2626"), m, 0, 0.28, 0);
     m.rotation.y = 0.35;
+    juntar(m);
   }
-  const nina = nino("#c94f8a", "#f4f1ea", "#3f8f5a");
+  const nina = nino("#c94f8a", "#f4f1ea", "#3f8f5a", "#8a5530");
   nina.g.position.set(MUNECO.x + 0.17, 0, MUNECO.z + 0.05);
   nina.g.rotation.y = -1.2;
   const gotas = [];
@@ -2116,6 +2205,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     pieza(new THREE.CylinderGeometry(0.08, 0.025, 0.035, 16), piedra, f, 0, 0.45, 0);
     pieza(new THREE.SphereGeometry(0.022, 10, 8), piedra, f, 0, 0.485, 0);
     for (const [r, y] of [[0.15, 0.33], [0.08, 0.47]]) pieza(new THREE.TorusGeometry(r, 0.012, 6, 20).rotateX(Math.PI / 2), NIEVE, f, 0, y, 0);
+    juntar(f);
     f.add(fuente);
     const az = crearAzar(31);
     for (let i = 0; i < 90; i++) gotas.push({ ang: az(0, Math.PI * 2), alto: i % 3 === 0, fase: az() });
@@ -2130,31 +2220,46 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       p.setXYZ(i, Math.cos(ang) * r, y0 + 0.02 * Math.sin(u * Math.PI) - (y0 - (alto ? 0.32 : 0.09)) * u * u, Math.sin(ang) * r);
     });
     p.needsUpdate = true;
-    pelea.forEach((q, i) => {
-      const blanco = i < 2 ? pelea[2] : pelea[(Math.floor(reloj / q.ritmo) % 2)];
-      const n = q.n;
-      n.g.rotation.y = Math.atan2(blanco.x - q.x, blanco.z - q.z);
-      const u = quieto ? 0.1 : ((reloj + q.fase) % q.ritmo) / q.ritmo;
+    for (const [i, q] of pelea.entries()) {
+      const t = reloj + q.fase;
+      q.u = quieto ? 0.1 : (t % q.ritmo) / q.ritmo;
+      q.blanco = i < 2 ? pelea[2] : pelea[Math.floor(t / q.ritmo) % 2];
+      q.encoge = 0;
+    }
+    for (const q of pelea) {
+      const w = (q.u - 0.85) / 0.15;
+      if (!quieto && w > 0 && w < 1) q.blanco.encoge = Math.max(q.blanco.encoge, Math.sin(w * Math.PI));
+      q.polvo.visible = !quieto && w > 0 && w < 1;
+      if (q.polvo.visible) {
+        const pp = q.polvo.geometry.attributes.position;
+        for (let k = 0; k < POLVILLO; k++) {
+          const ang = k * 2.4;
+          const r = 0.02 + w * 0.07;
+          pp.setXYZ(k, q.blanco.x + Math.cos(ang) * r, 0.1 + (k % 3) * 0.015 + w * 0.03 - w * w * 0.09, q.blanco.z + Math.sin(ang) * r);
+        }
+        pp.needsUpdate = true;
+        q.polvo.material.opacity = 1 - w;
+      }
+    }
+    for (const q of pelea) {
+      const { n, u, blanco: b, encoge } = q;
+      n.g.rotation.y = Math.atan2(b.x - q.x, b.z - q.z);
       const coge = Math.sin(clamp(u / 0.3, 0, 1) * Math.PI);
       const atras = smoothstep(u, 0.3, 0.5) * (1 - smoothstep(u, 0.5, 0.56));
       const lanza = smoothstep(u, 0.5, 0.56) * (1 - smoothstep(u, 0.7, 0.95));
-      n.cuerpo.rotation.x = coge * 0.5 - atras * 0.15 + lanza * 0.2;
+      n.cuerpo.rotation.set(coge * 0.5 - atras * 0.15 + lanza * 0.2 - encoge * 0.35, 0, encoge * 0.2);
       n.cuerpo.position.y = -coge * 0.08;
       n.brazos[1].hombro.rotation.x = coge * -0.9 + atras * 2.4 - lanza * 1.6;
       n.brazos[0].hombro.rotation.x = coge * -0.9 + lanza * 0.5;
-      n.cabeza.rotation.x = -coge * 0.3;
+      n.brazos[0].hombro.rotation.z = -0.25 - encoge * 1.2;
+      n.cabeza.rotation.x = -coge * 0.3 - encoge * 0.2;
       const v = (u - 0.55) / 0.3;
       q.bola.visible = !quieto && v > 0 && v < 1;
       if (q.bola.visible) {
-        tiro.set(blanco.x, 0.09, blanco.z);
-        q.bola.position.set(lerp(q.x, tiro.x, v), lerp(0.14, tiro.y, v) + Math.sin(v * Math.PI) * 0.3, lerp(q.z, tiro.z, v));
+        tiro.set(b.x, 0.1, b.z);
+        q.bola.position.set(lerp(q.x, tiro.x, v), lerp(0.14, tiro.y, v) + Math.sin(v * Math.PI) * 0.22, lerp(q.z, tiro.z, v));
       }
-      if (!quieto) for (const o of pelea) if (o !== q && o.bola.visible === false) {
-        const w = (((reloj + o.fase) % o.ritmo) / o.ritmo - 0.85) / 0.12;
-        const objetivo = o === pelea[2] ? pelea[(Math.floor(reloj / o.ritmo) % 2)] : pelea[2];
-        if (objetivo === q && w > 0 && w < 1) { const s = Math.sin(w * Math.PI); n.cuerpo.rotation.x -= s * 0.35; n.cuerpo.rotation.z = s * 0.2; n.brazos[0].hombro.rotation.z = -0.25 - s * 1.2; }
-      }
-    });
+    }
     const pal = quieto ? 0 : Math.max(0, Math.sin(reloj * 7));
     nina.brazos[0].hombro.rotation.x = -1.2 - pal * 0.3;
     nina.brazos[1].hombro.rotation.x = -0.4 + Math.sin(reloj * 1.3) * 0.2 * (quieto ? 0 : 1);

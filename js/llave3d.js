@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=f28979737e";
-import { crearPersona } from "./personas3d.js?v=f28979737e";
-import { relleno } from "./peluche.js?v=f28979737e";
+import { Recortable } from "./papel.js?v=6470871e96";
+import { crearPersona } from "./personas3d.js?v=6470871e96";
+import { relleno } from "./peluche.js?v=6470871e96";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const suaviza = (u) => u * u * (3 - 2 * u);

@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { crearEscena, muelle } from "./escena3d.js?v=f28979737e";
-import { crearGato } from "./gatos3d.js?v=f28979737e";
-import { crearPersona } from "./personas3d.js?v=f28979737e";
-import { crearSalon } from "./muebles3d.js?v=f28979737e";
-import { iluminar } from "./ventana3d.js?v=f28979737e";
-import { relleno } from "./peluche.js?v=f28979737e";
-import { crearRamo } from "./flores3d.js?v=f28979737e";
-import { CARTEL_RAMO, FIN_RAMO, MUSICA_RAMO, NOTA_RAMO, ZARPAZOS, estadoRamo } from "./guion-ramo.js?v=f28979737e";
+import { crearEscena, muelle } from "./escena3d.js?v=6470871e96";
+import { crearGato } from "./gatos3d.js?v=6470871e96";
+import { crearPersona } from "./personas3d.js?v=6470871e96";
+import { crearSalon } from "./muebles3d.js?v=6470871e96";
+import { iluminar } from "./ventana3d.js?v=6470871e96";
+import { relleno } from "./peluche.js?v=6470871e96";
+import { crearRamo } from "./flores3d.js?v=6470871e96";
+import { CARTEL_RAMO, FIN_RAMO, MUSICA_RAMO, NOTA_RAMO, ZARPAZOS, estadoRamo } from "./guion-ramo.js?v=6470871e96";
 
 const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
