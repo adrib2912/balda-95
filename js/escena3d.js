@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "./three/RoomEnvironment.js?v=1d1b449de4";
+import { RoomEnvironment } from "./three/RoomEnvironment.js?v=f28979737e";
 
 export function crearAzar(semilla) {
   return (a = 0, b = 1) => {

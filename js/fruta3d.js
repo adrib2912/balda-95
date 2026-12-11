@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { crearAzar } from "./escena3d.js?v=1d1b449de4";
-import { pintarGrano } from "./frutas.js?v=1d1b449de4";
+import { crearAzar } from "./escena3d.js?v=f28979737e";
+import { pintarGrano } from "./frutas.js?v=f28979737e";
 
 const { clamp, lerp } = THREE.MathUtils;
 
