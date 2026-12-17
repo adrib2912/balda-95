@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#eceef3">
+  <title>Cintas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📼</text></svg>">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&display=swap">
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap">
+  <link rel="stylesheet" href="css/estilo.css?v=807f08f75b">
+  <script type="importmap">{ "imports": { "three": "./js/three/three.module.min.js?v=807f08f75b" } }</script>
+</head>
+<body>
+  <dialog class="entrada" id="entrada" aria-labelledby="entrada-titulo" aria-describedby="entrada-nota">
+    <div class="entrada-tarjeta">
+      <span class="entrada-casete" aria-hidden="true">📼</span>
+      <h2 id="entrada-titulo">Antes de darle al play…</h2>
+      <p id="entrada-nota">Activa el sonido y sube un poquito el volumen. Si usas iPhone, quita el modo silencio.</p>
+      <button class="pildora" id="probar-sonido" type="button">Probar sonido</button>
+      <button class="poner" id="empezar" type="button">▶ Empezar</button>
+    </div>
+  </dialog>
+  <header class="portada" id="portada">
+    <svg class="luces" id="luces" viewBox="0 0 400 70" aria-hidden="true"></svg>
+    <div class="ventana" aria-hidden="true">
+      <div class="vista"><img src="css/madrid.webp" alt="" width="1536" height="1434"><i></i><i></i></div>
+      <img src="css/ventana.webp" alt="" width="1320" height="1140">
+    </div>
+    <h1 id="titulo"></h1>
+    <p id="pista"></p>
+    <button class="jarron" id="jarron" type="button" aria-label="Ver el ramo" hidden><img src="css/jarron.webp" alt="" width="487" height="560"></button>
+  </header>
+
+  <main class="ficha" id="ficha" inert>
+    <div class="cabecera">
+      <div>
+        <h2 id="nombre"></h2>
+        <p class="detalle" id="detalle"></p>
+      </div>
+    </div>
+
+    <div class="escenario" id="escenario">
+      <div class="caja" id="caja">
+        <div class="dorso" id="dorso"></div>
+        <div class="fondo"></div>
+        <div class="cinta" id="cinta"></div>
+        <div class="canto" id="canto"></div>
+        <div class="frente" id="frente"></div>
+      </div>
+    </div>
+
+    <section class="radio" id="radio" aria-label="Radiocasete">
+      <div class="asa"></div>
+      <div class="aparato">
+        <div class="altavoz"></div>
+        <div class="centro">
+          <p class="pantalla" id="pantalla" role="status"></p>
+          <div class="hueco" id="hueco">
+            <div class="dentro" id="dentro"></div>
+            <div class="tapa"></div>
+          </div>
+          <div class="teclas">
+            <button class="tecla tecla-play" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icono" d="M7 4v16l13-8z"/></svg></button>
+            <button class="tecla" id="expulsar" type="button" aria-label="Sacar la cinta del radiocasete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 10H4zM4 17h16v3H4z"/></svg></button>
+          </div>
+        </div>
+        <div class="altavoz"></div>
+      </div>
+    </section>
+
+    <div class="texto" id="texto">
+      <p class="aviso" id="aviso" role="status" hidden></p>
+      <div class="video" id="marco"><div id="video"></div></div>
+      <div class="nota" id="nota"></div>
+      <div class="fotos" id="fotos"></div>
+    </div>
+    <div class="acciones">
+      <button class="accion principal" id="voltear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4.6L20 8.5M20 4v4.5h-4.5M20 13a8 8 0 0 1-14 4.6L4 15.5M4 20v-4.5h4.5"/></svg><span>Por detrás</span></button>
+      <button class="accion" id="ver-vale" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v3.5a1.8 1.8 0 0 0 0 3.5V17.5H3V14a1.8 1.8 0 0 0 0-3.5zM14.5 7v10.5"/></svg><span>Ver el vale</span></button>
+      <button class="accion" id="siguiente" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM18 5v14"/></svg><span>Siguiente cinta</span></button>
+      <button class="accion" id="guardar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16V6M12 16V6M16.5 16l2.5-10"/></svg><span>Guardar</span></button>
+    </div>
+    <div class="suelta" id="suelta" hidden></div>
+    <button class="papelito" id="papelito" type="button" hidden></button>
+  </main>
+
+  <button class="mini" id="fondo" type="button" hidden><i aria-hidden="true"></i><span></span></button>
+
+  <nav class="estanteria" id="estanteria" aria-label="Estantería de cintas">
+    <div class="tirador" aria-hidden="true"></div>
+    <svg class="espumillon" id="espumillon" aria-hidden="true"></svg>
+    <div class="lomos" id="lomos"></div>
+    <div class="balda"></div>
+    <div class="adornos" aria-hidden="true">
+      <svg class="libros" viewBox="0 0 40 34"><rect x="2" y="24" width="36" height="9" rx="1.5" fill="#b8323a"/><rect x="33" y="25.2" width="4" height="6.6" fill="#f6ead6"/><rect x="5" y="15" width="31" height="9" rx="1.5" fill="#2f6f5a"/><rect x="31" y="16.2" width="4" height="6.6" fill="#f6ead6"/><rect x="3" y="8" width="29" height="7" rx="1.5" fill="#e0a43a"/><rect x="27" y="9" width="4" height="5" fill="#f6ead6"/><rect x="6" y="27" width="22" height="1.4" fill="#f2c14a"/><rect x="9" y="18.5" width="16" height="1.4" fill="#f6ead6" opacity=".7"/></svg>
+      <svg class="bola" viewBox="0 0 40 46"><circle cx="20" cy="22" r="15" fill="#cfe3ff" opacity=".5"/><path d="M20 11l7 14H13z" fill="#2f8a4c"/><path d="M20 8l1.2 2.5h2.6l-2.1 1.6.8 2.6L20 13.1l-2.5 1.6.8-2.6-2.1-1.6h2.6z" fill="#ffd21f"/><ellipse cx="20" cy="31" rx="11" ry="3.2" fill="#fff"/><g fill="#fff"><circle cx="11" cy="17" r="1"/><circle cx="28" cy="14" r="1.1"/><circle cx="25" cy="22" r=".9"/><circle cx="13" cy="25" r=".8"/><circle cx="17" cy="15" r=".7"/></g><circle cx="20" cy="22" r="15" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/><path d="M11 15a11 11 0 0 1 7-6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/><path d="M7 36h26l-2 8H9z" fill="#8a5232"/><rect x="6" y="34" width="28" height="3.5" rx="1.5" fill="#a8693f"/></svg>
+      <svg class="maceta" viewBox="0 0 60 80"><path d="M30 44C18 30 8 34 4 22c12 0 20 6 26 18zM30 44c4-16 2-30 10-40 4 14 0 28-10 40zM30 44c10-12 22-14 28-6-10 4-18 6-28 6zM30 44C22 34 22 20 16 10c-2 14 4 26 14 34z" fill="#2f8a4c"/><path d="M30 44c-3-10-10-16-18-18M30 44c2-12 6-22 10-32" stroke="#1f6a38" stroke-width="1.5" fill="none"/><path d="M14 46h32l-4 30H18z" fill="#c8673f"/><path d="M12 42h36v7H12z" fill="#b2552f"/></svg>
+      <svg class="vela" viewBox="0 0 30 60"><path d="M15 6c5 7 5 12 0 15-5-3-5-8 0-15z" fill="#ffc54d"/><path d="M15 11c2 4 2 7 0 9-2-2-2-5 0-9z" fill="#fff3c4"/><path d="M9 24h12v32H9z" fill="#fff6e8"/><path d="M9 24h12v4H9z" fill="#eadcc4"/></svg>
+    </div>
+    <div class="suelo" aria-hidden="true"></div>
+  </nav>
+
+  <dialog class="sorpresa" id="sorpresa" tabindex="-1" aria-labelledby="sorpresa-titulo">
+    <div class="cabecera">
+      <h2 id="sorpresa-titulo"></h2>
+      <button class="pildora" id="sorpresa-cerrar" type="button">Cerrar</button>
+    </div>
+    <div class="sorpresa-escena" id="sorpresa-escena" aria-hidden="true"></div>
+    <div class="telon"></div>
+    <div class="postal-marco" aria-hidden="true"><p class="postal-titulo" id="postal-titulo"></p></div>
+    <div class="sorpresa-pie">
+      <div class="tele" id="tele"><div id="tele-video"></div></div>
+      <button class="poner" id="sorpresa-tocar" type="button"></button>
+      <p class="vale" id="sorpresa-vale" role="status"></p>
+      <button class="nota-ramo" id="ramo-nota" hidden></button>
+      <p class="cartel-ramo" id="ramo-cartel" hidden></p>
+      <p class="letrero" id="letrero" aria-hidden="true"></p>
+      <button class="volver" id="sorpresa-volver" type="button" hidden>Volver a las cintas</button>
+      <div class="creditos" id="creditos" hidden><div class="creditos-rollo" id="creditos-rollo"></div><div class="creditos-fin" id="creditos-fin"><p class="creditos-palabra" id="creditos-palabra"></p><button class="pildora" id="creditos-postal" type="button">📮 Crear postal</button></div></div>
+      <button class="misiva" id="misiva" type="button" aria-expanded="true" hidden><span class="misiva-texto" id="misiva-texto"></span></button>
+      <div class="dialogo" id="dialogo" hidden>
+        <p class="dialogo-nombre" id="dialogo-nombre"></p>
+        <p class="oculto" id="dialogo-leer" role="status"></p>
+        <p class="dialogo-texto" id="dialogo-texto" aria-hidden="true"><span></span><span></span></p>
+        <button class="dialogo-seguir" id="dialogo-seguir" type="button" aria-label="Seguir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-8 11z"/></svg></button>
+        <div class="dialogo-opciones" id="dialogo-opciones"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="postal" id="postal" aria-labelledby="postal-nombre">
+    <h2 class="oculto" id="postal-nombre">Tu postal de Navidad</h2>
+    <img class="postal-foto" id="postal-foto" alt="La postal: el salón con las dos y los gatitos bajo la manta, y «Feliz Navidad»">
+    <div class="postal-botones">
+      <button class="accion" id="postal-imagen" type="button">Guardar imagen</button>
+      <button class="accion" id="postal-pdf" type="button">Guardar PDF</button>
+      <button class="accion" id="postal-compartir" type="button" hidden>Compartir</button>
+      <button class="pildora" id="postal-cerrar" type="button">Cerrar</button>
+    </div>
+  </dialog>
+  <script src="js/cifrado.js?v=807f08f75b"></script>
+  <script src="js/sonidos.js?v=807f08f75b"></script>
+  <script src="js/dibujos.js?v=807f08f75b"></script>
+  <script src="js/app.js?v=807f08f75b"></script>
+  <script type="module" src="js/radio3d.js?v=807f08f75b"></script>
+  <script type="module" src="js/cinta3d.js?v=807f08f75b"></script>
+</body>
+</html>

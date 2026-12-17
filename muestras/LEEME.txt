@@ -1,0 +1,10 @@
+Muestras de instrumentos para la música del prólogo, el villancico y la fanfarria de Granada (js/sonidos.js).
+
+Sacadas de VSCO 2 Community Edition (Versilian Studios), https://github.com/sgossner/VSCO-2-CE
+Licencia: CC0 1.0 (dominio público).
+El piano vertical (Upright Piano) lo grabó Simon Dalzell, de Ivy Audio; Versilian Studios permite redistribuirlo
+y anima a dar crédito a los dos: gracias.
+
+Recortadas, igualadas de volumen y pasadas a MP3 mono de 64 kbps. El número del nombre es la nota MIDI que suena
+(en violines, chelos, trompas y chelos en spiccato, una octava por encima del nombre original, que era lo que sonaba de verdad).
+timbal_1-5 son golpes de timbal y timbal_6 un redoble; platillo_1 es un golpe de platillo y platillo_2 un platillo suspendido en crescendo.
