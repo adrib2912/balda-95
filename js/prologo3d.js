@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=31372f07c9";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=31372f07c9";
-import { crearPersona } from "./personas3d.js?v=31372f07c9";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=8b0ac4dbfd";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=8b0ac4dbfd";
+import { crearPersona } from "./personas3d.js?v=8b0ac4dbfd";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1884,6 +1884,8 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const pulgares = [];
   {
     const piel = mate("#f5c8ac", { roughness: 0.62 });
+    const manga = new THREE.MeshLambertMaterial({ color: "#10172b", emissive: "#1d2846", emissiveIntensity: 1 });
+    const costura = new THREE.MeshLambertMaterial({ color: "#080c18", emissive: "#121a30", emissiveIntensity: 1 });
     for (const l of [-1, 1]) {
       pieza(new THREE.SphereGeometry(0.04, 16, 12), piel, manitas, l * 0.038, -0.06, -0.03).scale.set(0.72, 1.1, 0.55);
       const pulgar = new THREE.Group();
@@ -1898,8 +1900,9 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       brazo.rotation.set(-0.9, 0, l * 0.25);
       manitas.add(brazo);
       pieza(new THREE.CylinderGeometry(0.024, 0.026, 0.06, 12), piel, brazo, 0, -0.03, 0);
-      pieza(new THREE.CylinderGeometry(0.036, 0.042, 0.16, 14), mate("#1f2433", { roughness: 0.8 }), brazo, 0, -0.13, 0);
-      pieza(new THREE.TorusGeometry(0.034, 0.008, 8, 16).rotateX(Math.PI / 2), mate("#1f2433", { roughness: 0.8 }), brazo, 0, -0.052, 0);
+      pieza(new THREE.CylinderGeometry(0.036, 0.042, 0.16, 14), manga, brazo, 0, -0.13, 0);
+      pieza(new THREE.TorusGeometry(0.034, 0.008, 8, 16).rotateX(Math.PI / 2), manga, brazo, 0, -0.052, 0);
+      for (const y of [-0.1, -0.15]) pieza(new THREE.TorusGeometry(0.039, 0.0025, 6, 18).rotateX(Math.PI / 2), costura, brazo, 0, y, 0);
     }
     manitas.visible = false;
     movil.add(manitas);
