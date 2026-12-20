@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=d6b4c95a25";
+import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=f09a4645bd";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const CALLE = {
@@ -367,13 +367,12 @@ export function crearPersona(nombre, { articulada = false, ligera = false } = {}
       for (const k in gesto) gesto[k] = damp(gesto[k], K[k] ?? CARAS.normal[k], 8, dt);
       for (const { abierto, cerrado, parpados: [arriba, abajo], brillos, ceja, l } of ojos) {
         abierto.scale.set(0.86 * gesto.ojos, 1.04 * gesto.ojos, 0.42);
-        const cierra = feliz;
+        const cierra = feliz || (l === ojoGuino && guino > 0.5);
         abierto.visible = !cierra;
         cerrado.visible = cierra;
-        const guina = l === ojoGuino ? guino : 0;
-        const tapa = lerp(lerp(gesto.arriba, 0.86, cierre), 0.9, guina);
+        const tapa = lerp(gesto.arriba, 0.86, cierre);
         arriba.rotation.x = (tapa - 0.5) * 2.9;
-        abajo.rotation.x = -(lerp(lerp(gesto.abajo, 0.16, cierre), 0.18, guina) - 0.5) * 2.9;
+        abajo.rotation.x = -(lerp(gesto.abajo, 0.16, cierre) - 0.5) * 2.9;
         brillos[0].visible = !cierra && tapa < 0.42;
         brillos[1].visible = !cierra && tapa < 0.64;
         ceja.position.y = CARA + yCeja + gesto.ceja + abre * 0.008 - cierre * 0.006 + (l === ojoGuino ? -0.012 : 0.006) * guino;

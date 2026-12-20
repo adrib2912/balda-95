@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=d6b4c95a25";
-import { brilloPelo, crearPersona } from "./personas3d.js?v=d6b4c95a25";
-import { contraluz, relleno } from "./peluche.js?v=d6b4c95a25";
+import { Recortable } from "./papel.js?v=f09a4645bd";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=f09a4645bd";
+import { contraluz, relleno } from "./peluche.js?v=f09a4645bd";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const suaviza = (u) => u * u * (3 - 2 * u);
@@ -163,7 +163,7 @@ function crearRetrato(renderer, nombre, lado) {
   function pintar(dt, reloj, { habla = 0, cara = "ilusion", feliz = false, hablaOtra = false, brinda = 0, quieto = false, libre = false, guino = false }) {
     mirar.copy(hablaOtra || Math.sin(reloj * 0.7 + lado) < 0.3 ? aLaOtra : aNosotros);
     tGuino = guino && !quieto ? tGuino + dt : 0;
-    const guina = smoothstep(tGuino, 0.35, 0.5) * (1 - smoothstep(tGuino, 0.95, 1.1));
+    const guina = smoothstep(tGuino, 0.3, 0.38) * (1 - smoothstep(tGuino, 0.8, 0.88));
     if (tGuino > 0) mirar.copy(aNosotros);
     let timida = 0;
     let acerca = 0;
@@ -390,6 +390,143 @@ export function crearHotel({ hotel, cartelRio }, { casas, halo, renderer }) {
     document.fonts?.load('700 96px "Caveat"').then(() => { pintarTabla(tabla.image.getContext("2d")); tabla.needsUpdate = true; }).catch(() => {});
     poner(new THREE.BoxGeometry(0.12, 0.0375, 0.005), [madera, madera, madera, madera, lambert("#ffffff", { map: tabla }), madera], 0, 0.052, 0.004, cartel);
   }
+
+  const enano = (() => {
+    const g = new THREE.Group();
+    g.position.set(0.085, 0.008, 0.243);
+    g.rotation.y = -0.2;
+    g.scale.setScalar(1.6);
+    raiz.add(g);
+    const luz = (c, k = 0.35) => lambert(c, { emissive: c, emissiveIntensity: k });
+    const piel = luz("#f2bf9b");
+    const rojo = luz("#d8312b");
+    const azul = luz("#3e64b8", 0.25);
+    const marron = luz("#5a3820", 0.2);
+    const blanco = luz("#f7f4ee", 0.3);
+    const negro = lambert("#1d1a18");
+    const bola = (r, m, x, y, z, padre, [sx, sy, sz] = [1, 1, 1]) => { const p = poner(new THREE.SphereGeometry(r, 14, 10).scale(sx, sy, sz), m, x, y, z, padre); return p; };
+    const palo = (r1, r2, largo, m, padre) => poner(new THREE.CylinderGeometry(r1, r2, largo, 8).translate(0, -largo / 2, 0), m, 0, 0, 0, padre);
+    for (const l of [-1, 1]) {
+      const pierna = new THREE.Group();
+      pierna.position.set(l * 0.0045, 0.002, 0.002);
+      pierna.rotation.x = -1.25;
+      g.add(pierna);
+      palo(0.0028, 0.0026, 0.008, azul, pierna);
+      const rodilla = new THREE.Group();
+      rodilla.position.y = -0.008;
+      rodilla.rotation.x = 1.5;
+      pierna.add(rodilla);
+      palo(0.0025, 0.0023, 0.008, azul, rodilla);
+      bola(0.0034, marron, 0, -0.009, 0.0015, rodilla, [1, 0.8, 1.5]);
+    }
+    const cuerpo = new THREE.Group();
+    g.add(cuerpo);
+    bola(0.0085, azul, 0, 0.008, -0.002, cuerpo, [1, 1.1, 0.95]);
+    poner(new THREE.CylinderGeometry(0.0084, 0.0084, 0.0022, 16), marron, 0, 0.0055, -0.002, cuerpo);
+    poner(new THREE.BoxGeometry(0.003, 0.0026, 0.001), lambert("#e8c25a"), 0, 0.0055, 0.0063, cuerpo);
+    const cabeza = new THREE.Group();
+    cabeza.position.set(0, 0.0175, -0.001);
+    cuerpo.add(cabeza);
+    bola(0.0068, piel, 0, 0.002, 0, cabeza);
+    bola(0.0021, luz("#f0907e"), 0, 0.0006, 0.0068, cabeza);
+    const barba = bola(0.0058, blanco, 0, -0.0052, 0.0032, cabeza, [1, 1.3, 0.75]);
+    barba.rotation.x = 0.3;
+    for (const l of [-1, 1]) {
+      bola(0.0014, blanco, l * 0.0027, 0.0028, 0.0058, cabeza, [1.2, 0.85, 0.6]);
+      bola(0.0011, negro, l * 0.0027, 0.0025, 0.0066, cabeza, [1.1, 0.7, 0.5]);
+      bola(0.0016, piel, l * 0.0027, 0.0038, 0.006, cabeza, [1.25, 0.7, 0.75]);
+      bola(0.0013, luz("#f29a8a"), l * 0.0048, 0.0004, 0.0052, cabeza, [1, 0.7, 0.5]);
+      poner(new THREE.BoxGeometry(0.0035, 0.0009, 0.001), blanco, l * 0.003, 0.0048, 0.0058, cabeza).rotation.z = l * -0.25;
+      bola(0.0016, blanco, l * 0.0062, 0.0018, 0.001, cabeza);
+    }
+    const boca = bola(0.0012, lambert("#6b2a22"), 0, -0.0018, 0.0068, cabeza, [1.2, 0.3, 0.5]);
+    const gorro = new THREE.Group();
+    gorro.position.y = 0.0055;
+    gorro.rotation.set(-0.18, 0, 0.12);
+    cabeza.add(gorro);
+    poner(new THREE.TorusGeometry(0.0062, 0.0014, 8, 18).rotateX(Math.PI / 2), rojo, 0, 0, 0, gorro);
+    poner(new THREE.ConeGeometry(0.0068, 0.012, 14).translate(0, 0.006, 0), rojo, 0, 0, 0, gorro);
+    const punta = new THREE.Group();
+    punta.position.y = 0.0115;
+    punta.rotation.z = -0.55;
+    gorro.add(punta);
+    poner(new THREE.ConeGeometry(0.0032, 0.008, 10).translate(0, 0.004, 0), rojo, 0, 0, 0, punta);
+    const brazo = (l) => {
+      const b = new THREE.Group();
+      b.position.set(l * 0.008, 0.012, -0.001);
+      cuerpo.add(b);
+      palo(0.0021, 0.0019, 0.008, azul, b);
+      const codo = new THREE.Group();
+      codo.position.y = -0.008;
+      b.add(codo);
+      palo(0.0019, 0.0017, 0.0075, azul, codo);
+      bola(0.0022, piel, 0, -0.008, 0, codo);
+      return [b, codo];
+    };
+    const [hombroD, codoD] = brazo(1);
+    hombroD.rotation.set(-0.5, 0, 0.15);
+    codoD.rotation.set(-2.1, 0, 0.35);
+    const [hombroI, codoI] = brazo(-1);
+    hombroI.rotation.set(-0.9, 0, -0.2);
+    codoI.rotation.set(-0.9, 0, 0);
+    const cana = new THREE.Group();
+    cana.position.set(-0.008, 0.004, 0.008);
+    cuerpo.add(cana);
+    poner(new THREE.CylinderGeometry(0.0005, 0.0009, 0.05, 6).translate(0, 0.025, 0), lambert("#a8743e"), 0, 0, 0, cana);
+    const puntaCana = new THREE.Object3D();
+    puntaCana.position.y = 0.05;
+    cana.add(puntaCana);
+    const corcho = new THREE.Group();
+    raiz.add(corcho);
+    bola(0.0022, rojo, 0, 0.0012, 0, corcho);
+    bola(0.0022, blanco, 0, -0.0002, 0, corcho, [1, 0.6, 1]);
+    const corchoEn = new THREE.Vector3(0.055, 0.0005, 0.33);
+    const onda = poner(new THREE.RingGeometry(0.004, 0.0052, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#dff0ff", transparent: true, opacity: 0.4, depthWrite: false }), corchoEn.x, 0.001, corchoEn.z);
+    const sedal = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: "#e8e8e8", transparent: true, opacity: 0.7 }));
+    raiz.add(sedal);
+    const pez = new THREE.Group();
+    raiz.add(pez);
+    const naranja = lambert("#ff8a3c");
+    bola(0.004, naranja, 0, 0, 0, pez, [1.6, 0.9, 0.7]);
+    poner(new THREE.ConeGeometry(0.003, 0.004, 4).rotateZ(Math.PI / 2), naranja, -0.0075, 0, 0, pez);
+    const salpica = poner(new THREE.RingGeometry(0.003, 0.0045, 20).rotateX(-Math.PI / 2), onda.material.clone(), 0, 0.001, 0);
+    const v = new THREE.Vector3();
+    return (reloj, quieto) => {
+      const t = quieto ? 0 : reloj;
+      const ciclo = t % 7;
+      const suspiro = Math.sin(clamp((ciclo - 0.5) / 1.6, 0, 1) * Math.PI);
+      const sueno = smoothstep(ciclo, 3, 5.6) * (ciclo < 5.75 ? 1 : 0);
+      cuerpo.position.y = suspiro * 0.0012;
+      cuerpo.rotation.x = 0.12 + suspiro * -0.06 + sueno * 0.1;
+      cabeza.rotation.set(0.15 + sueno * 0.45 - suspiro * 0.15, Math.sin(t * 0.3) * 0.1, 0.25 - sueno * 0.1);
+      boca.scale.y = 1 + suspiro * 2.2;
+      gorro.rotation.z = 0.12 + Math.sin(t * 0.8) * 0.04;
+      corcho.position.set(corchoEn.x + Math.sin(t * 0.5) * 0.002, corchoEn.y + Math.sin(t * 2.1) * 0.0006, corchoEn.z);
+      onda.scale.setScalar(1 + ((t * 0.6) % 1) * 1.5);
+      onda.material.opacity = 0.4 * (1 - ((t * 0.6) % 1));
+      cana.rotation.set(1.05 + suspiro * 0.08, 0, -0.15 + Math.sin(t * 0.7) * 0.03);
+      g.updateMatrixWorld(true);
+      raiz.worldToLocal(puntaCana.getWorldPosition(v));
+      const p = sedal.geometry.attributes.position;
+      p.setXYZ(0, v.x, v.y, v.z);
+      p.setXYZ(1, corcho.position.x, corcho.position.y + 0.002, corcho.position.z);
+      p.needsUpdate = true;
+      const s = ((t + 4) % 9) / 0.9;
+      pez.visible = !quieto && s < 1;
+      const [px, pz] = [0.13, 0.34];
+      if (pez.visible) {
+        pez.position.set(px + (s - 0.5) * 0.03, Math.sin(s * Math.PI) * 0.022 - 0.002, pz);
+        pez.rotation.set(0, 0, Math.cos(s * Math.PI) * 1.1);
+      }
+      const ola = ((t + 4) % 9) - 0.85;
+      salpica.visible = !quieto && ola > 0 && ola < 0.8;
+      if (salpica.visible) {
+        salpica.position.set(px + 0.015, 0.001, pz);
+        salpica.scale.setScalar(1 + ola * 3);
+        salpica.material.opacity = 0.5 * (1 - ola / 0.8);
+      }
+    };
+  })();
 
   const rotulo = textura(1200, 300, (c) => {
     c.fillStyle = "#6e1f22";
@@ -646,6 +783,7 @@ export function crearHotel({ hotel, cartelRio }, { casas, halo, renderer }) {
       const k = 1 + 0.6 * lejos;
       letrero.scale.set(k, Math.max(0.001, nombre) * k, k);
       if (llegan.length) andarDentro(t, reloj, quieto);
+      enano(reloj, quieto);
       t -= llegan.length ? HOTEL.entran : 0;
       matFachada.emissiveIntensity = noche * 1.1;
       farolillo.emissiveIntensity = tira.emissiveIntensity = 0.3 + noche * 1.2;
