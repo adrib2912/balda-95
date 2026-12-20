@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { crearAzar, juntar } from "./escena3d.js?v=26630068a7";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=26630068a7";
+import { crearAzar, juntar } from "./escena3d.js?v=31372f07c9";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=31372f07c9";
 
-import { crearVentanas, hueco, VENTANA } from "./ventana3d.js?v=26630068a7";
+import { crearVentanas, hueco, VENTANA } from "./ventana3d.js?v=31372f07c9";
 
 export const ESTANTERIA = { x: 3.1, z: -0.72 };
 const E = ESTANTERIA;

@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=26630068a7";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=26630068a7";
-import { crearPersona } from "./personas3d.js?v=26630068a7";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=31372f07c9";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=31372f07c9";
+import { crearPersona } from "./personas3d.js?v=31372f07c9";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -41,7 +41,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   mundo.add(izq, medio, der);
 
 
-
   const mates = new Map();
   const mate = (color, extra = {}) => {
     const clave = color + JSON.stringify(extra);
@@ -73,7 +72,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
 
   const MENSAJE = textos.mensaje || "";
   const RESPUESTA = textos.respuesta || "";
-
 
 
   const tablero = (padre, x0, x1) => {
@@ -187,7 +185,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     });
     pieza(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: luna, transparent: true, depthWrite: false, toneMapped: false }), mundo, 4.2, 7.2, -11.8).renderOrder = -1;
   }
-
 
 
   function fachada(ancho, alto, pintar, huecos = []) {
@@ -484,7 +481,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   ]) edificio(padre, { x, z, ancho: w, alto: h, fondo: 0.9 }, matBloque, lados);
 
 
-
   {
     const terminal = new THREE.Group();
     terminal.position.set(7.3, 0, -3.25);
@@ -514,7 +510,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     pieza(new THREE.CylinderGeometry(0.33, 0.33, 0.16, 14), new THREE.MeshStandardMaterial({ color: "#2a4a6a", emissive: "#69e0ff", emissiveIntensity: 0.35 }), torre, 0, 3.94, 0);
     pieza(new THREE.ConeGeometry(0.3, 0.22, 14), mate("#e8e6e1"), torre, 0, 4.13, 0);
   }
-
 
   const horizonte = new THREE.Group();
   mundo.add(horizonte);
@@ -696,7 +691,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   mundo.add(fila);
 
 
-
   function pinos(padre, sitios) {
     const tronco = new THREE.CylinderGeometry(0.028, 0.05, 1, 7);
     tronco.translate(0, 0.5, 0);
@@ -806,7 +800,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     for (const [g, m] of piezas) s.copias(g, m, xs.length, padre, (o, i) => o.position.set(xs[i][0], 0, xs[i][1]), false);
     halos.push([padre, xs.flatMap(([x, z]) => luces.map((dx) => [x + dx, alto, z]))]);
   }
-
 
 
   {
@@ -923,7 +916,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     horizonte.add(o);
     balizasTorres.push(o);
   }
-
 
 
   {
@@ -1130,7 +1122,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   }
 
 
-
   const coche = new THREE.Group();
   const cuerpoCoche = new THREE.Group();
   const volante = new THREE.Group();
@@ -1310,7 +1301,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   }
   const ASIENTO = new THREE.Vector3(-0.035, 0.36, -0.09);
   const EN_COCHE = 0.17;
-
 
 
   const casa = new THREE.Group();
@@ -1556,7 +1546,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   }
 
 
-
   const punto = lienzo(64, 64, (c) => {
     const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, "rgba(255,255,255,1)");
@@ -1679,7 +1668,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   mensaje.scale.set(0.001, 0.001, 1);
   mensaje.position.set(ADRI.ventana + 0.25, VA.y + 0.55, 0.35);
   mundo.add(mensaje);
-
 
 
 
@@ -1897,8 +1885,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   {
     const piel = mate("#f5c8ac", { roughness: 0.62 });
     for (const l of [-1, 1]) {
-      pieza(new THREE.SphereGeometry(0.04, 16, 12), piel, manitas, l * 0.05, -0.055, -0.03).scale.set(1, 1.25, 0.55);
-      for (let k = 0; k < 3; k++) pieza(new THREE.CapsuleGeometry(0.0085, 0.014, 4, 8).rotateX(Math.PI / 2), piel, manitas, l * 0.064, -0.02 - k * 0.022, -0.004);
+      pieza(new THREE.SphereGeometry(0.04, 16, 12), piel, manitas, l * 0.038, -0.06, -0.03).scale.set(0.72, 1.1, 0.55);
       const pulgar = new THREE.Group();
       pulgar.position.set(l * 0.06, -0.085, 0.016);
       pulgar.rotation.z = l * 0.75;
@@ -1936,14 +1923,12 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   juntar(der, { salvo: [casaMaria.g, ...bocas] });
 
 
-
   const besito = new THREE.Sprite(new THREE.SpriteMaterial({
     map: lienzo(128, 128, (c) => { Object.assign(c, { fillStyle: "#ff4f7f", font: "700 104px system-ui, sans-serif", textAlign: "center", textBaseline: "middle" }); c.fillText("♥︎", 64, 70); }),
     transparent: true, depthWrite: false,
   }));
   besito.visible = false;
   mundo.add(besito);
-
 
 
   const PERSONA = 0.26;
@@ -2076,7 +2061,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   }
 
 
-
   const enCabina = new THREE.Vector3();
   const planoAscensor = () => {
     cabina.getWorldPosition(enCabina);
@@ -2129,7 +2113,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   let entrar = 0;
 
 
-
   const frases = [...textos.antes, textos.pero, ...textos.despues].map((texto) => ({ gato: "narra", nombre: "", texto: texto.replace(/\*/g, "") }));
   let reloj = 0;
   let dicha = 0;
@@ -2139,7 +2122,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   let musicaYa = false;
   const hecho = new Set();
   const una = (nombre, f, cuando = T[nombre]) => { if (!hecho.has(nombre) && reloj >= cuando) { hecho.add(nombre); f(); } };
-
 
 
   function gente(nombre) {
@@ -2236,7 +2218,6 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     const manos = [regalos.g.localToWorld(manoG1.set(-0.13, 0.12, 0.3)), regalos.g.localToWorld(manoG2.set(0.13, 0.12, 0.3))];
     andarGente(regalos, dt, quieto, v > 0 && v < 1, lerp(PASEO.desde, PASEO.hasta, v), PASEO.z, -Math.PI / 2, manos, 1);
   }
-
 
 
   const piel = mate("#f0c4a0");
