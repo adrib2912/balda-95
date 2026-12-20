@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=6ae85b9595";
-import { brilloPelo, crearPersona } from "./personas3d.js?v=6ae85b9595";
-import { contraluz, relleno } from "./peluche.js?v=6ae85b9595";
-import { crearGnomo } from "./gnomo3d.js?v=6ae85b9595";
+import { Recortable } from "./papel.js?v=3b6972061d";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=3b6972061d";
+import { contraluz, relleno } from "./peluche.js?v=3b6972061d";
+import { crearGnomo } from "./gnomo3d.js?v=3b6972061d";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const suaviza = (u) => u * u * (3 - 2 * u);
