@@ -524,7 +524,7 @@ async function caerPapelito(vale) {
   try {
     const nota = $("papelito");
     const i = abierta;
-    const { montarVale } = await import("./vales.js?v=8b0ac4dbfd");
+    const { montarVale } = await import("./vales.js?v=0a03a970f7");
     await Promise.race([document.fonts.ready, esperar(800)]);
     if (vale.tipo === "ramo") await esperar(vale.musicaEnNota ? 350 : 1400);
     if (abierta !== i || !cuerpo.contains("leyendo")) return;
@@ -537,7 +537,7 @@ async function caerPapelito(vale) {
   } finally { papelitosEnCurso.delete(vale); }
 }
 
-const SORPRESAS = { ramo: "./ramo3d.js?v=8b0ac4dbfd", granada: "./granada3d.js?v=8b0ac4dbfd", salon: "./salon3d.js?v=8b0ac4dbfd" };
+const SORPRESAS = { ramo: "./ramo3d.js?v=0a03a970f7", granada: "./granada3d.js?v=0a03a970f7", salon: "./salon3d.js?v=0a03a970f7" };
 const creadas = new Map();
 let sorpresa = null;
 
@@ -629,7 +629,7 @@ async function hacerPostal(esta) {
   void $("sorpresa").offsetWidth;
   $("sorpresa").classList.add("flash");
   ruido.idea?.();
-  const { componerPostal, pdfDePostal } = await import("./postal.js?v=8b0ac4dbfd");
+  const { componerPostal, pdfDePostal } = await import("./postal.js?v=0a03a970f7");
   const lienzo = await componerPostal(foto, C.final?.postal);
   const jpg = await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.92));
   postalLista = { lienzo, jpg };
@@ -876,7 +876,7 @@ function pintarFinal() {
   $("misiva").classList.remove("doblada");
   $("misiva").setAttribute("aria-expanded", "true");
   prepararCarta(sorpresa);
-  import("./vales.js?v=8b0ac4dbfd").then(({ texturaPapel }) => {
+  import("./vales.js?v=0a03a970f7").then(({ texturaPapel }) => {
     if (!$("misiva").style.backgroundImage) $("misiva").style.backgroundImage = `url(${texturaPapel()})`;
   });
 }
@@ -1207,7 +1207,7 @@ async function empezar() {
     const lomo = $("lomos").children[ultima];
     lomo.setAttribute("aria-label", "Un gatito duerme sobre esta cinta");
     lomo.setAttribute("aria-disabled", "true");
-    import("./guardian.js?v=8b0ac4dbfd").then(({ crearGuardian }) => {
+    import("./guardian.js?v=0a03a970f7").then(({ crearGuardian }) => {
       guardian = crearGuardian(lomo, C.guardian, () => {
         ultimaLibre = true;
         lomo.setAttribute("aria-label", C.cintas[ultima].titulo);

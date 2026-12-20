@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { crearAzar, juntar } from "./escena3d.js?v=8b0ac4dbfd";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=8b0ac4dbfd";
+import { crearAzar, juntar } from "./escena3d.js?v=0a03a970f7";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=0a03a970f7";
 
-import { crearVentanas, hueco, VENTANA } from "./ventana3d.js?v=8b0ac4dbfd";
+import { crearVentanas, hueco, VENTANA } from "./ventana3d.js?v=0a03a970f7";
 
 export const ESTANTERIA = { x: 3.1, z: -0.72 };
 const E = ESTANTERIA;
@@ -39,7 +39,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     padre.add(p);
     return p;
   };
-
 
 
   const madera = lienzoDe(512, 512, (c) => {
@@ -82,7 +81,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   malla(new THREE.TorusGeometry(1.28, 0.03, 8, 80).rotateX(Math.PI / 2).scale(1, 0.3, 1), mate(ROJO), grupo, 0, 0.028, 1.35).castShadow = false;
 
 
-
   const tela = mate("#e3a13a");
   const tela2 = mate("#edb04c");
   const pata = mate("#6b3f26");
@@ -94,22 +92,73 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
   caja(2.4, 0.95, 0.24, 0.11, tela, 0, 0.75, -0.62);
   for (const x of [-1.2, 1.2]) caja(0.27, 0.62, 1.02, 0.12, tela, x, 0.48, -0.04);
   for (const x of [-1.1, 1.1]) for (const z of [-0.4, 0.35]) malla(new THREE.CylinderGeometry(0.035, 0.025, 0.12, 12), pata, grupo, x, 0.06, z);
-  const cojin = caja(0.36, 0.36, 0.15, 0.07, mate(ROJO), -0.98, 0.78, -0.18);
-  cojin.rotation.set(-0.25, 0.35, 0.2);
-  const copo = lienzoDe(128, 128, (c) => {
-    Object.assign(c, { strokeStyle: CREMA, lineWidth: 7, lineCap: "round" });
-    c.translate(64, 64);
+  const cojinDe = (w, h, d, tela, x, y, z) => {
+    const g = new THREE.BoxGeometry(w, h, d, 18, 18, 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const nx = (2 * p.getX(i)) / w;
+      const ny = (2 * p.getY(i)) / h;
+      const hincha = Math.sqrt(Math.max(0, (1 - nx ** 4) * (1 - ny ** 4)));
+      p.setXYZ(i, p.getX(i) * (1 - 0.07 * (1 - ny * ny)), p.getY(i) * (1 - 0.07 * (1 - nx * nx)), p.getZ(i) * (0.1 + 0.9 * hincha));
+    }
+    g.computeVertexNormals();
+    return malla(g, mate("#ffffff", { map: tela, roughness: 0.95 }), grupo, x, y, z);
+  };
+  const dePunto = (c, fondo, claro, oscuro) => {
+    c.fillStyle = fondo;
+    c.fillRect(0, 0, 256, 256);
+    c.lineWidth = 2;
+    for (let y = 0; y < 256; y += 8) for (let x = 0; x < 256; x += 8) {
+      c.strokeStyle = (x + y) % 16 ? claro : oscuro;
+      c.beginPath(); c.moveTo(x + 1, y + 1); c.lineTo(x + 4, y + 7); c.lineTo(x + 7, y + 1); c.stroke();
+    }
+  };
+  const copoDe = (c, x, y, r, ancho) => {
+    c.save();
+    Object.assign(c, { strokeStyle: CREMA, lineWidth: ancho, lineCap: "round" });
+    c.translate(x, y);
     for (let i = 0; i < 6; i++) {
       c.rotate(Math.PI / 3);
       c.beginPath();
-      c.moveTo(0, 0); c.lineTo(0, 46);
-      c.moveTo(0, 28); c.lineTo(13, 40);
-      c.moveTo(0, 28); c.lineTo(-13, 40);
+      c.moveTo(0, 0); c.lineTo(0, r);
+      c.moveTo(0, r * 0.6); c.lineTo(r * 0.28, r * 0.87);
+      c.moveTo(0, r * 0.6); c.lineTo(-r * 0.28, r * 0.87);
       c.stroke();
     }
+    c.restore();
+  };
+  const telaRoja = lienzoDe(256, 256, (c) => {
+    dePunto(c, ROJO, "rgba(255,255,255,.08)", "rgba(80,0,10,.18)");
+    copoDe(c, 128, 128, 62, 9);
+    c.fillStyle = CREMA;
+    for (const y of [22, 234]) for (let x = 12; x < 256; x += 24) { c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x + 7, y); c.lineTo(x, y + 7); c.lineTo(x - 7, y); c.fill(); }
+    for (const y of [8, 36, 220, 248]) c.fillRect(0, y - 1.5, 256, 3);
   });
-  lamina(0.26, 0.26, mate("#ffffff", { map: copo, transparent: true }), 0.077, cojin);
-
+  const telaVerde = lienzoDe(256, 256, (c) => {
+    dePunto(c, VERDE, "rgba(255,255,255,.08)", "rgba(0,40,20,.2)");
+    for (const x of [56, 128, 200]) {
+      c.fillStyle = "rgba(0,30,15,.35)";
+      c.fillRect(x - 24, 0, 4, 256);
+      c.fillRect(x + 20, 0, 4, 256);
+      for (let y = -16; y < 272; y += 32) {
+        c.strokeStyle = "rgba(160,230,190,.45)";
+        c.lineWidth = 9;
+        c.beginPath(); c.moveTo(x - 12, y); c.bezierCurveTo(x - 12, y + 14, x + 12, y + 18, x + 12, y + 32); c.stroke();
+        c.strokeStyle = "rgba(0,30,15,.4)";
+        c.lineWidth = 3;
+        c.beginPath(); c.moveTo(x + 12, y); c.bezierCurveTo(x + 12, y + 10, x + 4, y + 14, x + 1, y + 16); c.stroke();
+      }
+    }
+  });
+  const telaAmarilla = lienzoDe(256, 256, (c) => {
+    dePunto(c, "#f2b81c", "rgba(255,255,255,.12)", "rgba(120,70,0,.18)");
+    copoDe(c, 128, 128, 44, 7);
+    c.strokeStyle = CREMA;
+    c.lineWidth = 5;
+    c.strokeRect(26, 26, 204, 204);
+  });
+  const cojin = cojinDe(0.38, 0.38, 0.16, telaRoja, -0.98, 0.78, -0.18);
+  cojin.rotation.set(-0.25, 0.35, 0.2);
 
 
   const bombillas = COLORES.map((c) => new THREE.MeshBasicMaterial({ color: c }));
@@ -128,7 +177,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     }
   }
   guirnalda([[-2.4, 3.75, -0.8], [-1.7, 3.4, -0.78], [-0.85, 3.6, -0.78], [0, 3.36, -0.76], [0.85, 3.6, -0.78], [1.8, 3.4, -0.8], [2.7, 3.62, -0.78], [3.6, 3.42, -0.78], [4.6, 3.7, -0.88]], 0.19, fondo);
-
 
   {
     const ZP = PARED + 0.02;
@@ -331,10 +379,12 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       const h = malla(gHojaG, hojaG, grupo, planta.x + Math.cos(a) * r, 0.3 + alto, planta.z + Math.sin(a) * r);
       h.rotation.set(-0.9, a, 0, "YXZ");
     }
-    const cojin2 = caja(0.34, 0.34, 0.14, 0.07, mate("#1f7a4d"), 1.0, 0.77, -0.2);
+    const cojin2 = cojinDe(0.36, 0.36, 0.15, telaVerde, 1.0, 0.77, -0.2);
     cojin2.rotation.set(-0.22, -0.4, -0.15);
-    const cojin3 = caja(0.28, 0.28, 0.12, 0.06, mate(AMARILLO), 0.78, 0.74, -0.28);
+    const cojin3 = cojinDe(0.3, 0.3, 0.13, telaAmarilla, 0.78, 0.74, -0.28);
     cojin3.rotation.set(-0.2, -0.2, 0.1);
+    const borla = mate(CREMA, { roughness: 1 });
+    for (const x of [-1, 1]) for (const y of [-1, 1]) malla(new THREE.IcosahedronGeometry(0.022, 1), borla, cojin3, x * 0.15, y * 0.15, 0);
     malla(new THREE.CylinderGeometry(0.2, 0.16, 0.26, 20), mate("#c49a64", { roughness: 0.95 }), grupo, -1.65, 0.13, 0.55);
     for (const [dx, k] of [[-0.05, "#e9475a"], [0.06, CREMA]]) malla(new THREE.CapsuleGeometry(0.07, 0.2, 4, 10).rotateZ(1.2), mate(k), grupo, -1.65 + dx, 0.3, 0.55 + dx);
     const calcetin = new THREE.Shape([[0, 0], [0.07, 0], [0.07, -0.16], [0.13, -0.2], [0.12, -0.25], [0.02, -0.25], [0, -0.2]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -344,7 +394,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       caja(0.1, 0.04, 0.05, 0.015, mate(CREMA), x, 0.985, ZP + 0.075, fondo);
     }
   }
-
 
 
   const arbol = new THREE.Group();
@@ -392,7 +441,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     caja(t * 0.16, t * 0.82, t * 1.02, 0.008, cinta, 0, 0, 0, r);
     for (const q of [-1, 1]) malla(new THREE.TorusGeometry(t * 0.13, t * 0.035, 8, 20), cinta, r, q * t * 0.12, t * 0.5, 0).rotation.y = q * 0.5;
   }
-
 
 
   const cTele = Object.assign(document.createElement("canvas"), { width: 256, height: 144 }).getContext("2d");
@@ -513,7 +561,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
       malla(new THREE.CylinderGeometry(0.003, 0.003, 5.4 - sy, 4), hilo, delante, sx, (5.4 + sy) / 2 + 0.18, 3.52);
     }
   }
-
 
 
   const laton = mate("#ffd36b", { metalness: 0.8, roughness: 0.3 });
@@ -650,7 +697,6 @@ export function crearSalon({ grupo, malla }, cintas, flores) {
     for (let y = 0; y < 256; y += 2) { c.fillStyle = y % 4 ? "#000" : "#fff"; c.fillRect(0, y, 256, 1); }
     for (let x = 0; x < 256; x += 2) { c.fillStyle = x % 4 ? "#fff" : "#000"; c.fillRect(x, 0, 1, 256); }
   }, [2, 2]) });
-
 
 
   const halo = lienzoDe(256, 256, (c) => {
