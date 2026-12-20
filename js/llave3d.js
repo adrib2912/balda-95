@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=959eddbf57";
-import { brilloPelo, crearPersona } from "./personas3d.js?v=959eddbf57";
-import { contraluz, relleno } from "./peluche.js?v=959eddbf57";
+import { Recortable } from "./papel.js?v=6ae85b9595";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=6ae85b9595";
+import { contraluz, relleno } from "./peluche.js?v=6ae85b9595";
+import { crearGnomo } from "./gnomo3d.js?v=6ae85b9595";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const suaviza = (u) => u * u * (3 - 2 * u);
@@ -392,90 +393,15 @@ export function crearHotel({ hotel, cartelRio }, { casas, halo, renderer }) {
   }
 
   const enano = (() => {
-    const g = new THREE.Group();
+    const { raiz: g, cuerpo, cabeza, gorro, boca, parpados, cana, puntaCana } = crearGnomo();
     g.position.set(0.085, 0.008, 0.243);
     g.rotation.y = -0.2;
-    g.scale.setScalar(1.6);
+    g.scale.setScalar(0.043);
     raiz.add(g);
     const luz = (c, k = 0.35) => lambert(c, { emissive: c, emissiveIntensity: k });
-    const piel = luz("#f2bf9b");
     const rojo = luz("#d8312b");
-    const azul = luz("#3e64b8", 0.25);
-    const marron = luz("#5a3820", 0.2);
     const blanco = luz("#f7f4ee", 0.3);
-    const negro = lambert("#1d1a18");
-    const bola = (r, m, x, y, z, padre, [sx, sy, sz] = [1, 1, 1]) => { const p = poner(new THREE.SphereGeometry(r, 14, 10).scale(sx, sy, sz), m, x, y, z, padre); return p; };
-    const palo = (r1, r2, largo, m, padre) => poner(new THREE.CylinderGeometry(r1, r2, largo, 8).translate(0, -largo / 2, 0), m, 0, 0, 0, padre);
-    for (const l of [-1, 1]) {
-      const pierna = new THREE.Group();
-      pierna.position.set(l * 0.0045, 0.002, 0.002);
-      pierna.rotation.x = -1.25;
-      g.add(pierna);
-      palo(0.0028, 0.0026, 0.008, azul, pierna);
-      const rodilla = new THREE.Group();
-      rodilla.position.y = -0.008;
-      rodilla.rotation.x = 1.5;
-      pierna.add(rodilla);
-      palo(0.0025, 0.0023, 0.008, azul, rodilla);
-      bola(0.0034, marron, 0, -0.009, 0.0015, rodilla, [1, 0.8, 1.5]);
-    }
-    const cuerpo = new THREE.Group();
-    g.add(cuerpo);
-    bola(0.0085, azul, 0, 0.008, -0.002, cuerpo, [1, 1.1, 0.95]);
-    poner(new THREE.CylinderGeometry(0.0084, 0.0084, 0.0022, 16), marron, 0, 0.0055, -0.002, cuerpo);
-    poner(new THREE.BoxGeometry(0.003, 0.0026, 0.001), lambert("#e8c25a"), 0, 0.0055, 0.0063, cuerpo);
-    const cabeza = new THREE.Group();
-    cabeza.position.set(0, 0.0175, -0.001);
-    cuerpo.add(cabeza);
-    bola(0.0068, piel, 0, 0.002, 0, cabeza);
-    bola(0.0021, luz("#f0907e"), 0, 0.0006, 0.0068, cabeza);
-    const barba = bola(0.0058, blanco, 0, -0.0052, 0.0032, cabeza, [1, 1.3, 0.75]);
-    barba.rotation.x = 0.3;
-    for (const l of [-1, 1]) {
-      bola(0.0014, blanco, l * 0.0027, 0.0028, 0.0058, cabeza, [1.2, 0.85, 0.6]);
-      bola(0.0011, negro, l * 0.0027, 0.0025, 0.0066, cabeza, [1.1, 0.7, 0.5]);
-      bola(0.0016, piel, l * 0.0027, 0.0038, 0.006, cabeza, [1.25, 0.7, 0.75]);
-      bola(0.0013, luz("#f29a8a"), l * 0.0048, 0.0004, 0.0052, cabeza, [1, 0.7, 0.5]);
-      poner(new THREE.BoxGeometry(0.0035, 0.0009, 0.001), blanco, l * 0.003, 0.0048, 0.0058, cabeza).rotation.z = l * -0.25;
-      bola(0.0016, blanco, l * 0.0062, 0.0018, 0.001, cabeza);
-    }
-    const boca = bola(0.0012, lambert("#6b2a22"), 0, -0.0018, 0.0068, cabeza, [1.2, 0.3, 0.5]);
-    const gorro = new THREE.Group();
-    gorro.position.y = 0.0055;
-    gorro.rotation.set(-0.18, 0, 0.12);
-    cabeza.add(gorro);
-    poner(new THREE.TorusGeometry(0.0062, 0.0014, 8, 18).rotateX(Math.PI / 2), rojo, 0, 0, 0, gorro);
-    poner(new THREE.ConeGeometry(0.0068, 0.012, 14).translate(0, 0.006, 0), rojo, 0, 0, 0, gorro);
-    const punta = new THREE.Group();
-    punta.position.y = 0.0115;
-    punta.rotation.z = -0.55;
-    gorro.add(punta);
-    poner(new THREE.ConeGeometry(0.0032, 0.008, 10).translate(0, 0.004, 0), rojo, 0, 0, 0, punta);
-    const brazo = (l) => {
-      const b = new THREE.Group();
-      b.position.set(l * 0.008, 0.012, -0.001);
-      cuerpo.add(b);
-      palo(0.0021, 0.0019, 0.008, azul, b);
-      const codo = new THREE.Group();
-      codo.position.y = -0.008;
-      b.add(codo);
-      palo(0.0019, 0.0017, 0.0075, azul, codo);
-      bola(0.0022, piel, 0, -0.008, 0, codo);
-      return [b, codo];
-    };
-    const [hombroD, codoD] = brazo(1);
-    hombroD.rotation.set(-0.5, 0, 0.15);
-    codoD.rotation.set(-2.1, 0, 0.35);
-    const [hombroI, codoI] = brazo(-1);
-    hombroI.rotation.set(-0.9, 0, -0.2);
-    codoI.rotation.set(-0.9, 0, 0);
-    const cana = new THREE.Group();
-    cana.position.set(-0.008, 0.004, 0.008);
-    cuerpo.add(cana);
-    poner(new THREE.CylinderGeometry(0.0005, 0.0009, 0.05, 6).translate(0, 0.025, 0), lambert("#a8743e"), 0, 0, 0, cana);
-    const puntaCana = new THREE.Object3D();
-    puntaCana.position.y = 0.05;
-    cana.add(puntaCana);
+    const bola = (r, m, x, y, z, padre, [sx, sy, sz] = [1, 1, 1]) => poner(new THREE.SphereGeometry(r, 14, 10).scale(sx, sy, sz), m, x, y, z, padre);
     const corcho = new THREE.Group();
     raiz.add(corcho);
     bola(0.0022, rojo, 0, 0.0012, 0, corcho);
@@ -496,11 +422,13 @@ export function crearHotel({ hotel, cartelRio }, { casas, halo, renderer }) {
       const ciclo = t % 7;
       const suspiro = Math.sin(clamp((ciclo - 0.5) / 1.6, 0, 1) * Math.PI);
       const sueno = smoothstep(ciclo, 3, 5.6) * (ciclo < 5.75 ? 1 : 0);
-      cuerpo.position.y = suspiro * 0.0012;
-      cuerpo.rotation.x = 0.12 + suspiro * -0.06 + sueno * 0.1;
-      cabeza.rotation.set(0.15 + sueno * 0.45 - suspiro * 0.15, Math.sin(t * 0.3) * 0.1, 0.25 - sueno * 0.1);
-      boca.scale.y = 1 + suspiro * 2.2;
-      gorro.rotation.z = 0.12 + Math.sin(t * 0.8) * 0.04;
+      const despierto = ciclo > 5.75 && ciclo < 6.5 ? 1 - smoothstep(ciclo, 6.1, 6.5) : 0;
+      cuerpo.position.y = suspiro * 0.03;
+      cuerpo.rotation.x = 0.04 - suspiro * 0.05 + sueno * 0.08;
+      cabeza.rotation.set(0.05 + sueno * 0.35 - suspiro * 0.12 - despierto * 0.1, Math.sin(t * 0.3) * 0.1, -0.12 + sueno * 0.06);
+      boca.scale.y = 0.35 * (1 + suspiro * 2.2);
+      for (const p of parpados) p.rotation.x = 0.55 + sueno * 0.5 - despierto * 0.5;
+      gorro.rotation.z = 0.06 + Math.sin(t * 0.8) * 0.04;
       corcho.position.set(corchoEn.x + Math.sin(t * 0.5) * 0.002, corchoEn.y + Math.sin(t * 2.1) * 0.0006, corchoEn.z);
       onda.scale.setScalar(1 + ((t * 0.6) % 1) * 1.5);
       onda.material.opacity = 0.4 * (1 - ((t * 0.6) % 1));
