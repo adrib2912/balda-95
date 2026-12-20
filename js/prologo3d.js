@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=3b00aef5bd";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=3b00aef5bd";
-import { crearPersona } from "./personas3d.js?v=3b00aef5bd";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=26630068a7";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=26630068a7";
+import { crearPersona } from "./personas3d.js?v=26630068a7";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1892,6 +1892,31 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     pantallaMovil.tex.needsUpdate = true;
   }
   const movil = new THREE.Group();
+  const manitas = new THREE.Group();
+  const pulgares = [];
+  {
+    const piel = mate("#f5c8ac", { roughness: 0.62 });
+    for (const l of [-1, 1]) {
+      pieza(new THREE.SphereGeometry(0.04, 16, 12), piel, manitas, l * 0.05, -0.055, -0.03).scale.set(1, 1.25, 0.55);
+      for (let k = 0; k < 3; k++) pieza(new THREE.CapsuleGeometry(0.0085, 0.014, 4, 8).rotateX(Math.PI / 2), piel, manitas, l * 0.064, -0.02 - k * 0.022, -0.004);
+      const pulgar = new THREE.Group();
+      pulgar.position.set(l * 0.06, -0.085, 0.016);
+      pulgar.rotation.z = l * 0.75;
+      manitas.add(pulgar);
+      pieza(new THREE.CapsuleGeometry(0.0115, 0.022, 4, 10), piel, pulgar, 0, 0.018, 0);
+      pieza(new THREE.SphereGeometry(0.006, 8, 6), mate("#f7d9cf", { roughness: 0.4 }), pulgar, 0, 0.031, 0.008).scale.set(1, 1.2, 0.4);
+      pulgares.push(pulgar);
+      const brazo = new THREE.Group();
+      brazo.position.set(l * 0.055, -0.085, -0.03);
+      brazo.rotation.set(-0.9, 0, l * 0.25);
+      manitas.add(brazo);
+      pieza(new THREE.CylinderGeometry(0.024, 0.026, 0.06, 12), piel, brazo, 0, -0.03, 0);
+      pieza(new THREE.CylinderGeometry(0.036, 0.042, 0.16, 14), mate("#1f2433", { roughness: 0.8 }), brazo, 0, -0.13, 0);
+      pieza(new THREE.TorusGeometry(0.034, 0.008, 8, 16).rotateX(Math.PI / 2), mate("#1f2433", { roughness: 0.8 }), brazo, 0, -0.052, 0);
+    }
+    manitas.visible = false;
+    movil.add(manitas);
+  }
   {
     pieza(new RoundedBoxGeometry(0.118, 0.198, 0.02, 2, 0.016), mate("#ffd21f", { roughness: 0.55 }), movil, 0, 0, -0.001);
     pieza(new THREE.PlaneGeometry(0.106, 0.184), mate("#1b1d22", { roughness: 0.4 }), movil, 0, 0, 0.0095);
@@ -2534,6 +2559,8 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     if (pantalla && !escondida.length) for (const o of clara.raiz.children) if (o !== movil) { escondida.push([o, o.visible]); o.visible = false; }
     if (!pantalla) enseñarAdri();
     puertasCabina.visible = pantalla;
+    manitas.visible = pantalla;
+    if (pantalla) pulgares.forEach((p, k) => { p.position.z = 0.016 + (reloj < T.envia && Math.sin(reloj * 22 + k * Math.PI) > 0.3 ? -0.006 : 0); });
     una("cerca", () => { ahora = [...planoCara()]; }, T.primerPlano[0]);
     una("lejosAsc", () => { ahora = [...planoAscensor()]; }, T.primerPlano[1]);
     pintarMovil(reloj < T.escribe[0] ? 0 : Math.min(MENSAJE.length, 1 + Math.floor(((reloj - T.escribe[0]) / (T.escribe[1] - T.escribe[0])) * MENSAJE.length)), reloj >= T.envia, reloj >= T.respuesta);

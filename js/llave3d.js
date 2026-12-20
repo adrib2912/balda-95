@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=3b00aef5bd";
-import { brilloPelo, crearPersona } from "./personas3d.js?v=3b00aef5bd";
-import { contraluz, relleno } from "./peluche.js?v=3b00aef5bd";
-import { crearGnomo } from "./gnomo3d.js?v=3b00aef5bd";
+import { Recortable } from "./papel.js?v=26630068a7";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=26630068a7";
+import { contraluz, relleno } from "./peluche.js?v=26630068a7";
+import { crearGnomo } from "./gnomo3d.js?v=26630068a7";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const suaviza = (u) => u * u * (3 - 2 * u);
@@ -343,13 +343,61 @@ export function crearHotel({ hotel, cartelRio }, { casas, halo, renderer }) {
   poner(new THREE.BoxGeometry(0.16, 0.008, 0.045), lambert("#5c2a20"), 0, 0.116, F + 0.022);
   const tira = lambert("#ffe2a8", { emissive: "#ffb24c", emissiveIntensity: 0 });
   poner(new THREE.BoxGeometry(0.15, 0.002, 0.004), tira, 0, 0.1115, F + 0.042);
-  poner(new THREE.BoxGeometry(0.075, 0.002, 0.13), lambert("#9c1f2e"), 0, 0.0092, F + 0.067);
-  for (const x of [-0.034, 0.034]) poner(new THREE.BoxGeometry(0.004, 0.0024, 0.13), lambert("#d9b25a"), x, 0.0094, F + 0.067);
+  let semilla = 7;
+  const azar = (a = 0, b = 1) => { semilla = (semilla * 16807) % 2147483647; return a + (b - a) * (semilla / 2147483647); };
+  const losas = textura(1024, 184, (c) => {
+    c.fillStyle = "#8f8578";
+    c.fillRect(0, 0, 1024, 184);
+    const filas = 4;
+    for (let f = 0; f < filas; f++) {
+      const alto = 184 / filas;
+      for (let x = f % 2 ? -40 : 0; x < 1024; ) {
+        const ancho = azar(70, 110);
+        const tono = azar(-14, 14);
+        c.fillStyle = `rgb(${200 + tono},${190 + tono},${174 + tono})`;
+        c.fillRect(x + 2, f * alto + 2, ancho - 4, alto - 4);
+        for (let k = 0; k < 30; k++) { c.fillStyle = `rgba(${azar() < 0.5 ? "255,255,255" : "80,70,60"},.12)`; c.fillRect(x + azar(2, ancho - 4), f * alto + azar(2, alto - 4), azar(1, 3), azar(1, 3)); }
+        x += ancho;
+      }
+    }
+  });
+  poner(new THREE.PlaneGeometry(w + 0.1, 0.138).rotateX(-Math.PI / 2), lambert("#ffffff", { map: losas }), 0, 0.0084, F + 0.06).receiveShadow = true;
+  poner(new THREE.BoxGeometry(w + 0.1, 0.0034, 0.006), lambert("#d8cfc0"), 0, 0.0069, F + 0.128);
+  const alfombra = textura(128, 224, (c) => {
+    c.fillStyle = "#9c1f2e";
+    c.fillRect(0, 0, 128, 224);
+    for (let k = 0; k < 700; k++) { c.fillStyle = `rgba(${azar() < 0.5 ? "60,0,10" : "230,90,100"},.12)`; c.fillRect(azar(0, 128), azar(0, 224), 2, 2); }
+    c.strokeStyle = "#e2b65a";
+    c.lineWidth = 6;
+    c.strokeRect(12, 12, 104, 200);
+    c.lineWidth = 2;
+    c.strokeRect(22, 22, 84, 180);
+    c.fillStyle = "rgba(226,182,90,.85)";
+    c.beginPath(); c.moveTo(64, 82); c.lineTo(86, 112); c.lineTo(64, 142); c.lineTo(42, 112); c.closePath(); c.fill();
+    c.fillStyle = "#9c1f2e";
+    c.beginPath(); c.moveTo(64, 96); c.lineTo(76, 112); c.lineTo(64, 128); c.lineTo(52, 112); c.closePath(); c.fill();
+  });
+  alfombra.rotation = Math.PI / 2;
+  alfombra.center.set(0.5, 0.5);
+  const matAlfombra = lambert("#ffffff", { map: alfombra });
+  poner(new THREE.BoxGeometry(0.075, 0.002, 0.13).rotateY(Math.PI / 2), matAlfombra, 0, 0.0094, F + 0.067).rotation.y = -Math.PI / 2;
+  for (const x of [-0.037, 0.037]) poner(new THREE.CylinderGeometry(0.0012, 0.0012, 0.13, 8).rotateX(Math.PI / 2), lambert("#e8c46a", { emissive: "#6b4a10", emissiveIntensity: 0.4 }), x, 0.0105, F + 0.067);
+  const barro = lambert("#b8623a");
+  const borde = lambert("#a5532e");
+  const tierra = lambert("#4a3324");
+  const tronco = lambert("#6b4a35");
+  const hojas = ["#6f8a55", "#5b7547", "#869d66"].map((c) => lambert(c, { emissive: c, emissiveIntensity: 0.15 }));
   for (const x of [-0.135, 0.135]) {
-    poner(new THREE.CylinderGeometry(0.014, 0.011, 0.024, 16), lambert("#b8582e"), x, 0.02, F + 0.03);
-    poner(new THREE.CylinderGeometry(0.0145, 0.0145, 0.003, 16), lambert("#9a4524"), x, 0.0325, F + 0.03);
-    poner(new THREE.CylinderGeometry(0.0018, 0.0025, 0.032, 6), lambert("#6b4a35"), x, 0.048, F + 0.03);
-    for (const [dx, dy, r] of [[0, 0.062, 0.02], [-0.011, 0.055, 0.013], [0.011, 0.057, 0.014]]) poner(new THREE.IcosahedronGeometry(r, 1).scale(1, 0.8, 1), lambert("#5e7a4a", { flatShading: true }), x + dx, dy + 0.008, F + 0.03);
+    poner(new THREE.LatheGeometry([[0, 0], [0.0095, 0], [0.011, 0.006], [0.0135, 0.021], [0.0125, 0.021]].map(([r, y]) => new THREE.Vector2(r, y)), 20), barro, x, 0.008, F + 0.03);
+    poner(new THREE.TorusGeometry(0.0138, 0.0022, 8, 22).rotateX(Math.PI / 2), borde, x, 0.0295, F + 0.03);
+    poner(new THREE.CircleGeometry(0.0125, 18).rotateX(-Math.PI / 2), tierra, x, 0.028, F + 0.03);
+    const t = poner(new THREE.CylinderGeometry(0.0014, 0.0024, 0.032, 6), tronco, x, 0.044, F + 0.03);
+    t.rotation.z = x > 0 ? 0.12 : -0.12;
+    for (let k = 0; k < 10; k++) {
+      const a = k * 2.4;
+      const r = k ? 0.009 : 0;
+      poner(new THREE.SphereGeometry(azar(0.0075, 0.011), 10, 8), hojas[k % 3], x + Math.cos(a) * r + (x > 0 ? 0.003 : -0.003), 0.066 + azar(-0.006, 0.008), F + 0.03 + Math.sin(a) * r * 0.8);
+    }
   }
   const farolillo = lambert("#fff0c8", { emissive: "#ffb24c", emissiveIntensity: 0 });
   const hierro = lambert("#23201e");
