@@ -25,7 +25,7 @@ function tubo(puntos, radios, { lados = 14, tramos = 24, aplasta = 1, tapas = tr
   for (let i = 0; i < tramos; i++) for (let j = 0; j < lados; j++) {
     const a = i * (lados + 1) + j;
     const b = a + lados + 1;
-    idx.push(a, b, a + 1, b, b + 1, a + 1);
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
   }
   if (tapas) for (const [i, s] of [[0, -1], [tramos, 1]]) {
     const r = radio(i / tramos);
@@ -34,10 +34,14 @@ function tubo(puntos, radios, { lados = 14, tramos = 24, aplasta = 1, tapas = tr
     p.addScaledVector(tangents[i], s * r * 0.6);
     const c = pos.length / 3;
     pos.push(p.x, p.y, p.z);
+    const v = (k) => new THREE.Vector3(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]);
+    const b0 = i * (lados + 1);
+    const n = v(b0).sub(v(c)).cross(v(b0 + 1).sub(v(c)));
+    const fuera = n.dot(tangents[i]) * s > 0;
     for (let j = 0; j < lados; j++) {
-      const a = i * (lados + 1) + j;
-      if (s < 0) idx.push(c, a + 1, a);
-      else idx.push(c, a, a + 1);
+      const a = b0 + j;
+      if (fuera) idx.push(c, a, a + 1);
+      else idx.push(c, a + 1, a);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -75,7 +79,9 @@ export function crearGnomo() {
   for (const l of [-1, 1]) {
     const x = l * 0.13;
     pieza(tubo([[x, 0.12, 0], [x, 0.115, 0.3], [x, 0.08, 0.5], [x, -0.05, 0.56], [x, -0.16, 0.55]], [0.12, 0.12, 0.115, 0.1, 0.095]), pantalon, raiz);
-    pieza(tubo([[x, -0.19, 0.5], [x, -0.26, 0.62], [x, -0.25, 0.76], [x * 1.05, -0.16, 0.84]], [0.125, 0.115, 0.07, 0.02]), bota, raiz);
+    pieza(new THREE.CylinderGeometry(0.1, 0.105, 0.12, 18), bota, raiz, x, -0.21, 0.55);
+    pieza(new THREE.SphereGeometry(0.12, 20, 14), bota, raiz, x, -0.28, 0.6).scale.set(0.9, 0.62, 1.3);
+    pieza(tubo([[x, -0.29, 0.68], [x, -0.275, 0.76], [x, -0.235, 0.82], [x, -0.19, 0.845]], [0.085, 0.065, 0.045, 0.028], { tramos: 16 }), bota, raiz);
     pieza(new THREE.TorusGeometry(0.105, 0.03, 8, 20).rotateX(Math.PI / 2), cuero, raiz, x, -0.14, 0.55);
   }
 
@@ -99,7 +105,7 @@ export function crearGnomo() {
   const parpados = [];
   for (const l of [-1, 1]) {
     const ojo = new THREE.Group();
-    ojo.position.set(l * 0.088, 0.215, 0.19);
+    ojo.position.set(l * 0.088, 0.195, 0.195);
     ojo.rotation.y = l * 0.25;
     cabeza.add(ojo);
     pieza(new THREE.SphereGeometry(0.046, 16, 12), blanco, ojo).scale.set(1, 1.1, 0.55);
@@ -110,7 +116,7 @@ export function crearGnomo() {
     pieza(new THREE.SphereGeometry(0.05, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), piel, parpado).scale.set(1.05, 1.15, 0.62);
     parpado.rotation.x = 0.55;
     parpados.push(parpado);
-    pieza(tubo([[l * 0.035, 0.265, 0.205], [l * 0.09, 0.27, 0.2], [l * 0.15, 0.24, 0.17]], [0.022, 0.03, 0.018], { lados: 8, tramos: 8 }), barbaM, cabeza);
+    pieza(tubo([[l * 0.03, 0.258, 0.222], [l * 0.09, 0.265, 0.212], [l * 0.155, 0.235, 0.172]], [0.026, 0.034, 0.02], { lados: 8, tramos: 8 }), barbaM, cabeza);
   }
 
   const gBarba = torno([[0, -0.5], [0.06, -0.44], [0.14, -0.3], [0.2, -0.14], [0.23, 0], [0.22, 0.08], [0.16, 0.13], [0, 0.15]], 26);
@@ -129,7 +135,7 @@ export function crearGnomo() {
   for (const l of [-1, 1]) pieza(new THREE.SphereGeometry(0.07, 12, 10), barbaM, cabeza, l * 0.2, 0.08, 0.04).scale.set(0.7, 1.2, 1);
 
   const gorro = new THREE.Group();
-  gorro.position.set(0, 0.3, -0.01);
+  gorro.position.set(0, 0.325, -0.015);
   gorro.rotation.set(-0.1, 0, 0.06);
   cabeza.add(gorro);
   pieza(new THREE.TorusGeometry(0.215, 0.05, 10, 32).rotateX(Math.PI / 2), rojoOscuro, gorro);
