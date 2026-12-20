@@ -1,9 +1,8 @@
 import * as THREE from "three";
-import { crearAzar } from "./escena3d.js?v=807f08f75b";
-import { pintarGrano } from "./frutas.js?v=807f08f75b";
+import { crearAzar } from "./escena3d.js?v=d6b4c95a25";
+import { pintarGrano } from "./frutas.js?v=d6b4c95a25";
 
 const { clamp, lerp } = THREE.MathUtils;
-
 
 
 function sitiosGranos(paso, azar) {
@@ -73,7 +72,6 @@ function piezas() {
   const mapa = new THREE.CanvasTexture(lienzo);
   mapa.colorSpace = THREE.SRGBColorSpace;
   mapa.anisotropy = 4;
-
 
 
   const punto = (polar, a) => {
@@ -169,7 +167,6 @@ export function crearGranada(abierta = false) {
   if (abierta) g.add(new THREE.Mesh(P.granos, P.matGrano));
   return g;
 }
-
 
 
 const CUANTAS = 150;

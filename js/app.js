@@ -11,7 +11,6 @@ const cuerpo = document.body.classList;
 const caja = $("caja");
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
-
 const descubiertas = new Set();
 const valesEscuchados = new Set();
 const papelitosEnCurso = new Set();
@@ -42,7 +41,6 @@ function actualizarGuardian() {
   marcarSiguiente();
   guardian?.actualizar(cumpleGuardian(), !cuerpo.contains("con-cinta"), !$("entrada").open && !$("sorpresa").open && !$("estanteria").classList.contains("entrando"));
 }
-
 
 
 function letraSobre(color) {
@@ -147,7 +145,6 @@ function rellenarFicha(cinta) {
   $("marco").hidden = Boolean(cinta.audio) || !cinta.youtube;
   pintarRadio();
 }
-
 
 
 let abierta = null;
@@ -351,7 +348,6 @@ async function voltear() {
 }
 
 
-
 let metida = false;
 const suelta = $("suelta");
 
@@ -510,7 +506,6 @@ function pintarRadio() {
 }
 
 
-
 function ofrecerVale() {
   const cinta = C?.cintas[abierta];
   const vale = cinta?.vale;
@@ -529,7 +524,7 @@ async function caerPapelito(vale) {
   try {
     const nota = $("papelito");
     const i = abierta;
-    const { montarVale } = await import("./vales.js?v=807f08f75b");
+    const { montarVale } = await import("./vales.js?v=d6b4c95a25");
     await Promise.race([document.fonts.ready, esperar(800)]);
     if (vale.tipo === "ramo") await esperar(vale.musicaEnNota ? 350 : 1400);
     if (abierta !== i || !cuerpo.contains("leyendo")) return;
@@ -542,7 +537,7 @@ async function caerPapelito(vale) {
   } finally { papelitosEnCurso.delete(vale); }
 }
 
-const SORPRESAS = { ramo: "./ramo3d.js?v=807f08f75b", granada: "./granada3d.js?v=807f08f75b", salon: "./salon3d.js?v=807f08f75b" };
+const SORPRESAS = { ramo: "./ramo3d.js?v=d6b4c95a25", granada: "./granada3d.js?v=d6b4c95a25", salon: "./salon3d.js?v=d6b4c95a25" };
 const creadas = new Map();
 let sorpresa = null;
 
@@ -551,6 +546,12 @@ async function abrirSorpresa(vale) {
   if (vale.tipo === "granada" && !ultimaLibre) return;
   if (vale.musicaEnNota && !creadas.get(vale)?.notaVisible && puesto?.vale !== vale) {
     sonar(C.cintas.find((cinta) => cinta.vale === vale));
+  }
+  if (vale.musicaEnNota && esperandoNota === vale && puesto?.vale === vale) {
+    retenida = vale;
+    disco.muted = false;
+    disco.src = SILENCIO;
+    disco.play().catch(() => {});
   }
   if (vale.tipo === "granada" && !puesto) {
     disco.muted = false;
@@ -628,7 +629,7 @@ async function hacerPostal(esta) {
   void $("sorpresa").offsetWidth;
   $("sorpresa").classList.add("flash");
   ruido.idea?.();
-  const { componerPostal, pdfDePostal } = await import("./postal.js?v=807f08f75b");
+  const { componerPostal, pdfDePostal } = await import("./postal.js?v=d6b4c95a25");
   const lienzo = await componerPostal(foto, C.final?.postal);
   const jpg = await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.92));
   postalLista = { lienzo, jpg };
@@ -874,7 +875,7 @@ function pintarFinal() {
   $("misiva").classList.remove("doblada");
   $("misiva").setAttribute("aria-expanded", "true");
   prepararCarta(sorpresa);
-  import("./vales.js?v=807f08f75b").then(({ texturaPapel }) => {
+  import("./vales.js?v=d6b4c95a25").then(({ texturaPapel }) => {
     if (!$("misiva").style.backgroundImage) $("misiva").style.backgroundImage = `url(${texturaPapel()})`;
   });
 }
@@ -913,7 +914,6 @@ function tocarSorpresa(e) {
 }
 
 
-
 const tieneCasete = (cinta) => Boolean(cinta?.audio || cinta?.youtube);
 const tieneMusica = (cinta) => tieneCasete(cinta) && (cinta.vale?.tipo !== "granada" || viajeDescubierto);
 
@@ -923,6 +923,7 @@ const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+
 let puesto = null;
 let deFondo = false;
 let esperandoNota = null;
+let retenida = null;
 const bajar = (ruta) => abrirArchivo(ruta, ruta.endsWith(".mp3") ? "audio/mpeg" : "audio/mp4").then((src) => { bajadas.set(ruta, src); return src; });
 
 function ponerDisco(tema, fondo = false) {
@@ -931,6 +932,7 @@ function ponerDisco(tema, fondo = false) {
   disco.loop = fondo;
   disco.muted = esperandoNota === tema.vale;
   const tocar = (src) => {
+    if (retenida && retenida === tema.vale) return;
     disco.src = src;
     disco.play().catch(() => {});
   };
@@ -939,7 +941,7 @@ function ponerDisco(tema, fondo = false) {
   if (!lista) bajar(tema.audio).then((src) => { if (puesto === tema) tocar(src); }, falloDisco);
 }
 function quitarDisco() {
-  esperandoNota = null;
+  esperandoNota = retenida = null;
   disco.muted = false;
   puesto = null;
   disco.pause();
@@ -981,6 +983,7 @@ let empezada = false;
 function sonar(cinta) {
   if (cinta && !tieneMusica(cinta)) return;
   acabada = null;
+  retenida = null;
   esperandoNota = cinta?.vale?.musicaEnNota && !creadas.get(cinta.vale)?.notaVisible ? cinta.vale : null;
   cancion = cinta && !cinta.audio ? codigoYoutube(cinta.youtube) : null;
   $("aviso").hidden = true;
@@ -996,6 +999,21 @@ function sonar(cinta) {
 
 function empezarMusicaRamo(vale) {
   if (vale.tipo !== "ramo" || puesto?.vale !== vale || deFondo) return;
+  if (retenida === vale) {
+    retenida = null;
+    esperandoNota = null;
+    const tema = puesto;
+    const poner = (src) => {
+      if (puesto !== tema) return;
+      disco.muted = false;
+      disco.src = src;
+      disco.play().then(() => { if (puesto === tema && !disco.paused) { document.body.dataset.audio = "cinta"; marcarSonando(true); } }).catch(() => {});
+    };
+    const lista = bajadas.get(tema.audio);
+    if (lista) poner(lista);
+    else bajar(tema.audio).then(poner, falloDisco);
+    return;
+  }
   if (esperandoNota === vale) {
     esperandoNota = null;
     disco.currentTime = 0;
@@ -1100,7 +1118,6 @@ setInterval(() => {
 }, 1000);
 
 
-
 async function caerCintas() {
   if (sinMovimiento.matches) { actualizarGuardian(); return; }
   moviendo = true;
@@ -1189,7 +1206,7 @@ async function empezar() {
     const lomo = $("lomos").children[ultima];
     lomo.setAttribute("aria-label", "Un gatito duerme sobre esta cinta");
     lomo.setAttribute("aria-disabled", "true");
-    import("./guardian.js?v=807f08f75b").then(({ crearGuardian }) => {
+    import("./guardian.js?v=d6b4c95a25").then(({ crearGuardian }) => {
       guardian = crearGuardian(lomo, C.guardian, () => {
         ultimaLibre = true;
         lomo.setAttribute("aria-label", C.cintas[ultima].titulo);

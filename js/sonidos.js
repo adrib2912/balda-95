@@ -380,7 +380,7 @@ const ruido = (() => {
     const tocar = VERSIONES[banda.estilo] || VERSIONES.cajita;
     while (banda.c < ACORDES.length && banda.t0 + banda.c * COMPAS < ctx.currentTime + 1.2) {
       const c = banda.c++;
-      const t = banda.t0 + c * COMPAS;
+      const t = Math.max(banda.t0 + c * COMPAS, ctx.currentTime + 0.01);
       tocar(banda.g, c, t, fuerza(c * COMPAS), c === ACORDES.length - 1, ACORDES[c]);
     }
     if (banda.c >= ACORDES.length) clearInterval(banda.reloj);

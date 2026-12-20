@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { crearAzar, muelle } from "./escena3d.js?v=807f08f75b";
-import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=807f08f75b";
-import { crearGranada } from "./fruta3d.js?v=807f08f75b";
-import { textura } from "./tragaperras3d.js?v=807f08f75b";
+import { crearAzar, muelle } from "./escena3d.js?v=d6b4c95a25";
+import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=d6b4c95a25";
+import { crearGranada } from "./fruta3d.js?v=d6b4c95a25";
+import { textura } from "./tragaperras3d.js?v=d6b4c95a25";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PELAJES = {
@@ -42,7 +42,6 @@ export function apertura(dicho) {
   };
   return Math.max(de(dicho.letras - 1), de(dicho.letras - 2) * 0.7);
 }
-
 
 
 const cuerpoSDF = (p) => {
@@ -150,7 +149,6 @@ export function crearGato(nombre, lado, lejos = false) {
     return o;
   };
 
-
   let cIris;
   const pintarIris = (pupila) => {
     const c = cIris;
@@ -210,7 +208,6 @@ export function crearGato(nombre, lado, lejos = false) {
     return { abierto, cerrado, parpados, brillos, l };
   });
 
-
   const zHocico = frente(0.02, -0.085);
   const nariz = poner(new THREE.SphereGeometry(0.026, 20, 14), mat(P.nariz, { roughness: 0.3 }), 0, CARA - 0.058, frente(0, -0.058) + 0.012);
   nariz.scale.set(1.15, 0.78, 0.7);
@@ -231,7 +228,6 @@ export function crearGato(nombre, lado, lejos = false) {
     const b = poner(new THREE.CylinderGeometry(0.0012, 0.0032, 0.2, 5).translate(0, 0.1, 0), matBigote, l * 0.085, CARA - 0.085 - i * 0.016, zHocico - 0.035);
     b.rotation.set(0.12, 0, -l * (1.36 + i * 0.17));
   }
-
 
   const [LARGO, RONDA] = [18, 10];
   const gCola = new THREE.BufferGeometry();
@@ -407,7 +403,6 @@ export function crearGato(nombre, lado, lejos = false) {
 }
 
 
-
 export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
   const azar = crearAzar(23);
   const SUELO = -0.82;
@@ -488,28 +483,42 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
   });
 
   const corazon = new THREE.Shape();
-  corazon.moveTo(0, -0.1)
-    .bezierCurveTo(-0.05, -0.055, -0.125, -0.015, -0.125, 0.04)
-    .bezierCurveTo(-0.125, 0.09, -0.08, 0.115, -0.05, 0.115)
-    .bezierCurveTo(-0.025, 0.115, -0.006, 0.1, 0, 0.08)
-    .bezierCurveTo(0.006, 0.1, 0.025, 0.115, 0.05, 0.115)
-    .bezierCurveTo(0.08, 0.115, 0.125, 0.09, 0.125, 0.04)
-    .bezierCurveTo(0.125, -0.015, 0.05, -0.055, 0, -0.1);
-  const geoCorazon = new THREE.ExtrudeGeometry(corazon, { depth: 0.03, bevelSize: 0.022, bevelThickness: 0.024, bevelSegments: 5, curveSegments: 16 }).center();
-  const rosas = ["#ff3d6e", "#ff8fb0", "#e3182d", "#ff5f9e"].map((c) => mate(c, { roughness: 0.22, emissive: c, emissiveIntensity: 0.25 }));
-  const corazones = Array.from({ length: 26 }, (_, i) => {
-    const m = malla(geoCorazon, rosas[i % rosas.length], isla);
+  corazon.moveTo(0, -0.11)
+    .bezierCurveTo(-0.04, -0.07, -0.13, -0.02, -0.13, 0.035)
+    .bezierCurveTo(-0.13, 0.09, -0.09, 0.12, -0.058, 0.12)
+    .bezierCurveTo(-0.028, 0.12, -0.008, 0.1, 0, 0.078)
+    .bezierCurveTo(0.008, 0.1, 0.028, 0.12, 0.058, 0.12)
+    .bezierCurveTo(0.09, 0.12, 0.13, 0.09, 0.13, 0.035)
+    .bezierCurveTo(0.13, -0.02, 0.04, -0.07, 0, -0.11);
+  const geoCorazon = new THREE.ExtrudeGeometry(corazon, { depth: 0.04, bevelSize: 0.026, bevelThickness: 0.032, bevelSegments: 6, curveSegments: 18 }).center();
+  const geoBrillo = new THREE.SphereGeometry(0.026, 12, 8).scale(1.3, 0.75, 0.3);
+  const matBrillo = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.75 });
+  const rosas = ["#ff3d6e", "#ff8fb0", "#ff5f9e", "#ff2950", "#ffb3c9"].map((c) => mate(c, { roughness: 0.25, emissive: c, emissiveIntensity: 0.3 }));
+  const conBrillo = (m) => {
+    const brillo = new THREE.Mesh(geoBrillo, matBrillo);
+    brillo.position.set(-0.058, 0.055, 0.05);
+    brillo.rotation.z = 0.5;
+    m.add(brillo);
+    return m;
+  };
+  const CENTRO = { x: 0, y: 1.6, z: 0.25 };
+  const grande = conBrillo(malla(geoCorazon, mate("#ff2d5f", { roughness: 0.2, emissive: "#ff2d5f", emissiveIntensity: 0.35 }), isla));
+  grande.castShadow = false;
+  grande.visible = false;
+  grande.position.set(CENTRO.x, CENTRO.y, CENTRO.z);
+  const corazones = Array.from({ length: 24 }, (_, i) => {
+    const m = conBrillo(malla(geoCorazon, rosas[i % rosas.length], isla));
     m.castShadow = false;
     m.visible = false;
-    const rafaga = i < 14;
+    const rafaga = i < 12;
+    const lado = i % 2 ? 1 : -1;
     return {
-      m, rafaga, fase: azar(0, 6), tam: azar(0.75, 1.35),
-      espera: rafaga ? azar(0, 0.18) : azar(0.5, 2.6),
-      ang: (i / 14) * Math.PI * 2 + azar(-0.2, 0.2), vel: azar(0.45, 0.8),
-      x: azar(-0.8, 0.8), z: azar(0, 0.45), v: azar(0.45, 0.75),
+      m, rafaga, fase: azar(0, 6), tam: rafaga ? azar(0.45, 0.75) : azar(0.4, 0.7),
+      espera: rafaga ? 0.42 + azar(0, 0.12) : azar(0.4, 2.4),
+      ang: Math.PI * (0.04 + (0.92 * (i % 12)) / 11) + azar(-0.08, 0.08), vel: azar(0.36, 0.62),
+      x: lado * azar(0.5, 0.95), z: azar(0.05, 0.4), v: azar(0.32, 0.5),
     };
   });
-
   const gatos = { naranja: crearGato("naranja", -1), negro: crearGato("negro", 1) };
   for (const n in gatos) isla.add(gatos[n].raiz);
 
@@ -527,7 +536,7 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
 
   return {
     listos: () => t > 2.4,
-    terminado: () => tFin > 2.3,
+    terminado: () => tFin > 3.8,
     entrar() {
       isla.visible = true;
       Object.assign(encuadre, { ancho: 1.14, alto: 1.12, centro: -0.16, inclinacion: 0.2 });
@@ -565,7 +574,7 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
       t += dt;
       if (tFin >= 0) tFin += dt;
       const sube = clamp(t / 0.7, 0, 1);
-      const baja = clamp((tFin - 1.75) / 0.55, 0, 1);
+      const baja = clamp((tFin - 3.25) / 0.55, 0, 1);
       isla.position.y = SUELO - 3.4 * (1 - sube) ** 3 - 4 * baja * baja + (quieto ? 0 : Math.sin(t * 1.1) * 0.012);
       isla.visible = baja < 1;
       for (const { n, x } of nubes) n.position.x = x + (quieto ? 0 : Math.sin(t * 0.16 + x) * 0.16);
@@ -617,18 +626,26 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
       idea.scale.setScalar(muelle(tIdea) * 1.2);
       if (!quieto) frutas.forEach((f, i) => { f.rotation.y = i ? Math.sin(t * 1.6) * 0.4 : t * 0.8; });
       if (!quieto) idea.position.y = 1.24 + Math.sin(t * 2) * 0.015;
+      grande.visible = tFin >= 0 && !quieto;
+      if (grande.visible) {
+        const pum = (k) => Math.exp(-((((tFin - 0.45) % 0.9) - k) ** 2) / 0.003);
+        const late = tFin > 0.4 ? 1 + 0.14 * pum(0) + 0.09 * pum(0.16) : 1;
+        grande.scale.setScalar(Math.max(0.001, muelle(tFin * 1.8) * 1.65 * late));
+        grande.rotation.set(0, Math.sin(tFin * 1.6) * 0.25, Math.sin(tFin * 1.1) * 0.06);
+        grande.position.y = CENTRO.y + Math.sin(tFin * 2) * 0.02;
+      }
       for (const c of corazones) {
         const v = tFin - c.espera;
-        const vida = c.rafaga ? 1.9 : 2.4;
+        const vida = c.rafaga ? 2.2 : 2.6;
         c.m.visible = tFin >= 0 && v > 0 && v < vida && !quieto;
         if (!c.m.visible) continue;
         if (c.rafaga) {
-          const sale = 1 - Math.exp(-4.5 * v);
-          c.m.position.set(Math.cos(c.ang) * c.vel * sale, 0.9 + Math.sin(c.ang) * c.vel * 0.75 * sale + v * 0.22, 0.25 + Math.sin(c.ang * 2) * 0.1);
-        } else c.m.position.set(c.x + Math.sin(v * 3 + c.fase) * 0.08, 0.7 + v * c.v, c.z);
-        c.m.rotation.set(0, Math.sin(v * 2.5 + c.fase) * 0.6, Math.sin(v * 4 + c.fase) * 0.25);
-        const late = 1 + Math.max(0, Math.sin(v * 9 + c.fase)) * 0.08;
-        c.m.scale.setScalar(Math.max(0.001, muelle(v * 1.6) * c.tam * late * Math.min(1, (vida - v) * 3)));
+          const sale = 1 - Math.exp(-4 * v);
+          c.m.position.set(CENTRO.x + Math.cos(c.ang) * c.vel * sale + Math.sin(v * 2.4 + c.fase) * 0.04, CENTRO.y + Math.sin(c.ang) * c.vel * 0.7 * sale + v * 0.16, CENTRO.z - 0.05);
+        } else c.m.position.set(c.x + Math.sin(v * 2.6 + c.fase) * 0.07, 0.75 + v * c.v, c.z);
+        c.m.rotation.set(0, Math.sin(v * 2.2 + c.fase) * 0.5, Math.sin(v * 3 + c.fase) * 0.3);
+        const encoge = smoothstep(v, vida - 0.7, vida);
+        c.m.scale.setScalar(Math.max(0.001, muelle(v * 2) * c.tam * (1 - encoge)));
       }
     },
   };

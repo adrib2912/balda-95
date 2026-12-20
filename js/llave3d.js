@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=807f08f75b";
-import { brilloPelo, crearPersona } from "./personas3d.js?v=807f08f75b";
-import { contraluz, relleno } from "./peluche.js?v=807f08f75b";
+import { Recortable } from "./papel.js?v=d6b4c95a25";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=d6b4c95a25";
+import { contraluz, relleno } from "./peluche.js?v=d6b4c95a25";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const suaviza = (u) => u * u * (3 - 2 * u);
@@ -159,8 +159,12 @@ function crearRetrato(renderer, nombre, lado) {
   const mano = new THREE.Vector3();
   const rt = new THREE.WebGLRenderTarget(400, 488, { samples: 4 });
   let ultimo = -1;
-  function pintar(dt, reloj, { habla = 0, cara = "ilusion", feliz = false, hablaOtra = false, brinda = 0, quieto = false, libre = false }) {
+  let tGuino = 0;
+  function pintar(dt, reloj, { habla = 0, cara = "ilusion", feliz = false, hablaOtra = false, brinda = 0, quieto = false, libre = false, guino = false }) {
     mirar.copy(hablaOtra || Math.sin(reloj * 0.7 + lado) < 0.3 ? aLaOtra : aNosotros);
+    tGuino = guino && !quieto ? tGuino + dt : 0;
+    const guina = smoothstep(tGuino, 0.35, 0.5) * (1 - smoothstep(tGuino, 0.95, 1.1));
+    if (tGuino > 0) mirar.copy(aNosotros);
     let timida = 0;
     let acerca = 0;
     if (libre && !quieto && !feliz) {
@@ -180,7 +184,7 @@ function crearRetrato(renderer, nombre, lado) {
       gesto.set(lado * 0.24 + Math.sin(reloj * 2.3) * 0.03, 0.43 + Math.sin(reloj * 3.1 + 1) * 0.04, 0.42);
       manos[fuera] = gesto.lerpVectors(reposo, gesto, suaviza(charla));
     } else manos[fuera] = null;
-    p.pintar(dt, reloj, { objetivo: mirar, habla, cara, feliz, timida, inclina: Math.sin(reloj * 0.9 + lado) * 0.04 + junta * lado * -0.06, depie: 1, quieto, manos, pesoManos: 1 });
+    p.pintar(dt, reloj, { objetivo: mirar, habla, cara, feliz, timida, inclina: Math.sin(reloj * 0.9 + lado) * 0.04 + junta * lado * -0.06 + guina * lado * 0.12, depie: 1, quieto, manos, pesoManos: 1, guino: guina, ojoGuino: -lado });
     p.raiz.updateMatrixWorld(true);
     p.manos[dentro].getWorldPosition(mano);
     copa.position.copy(mano).add(new THREE.Vector3(0, -0.03, 0.03));
@@ -634,7 +638,7 @@ export function crearHotel({ hotel, cartelRio }, { casas, halo, renderer }) {
   return {
     raiz,
     cerradura: (v) => raiz.localToWorld(v.copy(cerradura)),
-    pintar(noche, t, reloj, nombre, { quien, habla, cara, caraOtra, brindis, quieto, lejos = 0 }) {
+    pintar(noche, t, reloj, nombre, { quien, habla, cara, caraOtra, brindis, quieto, lejos = 0, guino = false }) {
       led.color.copy(t > -0.75 ? verde : rojo);
       const abre = quieto ? (t > 0 ? 1 : 0) : smoothstep(t, -0.1, 0.9);
       for (const { hoja, l } of puertas) hoja.position.set(l * (0.025 + abre * 0.044), 0, F + 0.006);
@@ -661,7 +665,7 @@ export function crearHotel({ hotel, cartelRio }, { casas, halo, renderer }) {
         m.material.map = mapas[suya && habla > 0.25 ? 1 : 0];
         if (retrato && m.visible && luz > 0) {
           const brinda = choca;
-          retrato.pintar(reloj, { habla: suya ? habla : 0, cara: (suya ? cara : caraOtra) || "ilusion", feliz: brinda > 0.5, hablaOtra: !!quien && !suya, brinda, quieto, libre: !quien });
+          retrato.pintar(reloj, { habla: suya ? habla : 0, cara: (suya ? cara : caraOtra) || "ilusion", feliz: brinda > 0.5, hablaOtra: !!quien && !suya, brinda, quieto, libre: !quien, guino: suya && guino });
         }
         m.position.x = l * (0.056 - choca * 0.004);
         m.position.y = suite - VENTANA.h / 2 - 0.107 + sube * 0.1;

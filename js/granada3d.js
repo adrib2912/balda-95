@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=807f08f75b";
-import { crearAvalancha } from "./fruta3d.js?v=807f08f75b";
-import { crearGatos } from "./gatos3d.js?v=807f08f75b";
-import { crearMaqueta } from "./maqueta3d.js?v=807f08f75b";
-import { contraluz } from "./peluche.js?v=807f08f75b";
-import { crearTragaperras } from "./tragaperras3d.js?v=807f08f75b";
+import { crearEscena } from "./escena3d.js?v=d6b4c95a25";
+import { crearAvalancha } from "./fruta3d.js?v=d6b4c95a25";
+import { crearGatos } from "./gatos3d.js?v=d6b4c95a25";
+import { crearMaqueta } from "./maqueta3d.js?v=d6b4c95a25";
+import { contraluz } from "./peluche.js?v=d6b4c95a25";
+import { crearTragaperras } from "./tragaperras3d.js?v=d6b4c95a25";
 
 const SUELO = -0.9;
 const PLANOS = {
@@ -41,6 +41,7 @@ export function crear(lienzo, { vale, decir }) {
   }
 
 
+
   let charla = null;
   let musicaPedida = false;
   function conversar(lineas, quien, alAcabar) {
@@ -63,6 +64,7 @@ export function crear(lienzo, { vale, decir }) {
     decir(null);
     alAcabar();
   }
+
 
 
   let cerca = false;
@@ -97,6 +99,7 @@ export function crear(lienzo, { vale, decir }) {
     if (mango && !cerca) acercarse();
     return mango;
   };
+
 
 
   let hotel = "";
