@@ -743,3 +743,6 @@ body, button, a { touch-action: manipulation; }
 .postal-botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 420px; }
 .postal-botones .accion { flex: 1 1 40%; min-height: 52px; }
 .postal-botones .pildora { flex: 1 1 100%; }
+#sorpresa-cerrar.destacado { min-height: 50px; padding: 0 20px; border: 3px solid #fff; background: linear-gradient(#ffe27a, #ffc21f); color: #3a2400; font-family: var(--titulos); font-size: 1.05rem; box-shadow: 0 0 0 4px #ffd21f55, 0 6px 22px #ffbf3a88; animation: llamar .8s infinite alternate ease-in-out; }
+#sorpresa-cerrar.destacado::before { content: "🎬 "; }
+@media (prefers-reduced-motion: reduce) { #sorpresa-cerrar.destacado { animation: none; } }

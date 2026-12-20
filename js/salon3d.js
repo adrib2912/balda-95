@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=f09a4645bd";
-import { apertura, crearGato } from "./gatos3d.js?v=f09a4645bd";
-import { relleno } from "./peluche.js?v=f09a4645bd";
-import { brilloPelo, crearPersona } from "./personas3d.js?v=f09a4645bd";
-import { crearPrologo } from "./prologo3d.js?v=f09a4645bd";
-import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=f09a4645bd";
-import { iluminar } from "./ventana3d.js?v=f09a4645bd";
+import { crearEscena } from "./escena3d.js?v=959eddbf57";
+import { apertura, crearGato } from "./gatos3d.js?v=959eddbf57";
+import { relleno } from "./peluche.js?v=959eddbf57";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=959eddbf57";
+import { crearPrologo } from "./prologo3d.js?v=959eddbf57";
+import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=959eddbf57";
+import { iluminar } from "./ventana3d.js?v=959eddbf57";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -30,7 +30,6 @@ export function crear(lienzo, { vale, decir }) {
   const { escena, grupo, malla, sol } = s;
 
 
-
   escena.background = new THREE.Color("#232a55");
   iluminar(s);
   Object.assign(sol.shadow.camera, { left: -3.4, right: 4.6, top: 3.8, bottom: -2.6 });
@@ -42,7 +41,6 @@ export function crear(lienzo, { vale, decir }) {
   grupo.add(luzArbol, luzTele);
 
   const salon = crearSalon(s, vale.cintas || [], vale.flores);
-
 
 
   const morena = crearPersona("morena");
@@ -133,7 +131,6 @@ export function crear(lienzo, { vale, decir }) {
   }
 
 
-
   const plano = (nombre) => { const { a, desde, ancho, alto } = PLANOS[nombre]; return [...a, ...desde, ancho, alto]; };
   let ahora = plano(vale.final ? "radio" : "tele");
   let meta = plano(vale.final ? "radio" : "teleCerca");
@@ -188,7 +185,6 @@ export function crear(lienzo, { vale, decir }) {
     prologo.retratar(camSalon);
     prologo.verSalon(false);
   }
-
 
 
   const avisar = (tipo, detail) => lienzo.dispatchEvent(new CustomEvent(tipo, { detail }));
@@ -260,17 +256,17 @@ export function crear(lienzo, { vale, decir }) {
   if (vale.final) {
     const secreta = (vale.cintas || []).find((c) => c.vale?.tipo === "granada");
     const cinta = secreta ? { ...secreta, ...(secreta.descubierta || {}) } : null;
-    const lienzoCaja = Object.assign(document.createElement("canvas"), { width: 200, height: 312 });
+    const lienzoCaja = Object.assign(document.createElement("canvas"), { width: 400, height: 624 });
     const pinta = lienzoCaja.getContext("2d");
     pinta.fillStyle = cinta?.colores?.[0] || "#c4122f";
-    pinta.fillRect(0, 0, 200, 312);
+    pinta.fillRect(0, 0, 400, 624);
     const tapa = new THREE.CanvasTexture(lienzoCaja);
     tapa.colorSpace = THREE.SRGBColorSpace;
     if (cinta && typeof dibujarPortada === "function") {
-      const svg = dibujarPortada(cinta.dibujo, cinta).replace(/var(--c1)/g, cinta.colores[0]).replace(/var(--c2)/g, cinta.colores[1])
-        .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="312" ');
+      const svg = dibujarPortada(cinta.dibujo, cinta).replace(/var\(--c1\)/g, cinta.colores[0]).replace(/var\(--c2\)/g, cinta.colores[1])
+        .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="624" ');
       const img = new Image();
-      img.onload = () => { pinta.drawImage(img, 0, 0, 200, 312); tapa.needsUpdate = true; };
+      img.onload = () => { pinta.drawImage(img, 0, 0, 400, 624); tapa.needsUpdate = true; };
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
     malla(new THREE.BoxGeometry(0.17, 0.264, 0.03), new THREE.MeshStandardMaterial({ color: "#f3f5fa", roughness: 0.25, transparent: true, opacity: 0.85 }), cajaCinta);

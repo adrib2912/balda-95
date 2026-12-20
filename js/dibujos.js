@@ -80,25 +80,64 @@ const PORTADAS = {
       <text x="50" y="146" font-family="ui-monospace, monospace" font-size="3.4" fill="#f4eedf" text-anchor="middle" letter-spacing=".5">${textoSVG(portada.pie)}</text>
     </g>
     <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#f4eedf" stroke-width=".25" opacity=".1"/>`,
-  granada: ({ portada = {}, titulo = "" } = {}) => `
-    <defs><linearGradient id="tarde" x2="0" y2="1"><stop offset="0" stop-color="#ffb36b"/><stop offset="1" stop-color="var(--c1)"/></linearGradient></defs>
-    <rect width="100" height="92" fill="url(#tarde)"/>
-    <circle cx="74" cy="30" r="11" fill="#ffe3a8" opacity=".9"/>
-    <path d="M0 74l10-6 8 3 6-9 9 5 10-4 6-8 4 4h6v-6h4v6l8 3 10-5 9 6V92H0z" fill="#7d0f2a" opacity=".55"/>
-    <path d="M24 70h18v-7h3v-5h3v5h8v-9h3v9h12v14H24z" fill="#5e0b20" opacity=".8"/>
-    <g transform="translate(50 62)">
-      <path d="M-6-27l-3-8 5 4 2-7 2 7 5-4-3 8z" fill="#8e1228"/>
-      <circle r="24" fill="#c4122f"/><circle r="24" fill="url(#tarde)" opacity=".18"/>
-      <path d="M-24 0a24 24 0 0 0 48 0z" fill="#fff0cd"/>
-      ${repetir(14, (i) => `<ellipse cx="${-17 + (i % 7) * 5.7}" cy="${5 + Math.floor(i / 7) * 6 + (i % 2) * 2}" rx="2.4" ry="3" fill="#d00a34"/>`)}
-      <path d="M-24 0a24 24 0 0 0 48 0" fill="none" stroke="#9c0c2c" stroke-width="2.2"/>
+  granada: ({ portada = {}, titulo = "" } = {}) => {
+    const lineas = portada.lineas || [titulo];
+    const amano = lineas.slice(0, -1).join(" ");
+    const grande = (lineas.at(-1) || "").toUpperCase();
+    const tinta = "#2b2350";
+    const torres = [[19, 8, 13], [30, 5, 8], [41, 6, 10], [52, 10, 17], [66, 6, 9], [76, 7, 11]];
+    const almena = (x, ancho, y) => repetir(Math.floor(ancho / 2), (i) => `<rect x="${x + i * 2}" y="${y - 1.2}" width="1.1" height="1.2"/>`);
+    const casas = [[8, 92, 9, 7], [16, 95, 8, 6], [23, 90, 10, 9], [32, 94, 9, 7], [40, 91, 8, 8], [47, 96, 10, 6], [56, 92, 9, 8], [64, 95, 8, 6], [71, 90, 10, 9], [80, 93, 9, 7], [88, 96, 7, 6]];
+    return `
+    <defs>
+      <linearGradient id="anochece" x2="0" y2="1"><stop offset="0" stop-color="#1c2463"/><stop offset=".45" stop-color="#5b3f8f"/><stop offset=".72" stop-color="#e97f86"/><stop offset="1" stop-color="#ffc48a"/></linearGradient>
+      <clipPath id="marco"><rect x="7" y="17" width="86" height="86" rx="1.2"/></clipPath>
+    </defs>
+    <rect width="100" height="156" fill="#f5ead3"/>
+    <rect x="3" y="3" width="94" height="150" fill="none" stroke="var(--c1)" stroke-width=".7" stroke-dasharray="2.2 1.2" opacity=".55"/>
+    <g clip-path="url(#marco)">
+      <rect x="7" y="17" width="86" height="86" fill="url(#anochece)"/>
+      <g fill="#fff6dc">${[[14, 46], [30, 36], [33, 22], [44, 28], [58, 21], [64, 33], [88, 41], [12, 40], [50, 36], [38, 41]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.35 : 0.55}"/>`).join("")}</g>
+      <circle cx="20" cy="30" r="5.5" fill="#fff1c4"/><circle cx="22.6" cy="28.4" r="4.8" fill="#1f2565"/>
+      <path d="M7 66L16 57L22 60L31 49L37 54L45 46L53 53L60 48L68 55L76 47L84 54L93 50V80H7z" fill="#a993d1"/>
+      <path d="M28.5 51.8L31 49L33.6 51.3L32 52L30.6 51zM42.6 48.4L45 46L47.6 48.3L45.6 49L44.4 48.2zM57.6 50L60 48L62.6 50.2L60.8 50.8zM73.6 49.4L76 47L78.6 49.4L76.8 50.2L75.4 49.5zM89.6 51.8L93 50V52.6L91.2 52.4z" fill="#fbf8ff"/>
+      <path d="M7 84Q20 72 34 73Q52 68 68 72Q82 70 93 76V103H7z" fill="#2f4a37"/>
+      <g fill="#d98a4e">
+        <rect x="15" y="65" width="70" height="6"/>
+        ${torres.map(([x, w, h]) => `<rect x="${x}" y="${71 - h}" width="${w}" height="${h}"/>`).join("")}
+        ${almena(15, 70, 65)}${torres.map(([x, w, h]) => almena(x, w, 71 - h)).join("")}
+      </g>
+      <g fill="#b9643a">${torres.map(([x, w, h]) => `<rect x="${x + w - 1.6}" y="${71 - h}" width="1.6" height="${h}"/>`).join("")}</g>
+      <g fill="#ffe08a">${torres.map(([x, w, h]) => `<rect x="${x + w / 2 - 0.7}" y="${74 - h}" width="1.2" height="1.8" rx=".5"/>`).join("")}${repetir(9, (i) => `<rect x="${17 + i * 7.6}" y="67.5" width=".9" height="1.3"/>`)}</g>
+      <g fill="#1c3527">${[[12, 78, 9], [26, 74, 8], [36, 75, 10], [48, 73, 7], [63, 74, 9], [72, 75, 8], [86, 76, 10]].map(([x, y, h]) => `<ellipse cx="${x}" cy="${y}" rx="1.6" ry="${h / 2}"/>`).join("")}</g>
+      ${casas.map(([x, y, w, h]) => `<rect x="${x - w / 2}" y="${y - h}" width="${w}" height="${h + 10}" fill="#fbf4e6"/><path d="M${x - w / 2 - 0.8} ${y - h}L${x} ${y - h - 3}L${x + w / 2 + 0.8} ${y - h}z" fill="#c4552e"/><rect x="${x - 1.6}" y="${y - h + 2}" width="1.4" height="1.8" fill="#ffd27a"/><rect x="${x + 1}" y="${y - h + 2}" width="1.4" height="1.8" fill="#e8dcc6"/>`).join("")}
+      <rect x="7" y="97" width="86" height="6" fill="#efe3cb"/>
     </g>
-    <g fill="#f4eedf" font-family="Satoshi, system-ui, sans-serif">
-      ${(portada.autores || []).slice(0, 2).map((t, i) => `<text x="8" y="${11 + i * 5}" font-size="3.4" font-weight="700" letter-spacing=".45" fill="#5e0b20">${textoSVG(t)}</text>`).join("")}
-      ${(portada.lineas || [titulo]).slice(0, 3).map((t, i) => `<text x="8" y="${112 + i * 14}" font-family="${i === 1 ? "Georgia, serif" : "Cabinet Grotesk, system-ui, sans-serif"}" font-size="${i === 1 ? 14 : 17}" font-style="${i === 1 ? "italic" : "normal"}" font-weight="${i === 1 ? 400 : 800}" letter-spacing="-.6">${textoSVG(t)}</text>`).join("")}
-      <text x="8" y="151" font-size="2.7" font-weight="700" letter-spacing=".25">CARA A</text>
-      <text x="93" y="151" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
-    </g>`,
+    <rect x="7" y="17" width="86" height="86" rx="1.2" fill="none" stroke="#fffaf0" stroke-width="1.3"/>
+    <g transform="rotate(6 84 14)">
+      <rect x="76" y="5" width="16" height="19" fill="#fffaf0"/>
+      <path d="${repetir(8, (i) => `M${76 + i * 2 + 1} 5m-.8 0a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0M${76 + i * 2 + 1} 24m-.8 0a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0`)}${repetir(9, (i) => `M76 ${5 + i * 2 + 1}m-.8 0a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0M92 ${5 + i * 2 + 1}m-.8 0a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0`)}" fill="#f5ead3"/>
+      <rect x="78" y="7" width="12" height="15" fill="#ffd7b0"/>
+      <path d="M82.3 11l-.7-1.8 1.3.9.5-1.6.5 1.6 1.3-.9-.7 1.8z" fill="#7d0f2a"/>
+      <circle cx="84" cy="15.6" r="4.4" fill="#c4122f"/>
+      <path d="M79.6 15.6a4.4 4.4 0 0 0 8.8 0z" fill="#fff0cd"/>
+      ${repetir(5, (i) => `<circle cx="${81.3 + i * 1.35}" cy="${17 + (i % 2) * 1.2}" r=".55" fill="#d00a34"/>`)}
+    </g>
+    <g fill="none" stroke="${tinta}" stroke-width=".5" opacity=".55">
+      <circle cx="74" cy="20" r="6.5"/><circle cx="74" cy="20" r="4.8"/>
+      <path d="M52 16.5q3 -1.2 6 0t6 0M52 19.5q3 -1.2 6 0t6 0M52 22.5q3 -1.2 6 0t6 0"/>
+    </g>
+    <text x="74" y="21.2" fill="${tinta}" opacity=".55" font-family="Satoshi, system-ui, sans-serif" font-size="2.6" font-weight="700" text-anchor="middle">GRANADA</text>
+    <g font-family="Satoshi, system-ui, sans-serif" fill="${tinta}">
+      ${(portada.autores || []).slice(0, 2).map((t, i) => `<text x="7" y="${11 + i * 5}" font-size="3.4" font-weight="700" letter-spacing=".45">${textoSVG(t)}</text>`).join("")}
+      <text x="50" y="117" font-family="Georgia, serif" font-size="11" font-style="italic" text-anchor="middle" fill="var(--c1)">${textoSVG(amano)}</text>
+      <text x="50.8" y="138.8" font-family="Cabinet Grotesk, system-ui, sans-serif" font-size="20" font-weight="800" text-anchor="middle" textLength="82" lengthAdjust="spacingAndGlyphs" fill="${tinta}">${textoSVG(grande)}</text>
+      <text x="50" y="138" font-family="Cabinet Grotesk, system-ui, sans-serif" font-size="20" font-weight="800" text-anchor="middle" textLength="82" lengthAdjust="spacingAndGlyphs" fill="var(--c1)">${textoSVG(grande)}</text>
+      <text x="7" y="150" font-size="2.7" font-weight="700" letter-spacing=".25">CARA A</text>
+      <text x="93" y="150" font-size="2.5" font-weight="700" text-anchor="end" letter-spacing=".12">${textoSVG(portada.pie)}</text>
+    </g>
+    <path d="${repetir(100, (i) => `M${(i * 37) % 100} ${(i * 53) % 156}h.4`)}" stroke="#8a6a3a" stroke-width=".25" opacity=".18"/>`;
+  },
 };
 
 const dibujarPortada = (nombre, cinta) =>
