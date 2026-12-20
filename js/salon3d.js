@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=06a5fa31b9";
-import { apertura, crearGato } from "./gatos3d.js?v=06a5fa31b9";
-import { relleno } from "./peluche.js?v=06a5fa31b9";
-import { brilloPelo, crearPersona } from "./personas3d.js?v=06a5fa31b9";
-import { crearPrologo } from "./prologo3d.js?v=06a5fa31b9";
-import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=06a5fa31b9";
-import { iluminar } from "./ventana3d.js?v=06a5fa31b9";
+import { crearEscena } from "./escena3d.js?v=648139e233";
+import { apertura, crearGato } from "./gatos3d.js?v=648139e233";
+import { relleno } from "./peluche.js?v=648139e233";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=648139e233";
+import { crearPrologo } from "./prologo3d.js?v=648139e233";
+import { CINTAS as LOMOS, ESTANTERIA, crearSalon, primeraCinta } from "./muebles3d.js?v=648139e233";
+import { iluminar } from "./ventana3d.js?v=648139e233";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suaviza = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -603,17 +603,24 @@ export function crear(lienzo, { vale, decir }) {
       s.renderer.forceContextLoss();
     },
     responder() {},
-    foto() {
+    foto(ancho = 1000, alto = 1180) {
       const r = s.renderer;
-      const antes = r.getPixelRatio();
-      r.setPixelRatio(Math.min(3, Math.max(antes, 2.5)));
-      s.filmar(s.camara);
+      const [antes, tam] = [r.getPixelRatio(), r.getSize(new THREE.Vector2())];
+      const k = 1.5;
+      const cam = new THREE.PerspectiveCamera(s.camara.fov, ancho / alto, s.camara.near, s.camara.far);
+      s.filmar(cam);
+      r.setPixelRatio(1);
+      r.setSize(ancho * k, alto * k, false);
       r.shadowMap.needsUpdate = true;
-      r.render(escena, s.camara);
-      const c = r.domElement;
-      const foto = Object.assign(document.createElement("canvas"), { width: c.width, height: Math.round(c.height / (s.camara.userData.deMas || 1)) });
-      foto.getContext("2d").drawImage(c, 0, 0);
+      r.render(escena, cam);
+      const foto = Object.assign(document.createElement("canvas"), { width: ancho, height: alto });
+      const c = foto.getContext("2d");
+      c.imageSmoothingQuality = "high";
+      c.drawImage(r.domElement, 0, 0, ancho, alto);
       r.setPixelRatio(antes);
+      r.setSize(tam.x, tam.y, false);
+      s.filmar(s.camara);
+      r.render(escena, s.camara);
       return foto;
     },
     tocar(conBoton) {

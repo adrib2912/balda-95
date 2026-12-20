@@ -85,7 +85,7 @@ export async function componerPostal(foto, { titulo = "Feliz Navidad", pie = "" 
   c.fillStyle = "#fff";
   c.fillRect(F.x - 22, F.y - 22, F.ancho + 44, F.alto + 44);
   c.restore();
-  const util = foto.height * 0.86;
+  const util = foto.height;
   const escala = Math.max(F.ancho / foto.width, F.alto / util);
   const [w, h] = [F.ancho / escala, F.alto / escala];
   c.drawImage(foto, (foto.width - w) / 2, (util - h) * 0.4, w, h, F.x, F.y, F.ancho, F.alto);
