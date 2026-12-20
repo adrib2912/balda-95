@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=648139e233";
-import { crearAvalancha } from "./fruta3d.js?v=648139e233";
-import { crearGatos } from "./gatos3d.js?v=648139e233";
-import { crearMaqueta } from "./maqueta3d.js?v=648139e233";
-import { contraluz } from "./peluche.js?v=648139e233";
-import { crearTragaperras } from "./tragaperras3d.js?v=648139e233";
+import { crearEscena } from "./escena3d.js?v=dd1befe67e";
+import { crearAvalancha } from "./fruta3d.js?v=dd1befe67e";
+import { crearGatos } from "./gatos3d.js?v=dd1befe67e";
+import { crearMaqueta } from "./maqueta3d.js?v=dd1befe67e";
+import { contraluz } from "./peluche.js?v=dd1befe67e";
+import { crearTragaperras } from "./tragaperras3d.js?v=dd1befe67e";
 
 const SUELO = -0.9;
 const PLANOS = {
@@ -130,7 +130,7 @@ export function crear(lienzo, { vale, decir }) {
     premio(dt) {
       if (dt > 1) {
         avalancha.quitar();
-        avisar("ambiente", "cielo");
+        avisar("ambiente", "lluvia cielo");
         return irConLosGatos();
       }
       const { maquina } = tragaperras;
@@ -147,7 +147,7 @@ export function crear(lienzo, { vale, decir }) {
     charla() {
       if (avalancha.segundos() >= 0 && avalancha.vacia()) {
         avalancha.quitar();
-        avisar("ambiente", "cielo");
+        avisar("ambiente", "lluvia cielo");
       }
       if (!charla && !despedida && gatos.listos()) conversar(vale.dialogo, gatos, () => { despedida = true; gatos.despedir(); });
       if (gatos.terminado()) telon();
