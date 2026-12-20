@@ -60,7 +60,7 @@ function copo(c, x, y, r, color) {
 }
 
 export async function componerPostal(foto, { titulo = "Feliz Navidad", pie = "" } = {}) {
-  await Promise.all([document.fonts?.load('700 150px "Caveat"'), document.fonts?.load('700 40px "Cabinet Grotesk"')].map((p) => p?.catch(() => {})));
+  await Promise.all([document.fonts?.load('700 150px "Mountains of Christmas"'), document.fonts?.load('700 40px "Cabinet Grotesk"')].map((p) => p?.catch(() => {})));
   const lienzo = Object.assign(document.createElement("canvas"), { width: PX.ancho, height: PX.alto });
   const c = lienzo.getContext("2d");
   c.fillStyle = "#f7f1e3";
@@ -94,7 +94,7 @@ export async function componerPostal(foto, { titulo = "Feliz Navidad", pie = "" 
   const yTitulo = F.y + F.alto + 210;
   c.textAlign = "center";
   c.textBaseline = "alphabetic";
-  c.font = '700 168px "Caveat", cursive';
+  c.font = '700 150px "Mountains of Christmas", "Caveat", cursive';
   c.fillStyle = "#b8323a";
   c.fillText(titulo, PX.ancho / 2, yTitulo, PX.ancho - 220);
   if (pie) {
