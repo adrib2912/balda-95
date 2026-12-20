@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=222cf31235";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=222cf31235";
-import { crearPersona } from "./personas3d.js?v=222cf31235";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=3b00aef5bd";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=3b00aef5bd";
+import { crearPersona } from "./personas3d.js?v=3b00aef5bd";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1692,11 +1692,24 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
   const cabina = new THREE.Group();
   ascensor.add(cabina);
   const pantallaPlanta = { c: null, tex: null, planta: -1 };
+  const contrapeso = new THREE.Group();
+  const puertasCabina = new THREE.Group();
   {
     const carton = mate("#efe3cf");
     const pared = lienzo(256, 768, (c) => {
-      c.fillStyle = "#6f7480";
+      c.fillStyle = "#77746f";
       c.fillRect(0, 0, 256, 768);
+      c.fillStyle = "rgba(0,0,0,.07)";
+      for (let y = 0; y < 768; y += 64) c.fillRect(0, y, 256, 2);
+      for (let x = 0; x < 256; x += 128) c.fillRect(x, 0, 2, 768);
+      for (let k = 0; k < 14; k++) {
+        const x = azar(0, 256), y = azar(0, 700), alto = azar(40, 160);
+        const g = c.createLinearGradient(0, y, 0, y + alto);
+        g.addColorStop(0, "rgba(40,36,30,.18)");
+        g.addColorStop(1, "rgba(40,36,30,0)");
+        c.fillStyle = g;
+        c.fillRect(x, y, azar(4, 14), alto);
+      }
       for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(${azar() < 0.5 ? "255,255,255" : "0,0,0"},.06)`; c.fillRect(azar(0, 256), azar(0, 768), azar(1, 4), azar(1, 4)); }
       for (let p = 0; p <= 6; p++) {
         const y = 768 - (p * PA.alto + 0.36) / HUECO_ALTO * 768;
@@ -1754,6 +1767,73 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     for (const l of [-1, 1]) pieza(new THREE.BoxGeometry(0.016, h + 0.04, 0.016), carton, cabina, l * (w / 2 + 0.004), h / 2, d / 2);
     pieza(new THREE.BoxGeometry(w + 0.03, 0.016, 0.016), carton, cabina, 0, h + 0.02, d / 2);
     pieza(new THREE.BoxGeometry(w + 0.03, 0.016, 0.016), carton, cabina, 0, -0.02, d / 2);
+
+    const madera = lienzo(128, 32, (c) => {
+      c.fillStyle = "#8a5a36";
+      c.fillRect(0, 0, 128, 32);
+      for (let k = 0; k < 40; k++) {
+        c.strokeStyle = `rgba(${azar() < 0.5 ? "60,30,10" : "200,150,100"},.25)`;
+        c.lineWidth = azar(0.5, 1.5);
+        const y = azar(0, 32);
+        c.beginPath();
+        c.moveTo(0, y);
+        c.bezierCurveTo(40, y + azar(-3, 3), 90, y + azar(-3, 3), 128, y + azar(-2, 2));
+        c.stroke();
+      }
+    });
+    const matMadera = new THREE.MeshStandardMaterial({ map: madera, roughness: 0.6 });
+    const junta = mate("#3a3d44", { metalness: 0.5 });
+    const zocalo = h * 0.29;
+    pieza(new THREE.BoxGeometry(w - 0.026, zocalo, 0.004), matMadera, cabina, 0, zocalo / 2, -d / 2 + 0.011);
+    for (const l of [-1, 1]) pieza(new THREE.BoxGeometry(0.004, zocalo, d - 0.012), matMadera, cabina, l * (w / 2 - 0.008), zocalo / 2, 0);
+    for (const [l, z] of [[-1, -0.047], [-1, 0.047], [1, -0.047]]) pieza(new THREE.BoxGeometry(0.003, h - zocalo, 0.003), junta, cabina, l * (w / 2 - 0.007), zocalo + (h - zocalo) / 2, z);
+    for (const l of [-1, 1]) pieza(new THREE.BoxGeometry(0.003, h - zocalo, 0.003), junta, cabina, l * w * 0.42, zocalo + (h - zocalo) / 2, -d / 2 + 0.008);
+    for (const y of [h * 0.3, h * 0.8]) pieza(new THREE.BoxGeometry(w * 0.74, 0.007, 0.004), junta, cabina, 0, y, -d / 2 + 0.01);
+    for (const l of [-1, 1]) pieza(new THREE.BoxGeometry(0.007, h * 0.5 + 0.007, 0.004), junta, cabina, l * w * 0.37, h * 0.55, -d / 2 + 0.01);
+    const rejilla = lienzo(16, 64, (c) => { c.fillStyle = "#2a2c31"; c.fillRect(0, 0, 16, 64); c.fillStyle = "#8d929b"; for (let y = 2; y < 64; y += 6) c.fillRect(0, y, 16, 3); });
+    pieza(new THREE.BoxGeometry(0.003, 0.022, d * 0.45), new THREE.MeshStandardMaterial({ map: rejilla, metalness: 0.5, roughness: 0.5 }), cabina, -(w / 2 - 0.008), h - 0.035, -0.01);
+    pieza(new THREE.BoxGeometry(0.003, 0.026, 0.05), mate("#c9a24a", { metalness: 0.8, roughness: 0.3 }), cabina, -(w / 2 - 0.008), h * 0.62, 0.0);
+    cabina.add(puertasCabina);
+    puertasCabina.visible = false;
+    const acePuerta = new THREE.MeshStandardMaterial({ map: acero, metalness: 0.3, roughness: 0.4, emissive: "#a89a88", emissiveMap: acero, emissiveIntensity: 0.55 });
+    for (const l of [-1, 1]) pieza(new THREE.BoxGeometry(w / 2 - 0.004, h, 0.006), acePuerta, puertasCabina, l * (w / 4 + 0.001), h / 2, d / 2 - 0.012);
+    pieza(new THREE.BoxGeometry(0.004, h, 0.008), junta, puertasCabina, 0, h / 2, d / 2 - 0.012);
+
+    const guia = mate("#7d828c", { metalness: 0.7, roughness: 0.35 });
+    for (const l of [-1, 1]) {
+      pieza(new THREE.BoxGeometry(0.01, HUECO_ALTO, 0.014), guia, ascensor, l * 0.215, HUECO_ALTO / 2 - 0.36, -0.03);
+      for (let y = 0; y < HUECO_ALTO - 0.4; y += PA.alto / 2) pieza(new THREE.BoxGeometry(0.012, 0.01, 0.16), junta, ascensor, l * 0.215, y, -0.115);
+    }
+    pieza(new THREE.CylinderGeometry(0.006, 0.006, HUECO_ALTO, 6), mate("#9aa0a8"), ascensor, -0.27, HUECO_ALTO / 2 - 0.36, -0.19);
+    ascensor.add(contrapeso);
+    contrapeso.position.set(0.1, 0, -0.175);
+    pieza(new THREE.BoxGeometry(0.13, 0.2, 0.03), mate("#4a4e57", { metalness: 0.4 }), contrapeso, 0, 0.1, 0);
+    for (let k = 1; k < 6; k++) pieza(new THREE.BoxGeometry(0.132, 0.004, 0.032), junta, contrapeso, 0, k * 0.034, 0);
+    for (const dx of [-0.03, 0.03]) pieza(new THREE.CylinderGeometry(0.003, 0.003, HUECO_ALTO, 5), mate("#2a2d33", { metalness: 0.7 }), contrapeso, dx, 0.2 + HUECO_ALTO / 2, 0);
+
+    const baldosa = lienzo(64, 32, (c) => {
+      for (let x = 0; x < 64; x += 8) for (let y = 0; y < 32; y += 8) { c.fillStyle = (x + y) % 16 ? "#cbbfa8" : "#a99a80"; c.fillRect(x, y, 8, 8); }
+    });
+    baldosa.wrapS = baldosa.wrapT = THREE.RepeatWrapping;
+    const suelo = new THREE.MeshStandardMaterial({ map: baldosa, roughness: 0.7, emissive: "#3a2a1a", emissiveIntensity: 0.3 });
+    const zocaloRellano = mate("#8a6a4a");
+    const marco = mate("#efe6d6");
+    const felpudo = mate("#7a3a2c", { roughness: 1 });
+    const maceta = mate("#b5653d");
+    const hoja = mate("#3f7a45");
+    for (let p = 0; p <= 6; p++) {
+      const y = p * PA.alto;
+      for (const l of [-1, 1]) {
+        pieza(new THREE.PlaneGeometry(1.2, ASC.fondo + 0.22).rotateX(-Math.PI / 2), suelo, ascensor, l * (0.31 + 0.6), y + 0.001, 0);
+        pieza(new THREE.BoxGeometry(1.2, 0.06, 0.006), zocaloRellano, ascensor, l * (0.31 + 0.6), y + 0.03, -ASC.fondo / 2 - 0.096);
+        pieza(new THREE.BoxGeometry(0.24, 0.39, 0.008), marco, ascensor, l * 0.47, y + 0.195, -ASC.fondo / 2 - 0.097);
+        pieza(new THREE.BoxGeometry(0.15, 0.004, 0.06), felpudo, ascensor, l * 0.47, y + 0.003, -ASC.fondo / 2 - 0.035);
+        if ((p + (l > 0 ? 0 : 1)) % 2) {
+          pieza(new THREE.CylinderGeometry(0.035, 0.026, 0.07, 12), maceta, ascensor, l * 0.68, y + 0.035, -ASC.fondo / 2 - 0.05);
+          pieza(new THREE.SphereGeometry(0.06, 10, 8).scale(1, 1.3, 1), hoja, ascensor, l * 0.68, y + 0.13, -ASC.fondo / 2 - 0.05);
+        }
+      }
+    }
   }
   function pintarPlanta(p) {
     if (p === pantallaPlanta.planta) return;
@@ -2453,6 +2533,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     if (enCabinaPlano) { meta = enCabinaPlano(); ahora = [...meta]; }
     if (pantalla && !escondida.length) for (const o of clara.raiz.children) if (o !== movil) { escondida.push([o, o.visible]); o.visible = false; }
     if (!pantalla) enseñarAdri();
+    puertasCabina.visible = pantalla;
     una("cerca", () => { ahora = [...planoCara()]; }, T.primerPlano[0]);
     una("lejosAsc", () => { ahora = [...planoAscensor()]; }, T.primerPlano[1]);
     pintarMovil(reloj < T.escribe[0] ? 0 : Math.min(MENSAJE.length, 1 + Math.floor(((reloj - T.escribe[0]) / (T.escribe[1] - T.escribe[0])) * MENSAJE.length)), reloj >= T.envia, reloj >= T.respuesta);
@@ -2583,6 +2664,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
           }, T.asc);
           const y = 6 * PA.alto * suave((reloj - T.subeAsc[0]) / (T.subeAsc[1] - T.subeAsc[0]));
           cabina.position.y = y;
+          contrapeso.position.y = 6 * PA.alto - y + 0.1;
           pintarPlanta(Math.min(6, Math.floor(y / PA.alto + 0.35)));
           cabina.localToWorld(luzA.position.set(0, ASC.alto - 0.05, 0.24));
           luzA.intensity = 2.2;
