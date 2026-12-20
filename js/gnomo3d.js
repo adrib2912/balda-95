@@ -79,10 +79,9 @@ export function crearGnomo() {
   for (const l of [-1, 1]) {
     const x = l * 0.13;
     pieza(tubo([[x, 0.12, 0], [x, 0.115, 0.3], [x, 0.08, 0.5], [x, -0.05, 0.56], [x, -0.16, 0.55]], [0.12, 0.12, 0.115, 0.1, 0.095]), pantalon, raiz);
-    pieza(new THREE.CylinderGeometry(0.1, 0.105, 0.12, 18), bota, raiz, x, -0.21, 0.55);
+    pieza(new THREE.CylinderGeometry(0.108, 0.105, 0.17, 18), bota, raiz, x, -0.19, 0.55);
     pieza(new THREE.SphereGeometry(0.12, 20, 14), bota, raiz, x, -0.28, 0.6).scale.set(0.9, 0.62, 1.3);
     pieza(tubo([[x, -0.29, 0.68], [x, -0.275, 0.76], [x, -0.235, 0.82], [x, -0.19, 0.845]], [0.085, 0.065, 0.045, 0.028], { tramos: 16 }), bota, raiz);
-    pieza(new THREE.TorusGeometry(0.105, 0.03, 8, 20).rotateX(Math.PI / 2), cuero, raiz, x, -0.14, 0.55);
   }
 
   const cuerpo = new THREE.Group();
@@ -157,7 +156,7 @@ export function crearGnomo() {
   }
   const brazo = (pts) => pieza(tubo(pts, [0.09, 0.08, 0.075, 0.075]), abrigo, cuerpo);
   brazo([[0.24, 0.41, 0.02], [0.31, 0.22, 0.18], [0.2, 0.18, 0.33], [0.06, 0.19, 0.38]]);
-  brazo([[-0.24, 0.41, 0.02], [-0.31, 0.26, 0.25], [-0.16, 0.27, 0.46], [-0.04, 0.285, 0.535]]);
+  brazo([[-0.24, 0.41, 0.02], [-0.31, 0.26, 0.25], [-0.13, 0.28, 0.44], [0.03, 0.3, 0.5]]);
 
   return { raiz, cuerpo, cabeza, gorro, boca, parpados, cana, puntaCana };
 }

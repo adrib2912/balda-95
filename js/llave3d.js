@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { Recortable } from "./papel.js?v=ff87c5c324";
-import { brilloPelo, crearPersona } from "./personas3d.js?v=ff87c5c324";
-import { contraluz, relleno } from "./peluche.js?v=ff87c5c324";
-import { crearGnomo } from "./gnomo3d.js?v=ff87c5c324";
+import { Recortable } from "./papel.js?v=222cf31235";
+import { brilloPelo, crearPersona } from "./personas3d.js?v=222cf31235";
+import { contraluz, relleno } from "./peluche.js?v=222cf31235";
+import { crearGnomo } from "./gnomo3d.js?v=222cf31235";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const suaviza = (u) => u * u * (3 - 2 * u);
@@ -406,10 +406,14 @@ export function crearHotel({ hotel, cartelRio }, { casas, halo, renderer }) {
     raiz.add(corcho);
     bola(0.0022, rojo, 0, 0.0012, 0, corcho);
     bola(0.0022, blanco, 0, -0.0002, 0, corcho, [1, 0.6, 1]);
-    const corchoEn = new THREE.Vector3(0.055, 0.0005, 0.33);
+    cana.rotation.set(0.85, 0, -0.5);
+    raiz.updateMatrixWorld(true);
+    const corchoEn = raiz.worldToLocal(puntaCana.getWorldPosition(new THREE.Vector3()));
+    corchoEn.set(corchoEn.x, 0.0005, clamp(corchoEn.z, 0.28, 0.36));
     const onda = poner(new THREE.RingGeometry(0.004, 0.0052, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#dff0ff", transparent: true, opacity: 0.4, depthWrite: false }), corchoEn.x, 0.001, corchoEn.z);
-    const sedal = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: "#e8e8e8", transparent: true, opacity: 0.7 }));
-    raiz.add(sedal);
+    const sedal = poner(new THREE.CylinderGeometry(0.00035, 0.00035, 1, 5).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: "#f3efe4" }), 0, 0, 0);
+    const arriba = new THREE.Vector3(0, 1, 0);
+    const hilo = new THREE.Vector3();
     const pez = new THREE.Group();
     raiz.add(pez);
     const naranja = lambert("#ff8a3c");
@@ -432,16 +436,16 @@ export function crearHotel({ hotel, cartelRio }, { casas, halo, renderer }) {
       corcho.position.set(corchoEn.x + Math.sin(t * 0.5) * 0.002, corchoEn.y + Math.sin(t * 2.1) * 0.0006, corchoEn.z);
       onda.scale.setScalar(1 + ((t * 0.6) % 1) * 1.5);
       onda.material.opacity = 0.4 * (1 - ((t * 0.6) % 1));
-      cana.rotation.set(1.05 + suspiro * 0.08, 0, -0.15 + Math.sin(t * 0.7) * 0.03);
+      cana.rotation.set(0.85 + suspiro * 0.08, 0, -0.5 + Math.sin(t * 0.7) * 0.03);
       g.updateMatrixWorld(true);
       raiz.worldToLocal(puntaCana.getWorldPosition(v));
-      const p = sedal.geometry.attributes.position;
-      p.setXYZ(0, v.x, v.y, v.z);
-      p.setXYZ(1, corcho.position.x, corcho.position.y + 0.002, corcho.position.z);
-      p.needsUpdate = true;
+      sedal.position.copy(v);
+      hilo.set(corcho.position.x, corcho.position.y + 0.002, corcho.position.z).sub(v);
+      sedal.scale.set(1, hilo.length(), 1);
+      sedal.quaternion.setFromUnitVectors(arriba, hilo.normalize());
       const s = ((t + 4) % 9) / 0.9;
       pez.visible = !quieto && s < 1;
-      const [px, pz] = [0.13, 0.34];
+      const [px, pz] = [0.2, 0.34];
       if (pez.visible) {
         pez.position.set(px + (s - 0.5) * 0.03, Math.sin(s * Math.PI) * 0.022 - 0.002, pz);
         pez.rotation.set(0, 0, Math.cos(s * Math.PI) * 1.1);
