@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { seguirCalidad } from "./escena3d.js?v=129fefa4ed";
+import { seguirCalidad } from "./escena3d.js?v=bcf7149ee0";
 
 
 

@@ -696,12 +696,12 @@ body, button, a { touch-action: manipulation; }
 .cuenta { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; pointer-events: none; color: #fff6e8; font: 700 9rem/1 "Mountains of Christmas", "Caveat", cursive; text-shadow: 0 4px 0 #b8323a, 0 0 30px #ff9d6a; animation: cuenta .8s ease-out both; }
 @keyframes cuenta { from { opacity: 0; transform: scale(1.8); } 20% { opacity: 1; transform: scale(1); } 75% { opacity: 1; transform: scale(.95); } to { opacity: 0; transform: scale(.8); } }
 @media (prefers-reduced-motion: reduce) { .cuenta { animation: none; } }
-#sorpresa-cerrar.destacado { min-height: 50px; padding: 0 20px; border: 3px solid #fff; background: linear-gradient(#ffe27a, #ffc21f); color: #3a2400; font-family: var(--titulos); font-size: 1.05rem; box-shadow: 0 0 0 4px #ffd21f55, 0 6px 22px #ffbf3a88; animation: llamar .8s infinite alternate ease-in-out; }
-#sorpresa-cerrar.destacado::before { content: "🎬 "; }
-@media (prefers-reduced-motion: reduce) { #sorpresa-cerrar.destacado { animation: none; } }
+#sorpresa-cerrar.destacado { position: relative; min-height: 0; padding: 11px 22px 9px 36px; border: 0; border-radius: 4px 12px 12px 4px; background: #f7f1e3; color: #b8323a; font: 700 1.35rem/1 "Mountains of Christmas", "Caveat", cursive; clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%); box-shadow: inset 0 0 0 3px #f7f1e3, inset 0 0 0 4.5px #d9b45a; filter: drop-shadow(0 4px 6px #0006); transform-origin: 10px 50%; animation: etiqueta 2.4s infinite alternate ease-in-out; }
+#sorpresa-cerrar.destacado::after { content: ""; position: absolute; left: 12px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #232a55; box-shadow: 0 0 0 2px #d9b45a; }
+@keyframes etiqueta { from { transform: rotate(-5deg); } to { transform: rotate(-1deg); } }
+@media (prefers-reduced-motion: reduce) { #sorpresa-cerrar.destacado { animation: none; transform: rotate(-4deg); } }
 .sorpresa[data-ambiente~="postal"] .cabecera { justify-content: center; padding-top: calc(max(10px, env(safe-area-inset-top)) + 26px); }
 .sorpresa[data-ambiente~="postal"] .cabecera h2 { display: none; }
-.sorpresa[data-ambiente~="postal"] #sorpresa-cerrar.destacado { min-height: 44px; font-size: 1rem; }
 .sorpresa[data-ambiente~="postal"] .postal-titulo { top: calc(max(14px, env(safe-area-inset-top)) + 96px); }
 [data-ambiente~="maqueta"] .misiva { bottom: max(30px, env(safe-area-inset-bottom)); max-height: calc(100svh - 150px); }
 @media (max-height: 720px) { .misiva { padding: 20px 20px 16px; font-size: 1.42rem; } .misiva-firma { font-size: 1.7rem; } }
