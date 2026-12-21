@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { crearAzar, muelle } from "./escena3d.js?v=dd1befe67e";
-import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=dd1befe67e";
-import { crearGranada } from "./fruta3d.js?v=dd1befe67e";
-import { textura } from "./tragaperras3d.js?v=dd1befe67e";
+import { crearAzar, muelle } from "./escena3d.js?v=d5428209e2";
+import { elipsoide, fundir, moldear, palo, ponerPelo } from "./peluche.js?v=d5428209e2";
+import { crearGranada } from "./fruta3d.js?v=d5428209e2";
+import { textura } from "./tragaperras3d.js?v=d5428209e2";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const PELAJES = {
@@ -205,7 +205,10 @@ export function crearGato(nombre, lado, lejos = false) {
     for (const b of brillos) b.scale.z = 0.4;
     const cerrado = poner(new THREE.TorusGeometry(0.06, 0.0115, 10, 24, Math.PI), contento, 0, -0.02, 0.032, cuenca);
     cerrado.visible = false;
-    return { abierto, cerrado, parpados, brillos, l };
+    const dormido = poner(new THREE.TorusGeometry(0.058, 0.009, 8, 24, Math.PI), matPestaña, 0, 0.0, 0.034, cuenca);
+    dormido.rotation.z = Math.PI;
+    dormido.visible = false;
+    return { abierto, cerrado, dormido, parpados, brillos, l };
   });
 
   const zHocico = frente(0.02, -0.085);
@@ -379,11 +382,13 @@ export function crearGato(nombre, lado, lejos = false) {
         pintarIris(pupilaPintada);
         iris.needsUpdate = true;
       }
-      for (const { abierto, cerrado, parpados: [arriba, abajo], brillos, l } of ojos) {
-        abierto.visible = !feliz;
+      for (const { abierto, cerrado, dormido, parpados: [arriba, abajo], brillos, l } of ojos) {
+        const tapa = lerp(l < 0 ? gesto.izq : gesto.der, 0.84, cierre);
+        const cerrada = !feliz && tapa > 0.82;
+        abierto.visible = !feliz && !cerrada;
         abierto.scale.set(gesto.ojos, gesto.ojos, 1);
         cerrado.visible = feliz;
-        const tapa = lerp(l < 0 ? gesto.izq : gesto.der, 0.84, cierre);
+        dormido.visible = cerrada;
         arriba.rotation.x = (tapa - 0.5) * 2.9;
         brillos[0].visible = tapa < 0.46;
         brillos[1].visible = tapa < 0.66;
@@ -516,7 +521,7 @@ export function crearGatos({ grupo, malla, copias, camara, encuadre }) {
       m, rafaga, fase: azar(0, 6), tam: rafaga ? azar(0.45, 0.75) : azar(0.4, 0.7),
       espera: rafaga ? 0.42 + azar(0, 0.12) : azar(0.4, 2.4),
       ang: Math.PI * (0.04 + (0.92 * (i % 12)) / 11) + azar(-0.08, 0.08), vel: azar(0.36, 0.62),
-      x: lado * azar(0.5, 0.95), z: azar(0.05, 0.4), v: azar(0.32, 0.5),
+      x: lado * azar(1.0, 1.3), z: azar(0.05, 0.4), v: azar(0.32, 0.5),
     };
   });
   const gatos = { naranja: crearGato("naranja", -1), negro: crearGato("negro", 1) };

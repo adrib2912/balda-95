@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=dd1befe67e";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=dd1befe67e";
-import { crearPersona } from "./personas3d.js?v=dd1befe67e";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=d5428209e2";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=d5428209e2";
+import { crearPersona } from "./personas3d.js?v=d5428209e2";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1171,7 +1171,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
       pieza(new THREE.BoxGeometry(0.4, 0.012, 0.56), oscuro, cuerpoCoche, 0, 0.156, 0);
       pieza(new THREE.BoxGeometry(0.42, 0.2, 0.008), tapiz, cuerpoCoche, 0, 0.225, 0.268);
       pieza(new THREE.BoxGeometry(0.62, 0.05, 0.012), tapiz, cuerpoCoche, -0.12, 0.33, 0.2);
-      pieza(new RoundedBoxGeometry(0.16, 0.06, 0.4, 2, 0.02), oscuro, cuerpoCoche, 0.19, 0.37, 0);
+      pieza(new RoundedBoxGeometry(0.1, 0.06, 0.4, 2, 0.02), oscuro, cuerpoCoche, 0.13, 0.36, 0);
       volante.position.set(0.085, 0.44, -0.09);
       volante.rotation.z = 0.5;
       cuerpoCoche.add(volante);
@@ -1908,11 +1908,11 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     movil.add(manitas);
   }
   {
-    pieza(new RoundedBoxGeometry(0.118, 0.198, 0.02, 2, 0.016), mate("#ffd21f", { roughness: 0.55 }), movil, 0, 0, -0.001);
+    pieza(new RoundedBoxGeometry(0.118, 0.198, 0.02, 3, 0.0095), mate("#ffd21f", { roughness: 0.55 }), movil, 0, 0, -0.001);
     pieza(new THREE.PlaneGeometry(0.106, 0.184), mate("#1b1d22", { roughness: 0.4 }), movil, 0, 0, 0.0095);
     pantallaMovil.tex = lienzo(128, 224, (c) => { pantallaMovil.c = c; });
     pieza(new THREE.PlaneGeometry(0.096, 0.172), new THREE.MeshBasicMaterial({ map: pantallaMovil.tex, toneMapped: false }), movil, 0, 0, 0.0105);
-    const camaras = pieza(new RoundedBoxGeometry(0.044, 0.044, 0.006, 2, 0.008), mate("#2a2d33", { roughness: 0.35 }), movil, -0.02, 0.064, -0.0125);
+    const camaras = pieza(new RoundedBoxGeometry(0.044, 0.044, 0.006, 2, 0.0028), mate("#2a2d33", { roughness: 0.35 }), movil, -0.02, 0.064, -0.0125);
     for (const [x, y] of [[-0.009, 0.009], [0.009, -0.009]]) pieza(new THREE.CylinderGeometry(0.0075, 0.0075, 0.004, 14).rotateX(Math.PI / 2), mate("#0c0d10", { metalness: 0.6, roughness: 0.2 }), camaras, x, y, -0.004);
     movil.position.set(0, 0.19, 0.22);
     movil.rotation.set(0.64, Math.PI, 0);
@@ -2517,7 +2517,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
 
     while (dicha < frases.length && reloj >= T.frases[dicha]) dicho = decir(frases[dicha++]);
     for (const t of T.calla) una(`calla${t}`, () => { if (dicho) { decir(null); dicho = null; } }, t);
-    una("entra", () => { decir(null); dicho = null; });
+    una("callaFin", () => { decir(null); dicho = null; }, T.entra + 2.5);
     if (!musicaYa && !terminado) musicaYa = ruido.musicaPrologo?.(true, false, reloj, textos.musica) ?? true;
     else if (!terminado && !quieto) ruido.compasPrologo?.(reloj);
 
@@ -2803,6 +2803,7 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
     }
 
     if (reloj >= T.fin) {
+      if (dicho) { decir(null); dicho = null; }
       terminado = true;
       return true;
     }

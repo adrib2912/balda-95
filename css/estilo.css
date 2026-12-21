@@ -498,6 +498,7 @@ h2 {
 [data-ambiente~="maqueta"] .dialogo { min-height: 122px; padding: 20px 18px 14px; pointer-events: auto; }
 [data-ambiente~="maqueta"] .dialogo-texto { padding-right: 20px; font-size: 1.15rem; }
 @media (max-width: 350px) { [data-ambiente~="maqueta"] .dialogo-texto { font-size: 1rem; } }
+@media (max-width: 350px) { .abierta .cinta { transform: translateX(86%); } } 
 [data-ambiente~="lluvia"] { overflow: hidden; }
 [data-ambiente~="lluvia"] canvas { height: calc(100vh + 24px); height: calc(100dvh + 24px); }
 [data-ambiente~="cielo"]::before { opacity: 1; }
@@ -539,7 +540,7 @@ h2 {
 .con-creditos .sorpresa-pie > :not(.creditos) { visibility: hidden !important; }
 @keyframes fundido { from { opacity: 0; } }
 [data-ambiente~="salon"] .poner.sobre-balda { position: fixed; top: max(calc(32svh - 66px), calc(env(safe-area-inset-top) + 70px)); left: 0; right: 0; z-index: 3; width: max-content; max-width: calc(100% - 36px); margin: 0 auto; }
-.lomo.siguiente { animation: asoma 1.3s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px #ffe6a6); }
+.lomo.siguiente { animation: asoma 1.3s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px #ffe6a6); z-index: 4; } 
 @keyframes asoma { from { translate: 0 -4px; } to { translate: 0 -20px; } }
 #siguiente { background: var(--c2); color: var(--sobre2); animation: llamar .8s infinite alternate ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .lomo.siguiente { animation: none; translate: 0 -14px; } #siguiente { animation: none; } }
@@ -694,3 +695,12 @@ body, button, a { touch-action: manipulation; }
 #sorpresa-cerrar.destacado { min-height: 50px; padding: 0 20px; border: 3px solid #fff; background: linear-gradient(#ffe27a, #ffc21f); color: #3a2400; font-family: var(--titulos); font-size: 1.05rem; box-shadow: 0 0 0 4px #ffd21f55, 0 6px 22px #ffbf3a88; animation: llamar .8s infinite alternate ease-in-out; }
 #sorpresa-cerrar.destacado::before { content: "🎬 "; }
 @media (prefers-reduced-motion: reduce) { #sorpresa-cerrar.destacado { animation: none; } }
+.sorpresa[data-ambiente~="postal"] .cabecera { justify-content: center; padding-top: calc(max(10px, env(safe-area-inset-top)) + 26px); }
+.sorpresa[data-ambiente~="postal"] .cabecera h2 { display: none; }
+.sorpresa[data-ambiente~="postal"] #sorpresa-cerrar.destacado { min-height: 44px; font-size: 1rem; }
+.sorpresa[data-ambiente~="postal"] .postal-titulo { top: calc(max(14px, env(safe-area-inset-top)) + 96px); }
+[data-ambiente~="maqueta"] .misiva { bottom: max(30px, env(safe-area-inset-bottom)); max-height: calc(100svh - 150px); }
+@media (max-height: 720px) { .misiva { padding: 20px 20px 16px; font-size: 1.42rem; } .misiva-firma { font-size: 1.7rem; } }
+@media (max-width: 350px) { .postal-botones .accion { white-space: nowrap; font-size: .95rem; padding-inline: 10px; } } 
+@media (max-width: 350px) { .cartel-ramo { max-width: 250px; padding: 7px 12px; font-size: .85rem; } .sorpresa-pie { min-height: 110px; } } 
+[data-ambiente~="hotel"] .misiva { visibility: hidden; }

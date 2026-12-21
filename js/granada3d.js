@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=dd1befe67e";
-import { crearAvalancha } from "./fruta3d.js?v=dd1befe67e";
-import { crearGatos } from "./gatos3d.js?v=dd1befe67e";
-import { crearMaqueta } from "./maqueta3d.js?v=dd1befe67e";
-import { contraluz } from "./peluche.js?v=dd1befe67e";
-import { crearTragaperras } from "./tragaperras3d.js?v=dd1befe67e";
+import { crearEscena } from "./escena3d.js?v=d5428209e2";
+import { crearAvalancha } from "./fruta3d.js?v=d5428209e2";
+import { crearGatos } from "./gatos3d.js?v=d5428209e2";
+import { crearMaqueta } from "./maqueta3d.js?v=d5428209e2";
+import { contraluz } from "./peluche.js?v=d5428209e2";
+import { crearTragaperras } from "./tragaperras3d.js?v=d5428209e2";
 
 const SUELO = -0.9;
 const PLANOS = {
@@ -209,6 +209,7 @@ export function crear(lienzo, { vale, decir }) {
       if (hotel === "yendo" && maqueta.enElHotel()) {
         hotel = "dentro";
         avisar("viaje", false);
+        avisar("ambiente", "maqueta noche hotel");
         conversar(vale.habitacion, maqueta, () => {
           maqueta.callar();
           maqueta.brindar();
