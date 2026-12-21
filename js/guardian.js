@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { crearGato } from "./gatos3d.js?v=d5428209e2";
+import { crearGato } from "./gatos3d.js?v=129fefa4ed";
 
 export function crearGuardian(lomo, { gato = "naranja", frases = [], despedida = "" } = {}, alSalir) {
   const figura = document.createElement("span");

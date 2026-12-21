@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=d5428209e2";
-import { crearAzar, juntar, muelle } from "./escena3d.js?v=d5428209e2";
-import { crearPersona } from "./personas3d.js?v=d5428209e2";
+import { RoundedBoxGeometry } from "./three/RoundedBoxGeometry.js?v=129fefa4ed";
+import { crearAzar, juntar, muelle } from "./escena3d.js?v=129fefa4ed";
+import { crearPersona } from "./personas3d.js?v=129fefa4ed";
 
 const { clamp, damp, smoothstep, lerp } = THREE.MathUtils;
 const suave = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -659,22 +659,53 @@ export function crearPrologo(s, { textos, decir, clara, morena, naranja, negro, 
 
   const balizas = [];
   const matFaro = new THREE.PointsMaterial({ size: 1.1, color: "#fff6dc", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const formaAvion = (() => {
+    const perfil = [[0, -0.64], [0.02, -0.62], [0.055, -0.52], [0.09, -0.38], [0.108, -0.22], [0.11, -0.05], [0.11, 0.36], [0.104, 0.46], [0.088, 0.53], [0.062, 0.585], [0.032, 0.615], [0, 0.625]];
+    const fus = new THREE.LatheGeometry(perfil.map(([r, y]) => new THREE.Vector2(r, y)), 18);
+    fus.rotateZ(Math.PI / 2);
+    const pos = fus.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); if (x > 0.3) pos.setY(i, pos.getY(i) + (x - 0.3) * 0.16); }
+    fus.computeVertexNormals();
+    const plana = (puntos, grosor) => {
+      const f = new THREE.Shape(puntos.map(([x, y]) => new THREE.Vector2(x, y)));
+      return new THREE.ExtrudeGeometry(f, { depth: grosor, bevelEnabled: true, bevelThickness: grosor * 0.4, bevelSize: grosor * 0.5, bevelSegments: 1 });
+    };
+    const ala = plana([[-0.15, 0], [0.2, 0.8], [0.3, 0.8], [0.17, 0.1], [0.17, -0.1], [0.3, -0.8], [0.2, -0.8]], 0.016);
+    ala.rotateX(Math.PI / 2);
+    const estab = plana([[0.43, 0], [0.6, 0.29], [0.66, 0.29], [0.6, 0.05], [0.6, -0.05], [0.66, -0.29], [0.6, -0.29]], 0.01);
+    estab.rotateX(Math.PI / 2);
+    const timon = plana([[0.36, 0.06], [0.58, 0.38], [0.665, 0.38], [0.64, 0.06]], 0.012);
+    timon.translate(0, 0, -0.012);
+    const winglet = plana([[0, 0], [0.06, 0.1], [0.1, 0.1], [0.1, 0]], 0.008);
+    const gondola = new THREE.LatheGeometry([[0.052, -0.12], [0.058, -0.06], [0.056, 0.06], [0.046, 0.12], [0.04, 0.12]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
+    gondola.rotateZ(-Math.PI / 2);
+    const boca = new THREE.CircleGeometry(0.048, 14).rotateY(-Math.PI / 2);
+    return { fus, ala, estab, timon, winglet, gondola, boca };
+  })();
   function crearAvion(cola) {
     const avion = new THREE.Group();
-    const blanco = mate("#f2f3f6", { roughness: 0.45 });
-    const fus = pieza(new THREE.CapsuleGeometry(0.11, 1.0, 6, 12), blanco, avion);
-    fus.rotation.z = Math.PI / 2;
-    const ala = pieza(new THREE.BoxGeometry(0.34, 0.02, 1.5), blanco, avion, 0.05, -0.03, 0);
-    ala.rotation.y = 0.18;
-    pieza(new THREE.BoxGeometry(0.18, 0.015, 0.5), blanco, avion, 0.62, 0.03, 0);
-    pieza(new THREE.BoxGeometry(0.2, 0.28, 0.02), mate(cola), avion, 0.62, 0.15, 0).rotation.z = -0.35;
-    for (const z of [-0.32, 0.32]) pieza(new THREE.CylinderGeometry(0.05, 0.05, 0.18, 10), mate("#c9ccd4"), avion, 0.02, -0.1, z).rotation.z = Math.PI / 2;
-    for (let i = 0; i < 9; i++) for (const z of [-0.108, 0.108]) pieza(new THREE.BoxGeometry(0.03, 0.025, 0.005), CALIDO, avion, -0.42 + i * 0.09, 0.03, z);
-    for (const [x, y, z, color, ritmo] of [[0.08, -0.03, -0.76, "#ff3b3b", 0], [0.08, -0.03, 0.76, "#46ff8a", 0], [0.72, 0.3, 0, "#ffffff", 0.9], [0.1, -0.12, 0, "#ff4a3a", 1.3]]) {
-      const o = pieza(new THREE.SphereGeometry(0.04, 8, 6), brilla(color), avion, x, y, z);
+    const blanco = mate("#f2f3f6", { roughness: 0.4 });
+    const color = mate(cola, { roughness: 0.5 });
+    const gris = mate("#c9ccd4", { roughness: 0.35, metalness: 0.4 });
+    pieza(formaAvion.fus, blanco, avion);
+    pieza(formaAvion.ala, blanco, avion, 0, -0.045, 0);
+    pieza(formaAvion.estab, blanco, avion, 0, 0.07, 0);
+    pieza(formaAvion.timon, color, avion, 0, 0, 0);
+    for (const sz of [-1, 1]) {
+      const w = pieza(formaAvion.winglet, color, avion, 0.2, -0.045, sz * 0.8);
+      w.rotation.x = sz * 0.2;
+      pieza(formaAvion.gondola, gris, avion, -0.04, -0.12, sz * 0.3);
+      pieza(formaAvion.boca, OSCURO, avion, -0.158, -0.12, sz * 0.3);
+      pieza(new THREE.BoxGeometry(0.12, 0.05, 0.012), gris, avion, 0.0, -0.075, sz * 0.3);
+      pieza(new THREE.BoxGeometry(0.075, 0.032, 0.012), OSCURO, avion, -0.53, 0.05, sz * 0.06).rotation.y = sz * 0.55;
+    }
+    for (const sz of [-1, 1]) pieza(new THREE.BoxGeometry(0.86, 0.016, 0.004), color, avion, -0.04, -0.012, sz * 0.109);
+    for (let i = 0; i < 11; i++) for (const z of [-0.109, 0.109]) pieza(new THREE.BoxGeometry(0.022, 0.026, 0.005), CALIDO, avion, -0.42 + i * 0.075, 0.03, z);
+    for (const [x, y, z, c, ritmo] of [[0.26, -0.05, -0.8, "#ff3b3b", 0], [0.26, -0.05, 0.8, "#46ff8a", 0], [0.66, 0.4, 0, "#ffffff", 0.9], [0.1, -0.12, 0, "#ff4a3a", 1.3]]) {
+      const o = pieza(new THREE.SphereGeometry(0.035, 8, 6), brilla(c), avion, x, y, z);
       if (ritmo) balizas.push({ o, ritmo, fase: azar() });
     }
-    const faro = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([-0.62, -0.04, 0], 3)), matFaro);
+    const faro = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([-0.64, -0.04, 0], 3)), matFaro);
     avion.add(faro);
     avion.scale.setScalar(0.85);
     mundo.add(avion);

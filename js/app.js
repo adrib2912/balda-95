@@ -524,7 +524,7 @@ async function caerPapelito(vale) {
   try {
     const nota = $("papelito");
     const i = abierta;
-    const { montarVale } = await import("./vales.js?v=d5428209e2");
+    const { montarVale } = await import("./vales.js?v=129fefa4ed");
     await Promise.race([document.fonts.ready, esperar(800)]);
     if (vale.tipo === "ramo") await esperar(vale.musicaEnNota ? 350 : 1400);
     if (abierta !== i || !cuerpo.contains("leyendo")) return;
@@ -537,7 +537,7 @@ async function caerPapelito(vale) {
   } finally { papelitosEnCurso.delete(vale); }
 }
 
-const SORPRESAS = { ramo: "./ramo3d.js?v=d5428209e2", granada: "./granada3d.js?v=d5428209e2", salon: "./salon3d.js?v=d5428209e2" };
+const SORPRESAS = { ramo: "./ramo3d.js?v=129fefa4ed", granada: "./granada3d.js?v=129fefa4ed", salon: "./salon3d.js?v=129fefa4ed" };
 const creadas = new Map();
 let sorpresa = null;
 
@@ -629,7 +629,7 @@ async function hacerPostal(esta) {
   void $("sorpresa").offsetWidth;
   $("sorpresa").classList.add("flash");
   ruido.idea?.();
-  const { componerPostal, pdfDePostal } = await import("./postal.js?v=d5428209e2");
+  const { componerPostal, pdfDePostal } = await import("./postal.js?v=129fefa4ed");
   const lienzo = await componerPostal(foto, C.final?.postal);
   const jpg = await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.92));
   postalLista = { lienzo, jpg };
@@ -640,8 +640,26 @@ async function hacerPostal(esta) {
   $("postal-imagen").onclick = () => descargar(jpg, "postal-de-navidad.jpg");
   $("postal-pdf").onclick = () => descargar(pdfDePostal(lienzo), "postal-de-navidad.pdf");
   $("postal-compartir").onclick = () => navigator.share({ files: [archivo] }).catch(() => {});
-  $("postal-cerrar").onclick = () => $("postal").close();
+  $("postal-cerrar").onclick = () => { $("postal").close(); cuentaAtras(() => { if (sorpresa === esta) hacerPostal(esta); }); };
+  $("postal-x").onclick = () => $("postal").close();
   if (!$("postal").open) $("postal").showModal();
+}
+function cuentaAtras(luego) {
+  const cuenta = Object.assign(document.createElement("div"), { className: "cuenta" });
+  cuenta.setAttribute("aria-live", "polite");
+  $("sorpresa").append(cuenta);
+  let n = 3;
+  const paso = () => {
+    if (!n) { cuenta.remove(); luego(); return; }
+    cuenta.textContent = n;
+    cuenta.style.animation = "none";
+    void cuenta.offsetWidth;
+    cuenta.style.animation = "";
+    ruido.tecla?.();
+    n--;
+    setTimeout(paso, 800);
+  };
+  paso();
 }
 function descargar(blob, nombre) {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: nombre });
@@ -876,7 +894,7 @@ function pintarFinal() {
   $("misiva").classList.remove("doblada");
   $("misiva").setAttribute("aria-expanded", "true");
   prepararCarta(sorpresa);
-  import("./vales.js?v=d5428209e2").then(({ texturaPapel }) => {
+  import("./vales.js?v=129fefa4ed").then(({ texturaPapel }) => {
     if (!$("misiva").style.backgroundImage) $("misiva").style.backgroundImage = `url(${texturaPapel()})`;
   });
 }
@@ -1207,7 +1225,7 @@ async function empezar() {
     const lomo = $("lomos").children[ultima];
     lomo.setAttribute("aria-label", "Un gatito duerme sobre esta cinta");
     lomo.setAttribute("aria-disabled", "true");
-    import("./guardian.js?v=d5428209e2").then(({ crearGuardian }) => {
+    import("./guardian.js?v=129fefa4ed").then(({ crearGuardian }) => {
       guardian = crearGuardian(lomo, C.guardian, () => {
         ultimaLibre = true;
         lomo.setAttribute("aria-label", C.cintas[ultima].titulo);

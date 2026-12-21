@@ -692,6 +692,10 @@ body, button, a { touch-action: manipulation; }
 .postal-botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 420px; }
 .postal-botones .accion { flex: 1 1 40%; min-height: 52px; }
 .postal-botones .pildora { flex: 1 1 100%; }
+.postal-x { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 1; width: 40px; height: 40px; border: 2px solid #f7f1e3; border-radius: 50%; background: #232a55cc; color: #f7f1e3; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.cuenta { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; pointer-events: none; color: #fff6e8; font: 700 9rem/1 "Mountains of Christmas", "Caveat", cursive; text-shadow: 0 4px 0 #b8323a, 0 0 30px #ff9d6a; animation: cuenta .8s ease-out both; }
+@keyframes cuenta { from { opacity: 0; transform: scale(1.8); } 20% { opacity: 1; transform: scale(1); } 75% { opacity: 1; transform: scale(.95); } to { opacity: 0; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .cuenta { animation: none; } }
 #sorpresa-cerrar.destacado { min-height: 50px; padding: 0 20px; border: 3px solid #fff; background: linear-gradient(#ffe27a, #ffc21f); color: #3a2400; font-family: var(--titulos); font-size: 1.05rem; box-shadow: 0 0 0 4px #ffd21f55, 0 6px 22px #ffbf3a88; animation: llamar .8s infinite alternate ease-in-out; }
 #sorpresa-cerrar.destacado::before { content: "🎬 "; }
 @media (prefers-reduced-motion: reduce) { #sorpresa-cerrar.destacado { animation: none; } }

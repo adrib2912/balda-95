@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { crearEscena } from "./escena3d.js?v=d5428209e2";
-import { crearAvalancha } from "./fruta3d.js?v=d5428209e2";
-import { crearGatos } from "./gatos3d.js?v=d5428209e2";
-import { crearMaqueta } from "./maqueta3d.js?v=d5428209e2";
-import { contraluz } from "./peluche.js?v=d5428209e2";
-import { crearTragaperras } from "./tragaperras3d.js?v=d5428209e2";
+import { crearEscena } from "./escena3d.js?v=129fefa4ed";
+import { crearAvalancha } from "./fruta3d.js?v=129fefa4ed";
+import { crearGatos } from "./gatos3d.js?v=129fefa4ed";
+import { crearMaqueta } from "./maqueta3d.js?v=129fefa4ed";
+import { contraluz } from "./peluche.js?v=129fefa4ed";
+import { crearTragaperras } from "./tragaperras3d.js?v=129fefa4ed";
 
 const SUELO = -0.9;
 const PLANOS = {
